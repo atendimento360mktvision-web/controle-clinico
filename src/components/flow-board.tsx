@@ -7,9 +7,9 @@ import { Field, Panel, controlClass } from "./fields";
 import { StatusBadge } from "./status-badge";
 
 const COLUMNS = [
-  { title: "Agendados", statuses: ["agendado", "confirmado"], next: "chegou", nextLabel: "Chegou" },
-  { title: "Recepção", statuses: ["chegou"], next: "em_atendimento", nextLabel: "Chamar" },
-  { title: "Em atendimento", statuses: ["em_atendimento"], next: "", nextLabel: "" },
+  { title: "Aguardando para Hoje", statuses: ["agendado", "confirmado"], next: "chegou", nextLabel: "Chegou" },
+  { title: "Em Espera", statuses: ["chegou"], next: "em_atendimento", nextLabel: "Chamar" },
+  { title: "Em Atendimento", statuses: ["em_atendimento"], next: "", nextLabel: "" },
   { title: "Concluídos", statuses: ["concluido"], next: "", nextLabel: "" },
 ];
 

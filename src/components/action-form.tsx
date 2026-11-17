@@ -36,11 +36,13 @@ export function ActionForm({
           setError(result.error);
           return;
         }
+        if (redirectTo && result.id) {
+          window.location.assign(redirectTo.replace("{id}", result.id));
+          return;
+        }
         setMessage(result.message ?? "Registro salvo.");
         router.refresh();
-        if (redirectTo) {
-          router.push(result.id ? redirectTo.replace("{id}", result.id) : redirectTo);
-        }
+        if (redirectTo) router.push(redirectTo);
       }}
     >
       <fieldset disabled={pending} className="grid gap-3">

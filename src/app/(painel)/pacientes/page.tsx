@@ -33,7 +33,7 @@ export default async function PatientsPage({
 
   return (
     <div>
-      <PageHeader title="Pacientes" description="Pesquisa, cadastro e prontuário da unidade.">
+      <PageHeader title="Prontuários" description="Pesquisa, cadastro e prontuário da unidade.">
         <Button render={<Link href="/pacientes/novo" />} className="h-9 bg-[#0F4A9A] hover:bg-[#0B244C]">
           Novo paciente
         </Button>

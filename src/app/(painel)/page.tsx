@@ -28,10 +28,13 @@ export default async function HomePage() {
 
   return (
     <div>
-      <PageHeader
-        title={`Bom dia, ${ctx.user.name.split(" ")[0]}`}
-        description={`${ctx.clinic.name} · ${formatLongDay(new Date())}`}
-      />
+      <div className="co-card co-card-pad mb-4">
+        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#5e6278]"><span className="ms">home</span> Bem-vindo!</p>
+        <PageHeader
+          title={`Bom dia, ${ctx.user.name.split(" ")[0]}`}
+          description={`${ctx.clinic.name} · ${formatLongDay(new Date())}`}
+        />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["Atendimentos hoje", String(todays.length)],

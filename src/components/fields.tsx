@@ -22,7 +22,7 @@ export function PageHeader({
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-xl font-semibold text-[#0B244C]">{title}</h1>
+        <h1 className="co-title flex items-center gap-2">{title}</h1>
         {description ? <p className="mt-1 text-sm text-[#5C6B78]">{description}</p> : null}
       </div>
       {children}
@@ -40,5 +40,5 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
 }
 
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-black/5 ${className}`}>{children}</section>;
+  return <section className={`co-card co-card-pad ${className}`}>{children}</section>;
 }

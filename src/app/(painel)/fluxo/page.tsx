@@ -27,7 +27,7 @@ export default async function FlowPage() {
 
   return (
     <div>
-      <PageHeader title="Fluxo de hoje" description="Da chegada à conclusão, em lista ou kanban." />
+      <PageHeader title="Fluxo na Clínica" description="Da chegada à conclusão, em lista ou kanban." />
       {rows.length === 0 ? (
         <EmptyState title="Nenhum paciente no fluxo" body="Os agendados de hoje aparecem aqui." />
       ) : (

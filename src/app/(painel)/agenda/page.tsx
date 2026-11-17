@@ -11,7 +11,7 @@ export default async function AgendaPage() {
   const patientName = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   return (
     <div>
-      <PageHeader title="Agenda" description="Por profissional e consultório, com fila de espera e mapa de disponibilidade." />
+      <PageHeader title="Agendamentos" description="Por profissional e consultório, com fila de espera e mapa de disponibilidade." />
       <AgendaBoard
         professionals={bundle.professionals.filter((person) => person.active).map((person) => ({ id: person.id, name: person.name, color: person.color }))}
         rooms={bundle.rooms.filter((room) => room.active).map((room) => ({ id: room.id, name: room.name }))}

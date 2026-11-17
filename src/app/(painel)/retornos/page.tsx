@@ -13,7 +13,7 @@ export default async function ReturnsPage() {
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   return (
     <div>
-      <PageHeader title="Retornos" description="Quem precisa voltar, quem foi contactado e quem está vencido." />
+      <PageHeader title="Controle de Retornos" description="Retornos pendentes, contactados e vencidos." />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         {bundle.returns.length === 0 ? <EmptyState title="Sem retornos" body="Crie um retorno ao planejar a próxima visita." /> : (
           <Panel>

@@ -30,7 +30,7 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <PageHeader title="Procedimentos" description="Baixa só acontece com contrato vigente, nome específico e região quando a especialidade exige." />
+      <PageHeader title="Procedimentos" description="Contratados, realizados, em aberto e aguardando aprovação." />
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map(([value, label]) => (
           <Link key={value} href={`/procedimentos?status=${value}`} className={`rounded-full px-3 py-1 text-sm ${status === value ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`}>{label}</Link>

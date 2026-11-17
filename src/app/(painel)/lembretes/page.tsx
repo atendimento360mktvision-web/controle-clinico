@@ -13,7 +13,7 @@ export default async function RemindersPage() {
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   return (
     <div>
-      <PageHeader title="Lembretes" description="O WhatsApp está desacoplado. O provedor mock registra a mensagem e não envia nada." />
+      <PageHeader title="Lembretes e mensagens" description="O WhatsApp está desacoplado. O provedor mock registra a mensagem e não envia nada." />
       <Panel className="mb-4">
         <ActionForm action={generateReminders} submitLabel="Gerar lembretes de amanhã">
           <p className="text-sm text-[#5C6B78]">Também marca retornos pendentes vencidos. A rotina diária faz o mesmo uma vez por dia.</p>

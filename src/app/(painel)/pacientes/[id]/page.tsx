@@ -11,8 +11,15 @@ import { OdontogramPanel } from "@/components/odontogram-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { saveNote, savePatient, saveQuestionnaire } from "@/server/actions/clinical";
 
-export default async function PatientChartPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PatientChartPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ aba?: string }>;
+}) {
   const { id } = await params;
+  const { aba = "dados" } = await searchParams;
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const bundle = await loadBundle(ctx.clinic.id);
@@ -31,6 +38,11 @@ export default async function PatientChartPage({ params }: { params: Promise<{ i
       <PageHeader title={patient.fullName} description={`${patient.city ?? "Cidade não informada"} · ${patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}`}>
         <Link href="/pacientes" className="text-sm text-[#0F4A9A]">Voltar à pesquisa</Link>
       </PageHeader>
+      <div className="co-tabs">
+        <Link href={`/pacientes/${id}`} className={aba === "dados" ? "is-on" : ""}>Dados cadastrais</Link>
+        <Link href={`/pacientes/${id}?aba=clinicos`} className={aba === "clinicos" ? "is-on" : ""}>Dados clínicos</Link>
+        <Link href={`/pacientes/${id}?aba=crm`} className={aba === "crm" ? "is-on" : ""}>CRM</Link>
+      </div>
       {alerts.length ? (
         <div className="mb-4 grid gap-2">
           {alerts.map((alert, index) => (
@@ -40,7 +52,7 @@ export default async function PatientChartPage({ params }: { params: Promise<{ i
           ))}
         </div>
       ) : null}
-      <div className="grid gap-4 xl:grid-cols-2">
+      {aba === "crm" ? null : <div className="grid gap-4 xl:grid-cols-2">
         <Panel>
           <h2 className="mb-3 font-semibold text-[#0B244C]">Dados cadastrais</h2>
           <p className="mb-3 text-sm text-[#5C6B78]">Telefone {patient.phone ? formatPhone(patient.phone) : "não informado"}</p>
@@ -99,10 +111,13 @@ export default async function PatientChartPage({ params }: { params: Promise<{ i
             </ActionForm>
           </Panel>
         </div>
-      </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      </div>}
+      <div className={`mt-4 grid gap-4 lg:grid-cols-2 ${aba === "crm" ? "" : ""}`} id="orcamentos">
         <Panel>
-          <h2 className="mb-3 font-semibold text-[#0B244C]">Orçamentos e procedimentos</h2>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="co-title text-lg">Orçamentos</h2>
+            <Link href="/orcamentos/novo" className="co-btn">Elaborar</Link>
+          </div>
           {budgets.length === 0 ? <EmptyState title="Sem orçamentos" body="Abra um orçamento a partir do catálogo da clínica." /> : (
             <ul className="grid gap-2 text-sm">
               {budgets.map((budget) => {

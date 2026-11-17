@@ -80,6 +80,10 @@ export function AgendaBoard({
     setCalendarReady(true);
   }, []);
 
+  useEffect(() => {
+    if (professionalId !== "todos") setView("semana");
+  }, [professionalId]);
+
   const visible = events.filter((event) => {
     if (professionalId !== "todos" && event.professionalId !== professionalId) return false;
     if (roomId !== "todos" && event.roomId !== roomId) return false;
@@ -114,9 +118,29 @@ export function AgendaBoard({
 
   const slots = Array.from({ length: 22 }, (_, index) => 8 * 60 + index * 30);
 
+  const monthDays = Array.from({ length: 14 }, (_, index) => {
+    const base = parseClinicDateTime(`${day}T12:00`) ?? new Date();
+    const date = new Date(base.getTime() + (index - 6) * 24 * 60 * 60 * 1000);
+    const iso = toDateTimeLocal(date).slice(0, 10);
+    return { iso, label: iso.slice(8, 10), week: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][date.getDay()] };
+  });
+
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <Panel>
+        <div className="mb-3 flex gap-1 overflow-x-auto" data-testid="faixa-dias">
+          {monthDays.map((item) => (
+            <button
+              key={item.iso}
+              type="button"
+              onClick={() => setDay(item.iso)}
+              className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg text-xs font-semibold ${item.iso === day ? "bg-[#2267B8] text-white" : "bg-[#f0f1f3] text-[#5e6278]"}`}
+            >
+              <span>{item.label}</span>
+              <span className="text-[10px] font-medium">{item.week}</span>
+            </button>
+          ))}
+        </div>
         <div className="mb-3 flex flex-wrap gap-2">
           <input type="date" value={day} onChange={(event) => setDay(event.target.value)} className={controlClass + " max-w-44"} />
           <select value={professionalId} onChange={(event) => setProfessionalId(event.target.value)} className={controlClass + " max-w-56"} aria-label="Profissional">
