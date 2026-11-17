@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { ROLE_LABEL, type Role } from "@/lib/constants";
@@ -127,8 +127,11 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const search = useSearchParams().toString();
   const router = useRouter();
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    setSearch(window.location.search.replace(/^\?/, ""));
+  }, [pathname]);
   const [openModule, setOpenModule] = useState<ModuleId>(moduleFor(pathname));
   useEffect(() => { setOpenModule(moduleFor(pathname)); }, [pathname]);
   const [menuOpen, setMenuOpen] = useState(false);

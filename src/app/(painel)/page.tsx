@@ -5,8 +5,10 @@ import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import type { AlertCode } from "@/lib/constants";
+import { formatInTimeZone } from "date-fns-tz";
+import { ptBR } from "date-fns/locale";
+import { TIMEZONE } from "@/lib/constants";
 import { formatTime, todayISO } from "@/lib/format";
-import { HomeIdentity } from "@/components/home-identity";
 
 const ROUTINES: { key: string; title: string; codes: AlertCode[] }[] = [
   { key: "equipe", title: "Equipe", codes: ["em_tratamento_sem_agenda", "atendimento_sem_procedimento"] },
@@ -52,6 +54,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     byDay.set(iso, list);
   }
   const upcomingReturns = bundle.returns.filter((item) => item.dueDate > today && item.dueDate <= weekEnd && item.status !== "resolvido");
+  const now = new Date();
+  const hour = Number(formatInTimeZone(now, TIMEZONE, "H"));
+  const hello = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const when = formatInTimeZone(now, TIMEZONE, "EEEE, d 'de' MMMM", { locale: ptBR });
   const officialAlerts = bundle.alerts.filter((alert) => alert.official);
   const extraAlerts = bundle.alerts.filter((alert) => !alert.official);
   const openRoutines = ROUTINES.filter((routine) => officialAlerts.some((alert) => routine.codes.includes(alert.code)));
@@ -64,7 +70,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
       <section className="home-hello">
         <div>
-          <HomeIdentity firstName={ctx.user.name.split(" ")[0] ?? ""} clinic={ctx.clinic.name} sessions={sessions.length} ip={ip} />
+          <h1 className="co-title home-hi">{hello}, {ctx.user.name.split(" ")[0]}</h1>
+          <p className="home-access"><strong>{sessions.length}</strong> {sessions.length === 1 ? "Acesso" : "Acessos"}</p>
+          <p className="home-sub">O último foi nesta sessão, IP {ip}. {ctx.clinic.name} · {when}</p>
           <div className="home-chips">
             <span className="chip-count">{officialAlerts.length}</span>
             <span className="chip-warn">{openRoutines.length ? "Rotina pede atenção" : "Rotinas em dia"}</span>
@@ -110,7 +118,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {aba === "aniversariantes" ? (
           <ul className="routine-list">
-            {birthdays.length === 0 ? <p className="home-lead">Ninguém faz aniversário neste mês.</p> : birthdays.map((patient) => (
+            {birthdays.length === 0 ? <li className="home-lead">Ninguém faz aniversário neste mês.</li> : birthdays.map((patient) => (
               <li key={patient.id}><Link href={`/pacientes/${patient.id}`}>{patient.fullName}</Link> · {patient.birthDate?.slice(8, 10)}/{patient.birthDate?.slice(5, 7)}</li>
             ))}
           </ul>

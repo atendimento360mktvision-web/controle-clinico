@@ -46,12 +46,12 @@ export function LoginForm() {
           password: String(form.get("password") ?? ""),
           callbackURL: "/",
         });
-        setPending(false);
         if (result.error) {
+          setPending(false);
           setError("Não foi possível entrar. Confira o e-mail e a senha.");
           return;
         }
-        window.location.href = "/";
+        window.location.replace("/");
       }}
     >
       <label className="co-field-icon">

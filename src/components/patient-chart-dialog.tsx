@@ -25,11 +25,17 @@ const TABS = [
 const MENUS: Record<string, [string, string][]> = {
   cadastrais: [
     ["principais", "Dados principais"],
-    ["especialidade", "Especialidade"],
-    ["enderecos", "Endereços"],
-    ["telefones", "Telefones"],
     ["documentacao", "Documentação"],
+    ["naturalidade", "Naturalidade"],
+    ["socioeconomico", "Socioeconômico"],
+    ["formacao", "Formação"],
+    ["telefones", "Telefones"],
+    ["enderecos", "Endereços"],
     ["relacionamentos", "Relacionamentos"],
+    ["convenios", "Convênios"],
+    ["acesso", "Dados de acesso"],
+    ["adicionais", "Dados adicionais"],
+    ["prontuario", "Dados do prontuário"],
     ["situacao", "Situação do cadastro"],
   ],
   clinicos: [
@@ -112,12 +118,13 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
             {sec === "principais" ? (
               <ChartEditor title="Dados principais" form={form}>
                 <ReadRows rows={[
+                  ["Apelido", "—"],
                   ["Nome completo", patient.fullName],
-                  ["CPF", patient.cpf ?? ""],
-                  ["Nascimento", patient.birthDate?.split("-").reverse().join("/") ?? ""],
+                  ["Nome social", "—"],
                   ["Sexo", sex],
+                  ["Gênero", "—"],
+                  ["Raça/cor", "—"],
                   ["E-mail", patient.email ?? ""],
-                  ["Cidade", patient.city ?? ""],
                 ]} />
               </ChartEditor>
             ) : null}
@@ -148,6 +155,41 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
             {sec === "relacionamentos" ? (
               <ChartEditor title="Relacionamentos" form={form}>
                 <ReadRows rows={[["Responsável", patient.guardianName ?? ""], ["Telefone", patient.guardianPhone ? formatPhone(patient.guardianPhone) : ""]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "naturalidade" ? (
+              <ChartEditor title="Naturalidade" form={form}>
+                <ReadRows rows={[["Cidade", patient.city ?? ""], ["Naturalidade", "—"], ["Nacionalidade", "—"]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "socioeconomico" ? (
+              <ChartEditor title="Socioeconômico" form={form}>
+                <ReadRows rows={[["Profissão", "—"], ["Estado civil", "—"]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "formacao" ? (
+              <ChartEditor title="Formação" form={form}>
+                <ReadRows rows={[["Escolaridade", "—"]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "convenios" ? (
+              <ChartEditor title="Convênios" form={form}>
+                <ReadRows rows={[["Convênio", patient.origin === "plano" ? "Plano informado na origem" : "Particular"]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "acesso" ? (
+              <ChartEditor title="Dados de acesso" form={form}>
+                <ReadRows rows={[["E-mail", patient.email ?? ""], ["Consentimento", patient.lgpdConsent ? "Registrado" : "Pendente"]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "adicionais" ? (
+              <ChartEditor title="Dados adicionais" form={form}>
+                <ReadRows rows={[["Observações", patient.notes ?? ""]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "prontuario" ? (
+              <ChartEditor title="Dados do prontuário" form={form}>
+                <ReadRows rows={[["Código", patient.id], ["Origem", patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : ""]]} />
               </ChartEditor>
             ) : null}
             {sec === "situacao" ? (

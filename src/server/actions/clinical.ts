@@ -211,6 +211,39 @@ export async function saveQuestionnaire(formData: FormData): Promise<ActionResul
   return { ok: true, id };
 }
 
+export async function setAppointmentStatus(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const id = str(formData, "id");
+  const status = str(formData, "status");
+  if (!["agendado", "confirmado", "cancelado"].includes(status)) return { ok: false, error: "Situação não permitida por este atalho." };
+  const [current] = await db
+    .select()
+    .from(schema.appointments)
+    .where(and(eq(schema.appointments.id, id), eq(schema.appointments.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!current) return { ok: false, error: "Agendamento não encontrado." };
+  await db.update(schema.appointments).set({ status, updatedAt: new Date() }).where(eq(schema.appointments.id, id));
+  refresh();
+  return { ok: true, message: status === "confirmado" ? "Confirmado." : status === "cancelado" ? "Desmarcado." : "Atualizado." };
+}
+
+export async function deleteAppointment(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const id = str(formData, "id");
+  const [current] = await db
+    .select()
+    .from(schema.appointments)
+    .where(and(eq(schema.appointments.id, id), eq(schema.appointments.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!current) return { ok: false, error: "Agendamento não encontrado." };
+  await db.delete(schema.appointmentProcedures).where(eq(schema.appointmentProcedures.appointmentId, id));
+  await db.delete(schema.appointments).where(eq(schema.appointments.id, id));
+  refresh();
+  return { ok: true, message: "Excluído." };
+}
+
 export async function saveAppointment(formData: FormData): Promise<ActionResult> {
   const access = await guard("agenda");
   if (!access.ctx?.clinic || !access.ctx.role) return { ok: false, error: access.error ?? "Faça login para continuar." };

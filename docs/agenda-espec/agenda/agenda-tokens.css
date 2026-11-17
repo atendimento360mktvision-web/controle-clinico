@@ -1,0 +1,45 @@
+:root {
+  /* Marca — css/styles.css, tema azul */
+  --brand-primary: #2267B8;
+  --blue-500: #67AAF9;
+  --blue-600: #2267B8;
+  --blue-700: #0F4A9A;
+  --success: #3BAC4D;
+  --warning: #B77A03;
+  --danger: #CC1233;
+  --gray-100: #F8F8FB;
+  --gray-200: #EAEDEF;
+  --gray-300: #D9DADF;
+  --gray-500: #8E909A;
+  --gray-700: #5E6278;
+  --gray-900: #191A1E;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --aside-width: 265px;
+  --navbar-height: 70px;
+
+  /* Eventos (CSS do FullCalendar da agenda 202) */
+  --evt-accent: var(--brand-primary, #2267B8);
+  --evt-card-base: #ffffff;
+  --evt-ink: #191A1E;
+  --evt-ink-muted: #5E6278;
+  --evt-compromisso: #8B5CF6;
+  --convenio-border: #FFB0FA;
+
+  /* Preenchimentos dos cards — MEDIDOS NOS PRINTS (não aparecem no CSS; provável --evt-tint via JS) */
+  --card-confirmado-bg: #EEEEEE;
+  --card-atendido-bg: #C2E9D7;
+  --card-falta-bg: #F8D8D5;
+  --card-desmarcado-bg: #FCECBE;
+  --card-bar-confirmado: #008000; /* faixa esquerda dos que têm Confirmar; não é o token --success */
+  --card-bar-desmarcado: #808080;
+}
+
+/* Pontos da legenda — medidos no print 14, iguais aos tokens CSS */
+.agenda-legend__dot--pendente    { background: #D9DADF; } /* --gray-300 */
+.agenda-legend__dot--confirmado  { background: #3BAC4D; } /* --success */
+.agenda-legend__dot--atendido    { background: #67AAF9; } /* --blue-500 */
+.agenda-legend__dot--falta       { background: #B77A03; } /* --warning */
+.agenda-legend__dot--cancelado   { background: #CC1233; } /* --danger */

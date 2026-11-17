@@ -274,6 +274,7 @@ async function seed() {
     budget("bud_elisa_novo", "clinic_centro", "pat_elisa", "pro_helena", 1007, "Novo plano de profilaxia", "aguardando_aprovacao", addDaysISO(todayISO(), 20), now),
     budget("bud_sofia", "clinic_centro", "pat_sofia", "pro_caio", 1005, "Avaliação clínica", "em_aberto", addDaysISO(todayISO(), 15), now),
     budget("bud_celia", "clinic_centro", "pat_celia", "pro_helena", 1008, "Avaliação da Célia", "em_aberto", addDaysISO(todayISO(), 25), now),
+    budget("bud_camila", "clinic_centro", "pat_camila", "pro_caio", 1009, "Avaliação da Camila", "em_aberto", addDaysISO(todayISO(), 20), now),
     budget("bud_legado", "clinic_centro", "pat_legado", "pro_helena", 1006, "Importação antiga", "contratado", addDaysISO(todayISO(), 10), now),
     budget("bud_joana", "clinic_estetica", "pat_joana", "pro_livia", 2001, "Limpeza de pele", "contratado", addDaysISO(todayISO(), 20), now),
   ]);
@@ -289,6 +290,8 @@ async function seed() {
     item("item_lente", "bud_legado", "cat_resina", "Restauração em resina composta", "odontologia", true, "11", 28000, "em_aberto"),
     item("item_sem_dente", "bud_legado", "cat_resina", "Restauração em resina composta", "odontologia", true, "21", 28000, "realizado"),
     item("item_joana", "bud_joana", "cat_pele", "Limpeza de pele profunda", "estetica", true, "face", 25000, "contratado"),
+    item("item_celia", "bud_celia", "cat_avaliacao", "Consulta de avaliação", "odontologia", false, null, 15000, "em_aberto"),
+    item("item_camila", "bud_camila", "cat_avaliacao", "Consulta de avaliação", "odontologia", false, null, 15000, "em_aberto"),
   ]);
 
   await db.insert(schema.contracts).values([
@@ -342,6 +345,11 @@ async function seed() {
     { id: "lnk_diego", appointmentId: "apt_diego_ontem", budgetItemId: "item_diego", name: "Tratamento de canal" },
     { id: "lnk_joana", appointmentId: "apt_joana", budgetItemId: "item_joana", name: "Limpeza de pele profunda" },
     { id: "lnk_legado", appointmentId: "apt_legado", budgetItemId: "item_sem_dente", name: "Restauração em resina composta" },
+    { id: "lnk_camila", appointmentId: "apt_camila", budgetItemId: "item_camila", name: "Consulta de avaliação" },
+    { id: "lnk_celia_11", appointmentId: "apt_fill_pro_helena_11", budgetItemId: "item_celia", name: "Consulta de avaliação" },
+    { id: "lnk_celia_16", appointmentId: "apt_fill_pro_helena_16", budgetItemId: "item_celia", name: "Consulta de avaliação" },
+    { id: "lnk_celia_10", appointmentId: "apt_fill_pro_caio_10", budgetItemId: "item_celia", name: "Consulta de avaliação" },
+    { id: "lnk_celia_15", appointmentId: "apt_fill_pro_caio_15", budgetItemId: "item_celia", name: "Consulta de avaliação" },
   ]);
 
   await db.insert(schema.procedureEvents).values({

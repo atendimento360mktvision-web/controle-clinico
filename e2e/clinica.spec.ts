@@ -61,3 +61,28 @@ test("recepção não vê financeiro, estoque nem administração pela URL", asy
     await expect(page.getByText("A receber")).toHaveCount(0);
   }
 });
+
+test("dez logins seguidos não geram erro de hidratação no início", async ({ browser }) => {
+  test.setTimeout(180_000);
+  for (let attempt = 1; attempt <= 10; attempt += 1) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("console", (message) => {
+      const text = message.text();
+      if (/hydrat|did not match|Text content does not match|Minified React error #418/i.test(text)) errors.push(text);
+    });
+    page.on("pageerror", (error) => {
+      if (/hydrat|did not match|418/i.test(error.message)) errors.push(error.message);
+    });
+    await page.goto("/entrar");
+    await page.getByTestId("login-email").fill(demo.email);
+    await page.getByTestId("login-password").fill(demo.password);
+    await page.getByTestId("login-submit").click();
+    await page.waitForURL(/\/$/);
+    await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(errors, `tentativa ${attempt}`).toEqual([]);
+    await context.close();
+  }
+});
