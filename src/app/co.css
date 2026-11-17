@@ -1,4 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=swap");
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url("/fonts/material-symbols-outlined.woff2") format("woff2");
+}
 
 @font-face {
   font-family: "Museo 700";
@@ -808,7 +814,7 @@ body {
 .chip-warn { border-radius: 999px; background: #ffe1e6; color: #9d1230; padding: 4px 10px; font-size: 13px; font-weight: 700; }
 .chip-person { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 999px; background: #2267b8; color: white; }
 .home-banners { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.home-banner { min-height: 168px; border-radius: 12px; background-size: cover; background-position: center; color: white; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; }
+.home-banner { min-height: 188px; border-radius: 12px; background-size: cover; background-position: center; color: white; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; }
 .home-banner.is-recepcao, .home-banner.is-aviso { background-image: linear-gradient(180deg, rgba(4, 26, 56, .15), rgba(4, 26, 56, .72)), url(/brand/clinica-recepcao.jpg); }
 .home-banner.is-consulta { background-image: linear-gradient(180deg, rgba(4, 26, 56, .15), rgba(4, 26, 56, .72)), url(/brand/clinica-consulta.jpg); }
 .clinic-switch-slot, .clinic-switch-placeholder { height: 36px; }

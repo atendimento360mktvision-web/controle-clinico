@@ -1,0 +1,110 @@
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { getContext } from "@/lib/context";
+import { loadBundle } from "@/server/queries";
+import type { AlertCode } from "@/lib/constants";
+import { clinicParts, formatLongDay, formatTime, todayISO } from "@/lib/format";
+import { can } from "@/lib/permissions";
+
+const ROUTINES: { key: string; title: string; codes: AlertCode[] }[] = [
+  { key: "equipe", title: "Equipe", codes: ["em_tratamento_sem_agenda", "atendimento_sem_procedimento"] },
+  { key: "orcamento", title: "Orçamentos", codes: ["orcamento_vencido_parado"] },
+  { key: "procedimento", title: "Procedimentos", codes: ["procedimento_sem_baixa", "procedimento_generico_ou_sem_regiao"] },
+  { key: "cadastro", title: "Cadastro", codes: ["telefone_invalido", "cadastro_incompleto", "contrato_datas"] },
+];
+
+export type HomeView = {
+  hello: string;
+  firstName: string;
+  accessCount: number;
+  ip: string;
+  clinicName: string;
+  when: string;
+  alertCount: number;
+  routineWarn: boolean;
+  canAdmin: boolean;
+  todayCount: number;
+  bannerNote: string;
+  openTitle: string;
+  openCount: number;
+  done: number;
+  total: number;
+  dash: number;
+  official: { key: string; owner: string; title: string; line: string }[];
+  extra: { key: string; owner: string; title: string; line: string }[];
+  birthdays: { id: string; label: string }[];
+  events: { id: string; label: string }[];
+  week: { iso: string; lines: string[] }[];
+  returns: { id: string; label: string }[];
+};
+
+export async function loadHomeView(): Promise<HomeView | null> {
+  const ctx = await getContext();
+  if (!ctx?.clinic) return null;
+  const bundle = await loadBundle(ctx.clinic.id);
+  const sessions = await db
+    .select({ id: schema.session.id, ipAddress: schema.session.ipAddress })
+    .from(schema.session)
+    .where(eq(schema.session.userId, ctx.user.id));
+  const ip = sessions.find((item) => item.ipAddress)?.ipAddress || "sessão local";
+  const today = todayISO();
+  const todays = bundle.appointments.filter((appointment) => clinicParts(appointment.startAt).isoDate === today && appointment.status !== "cancelado");
+  const month = today.slice(5, 7);
+  const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
+  const name = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
+  const professionalName = new Map(bundle.professionals.map((person) => [person.id, person.name]));
+  const shiftIso = (iso: string, days: number) => {
+    const [year, monthPart, day] = iso.split("-").map(Number);
+    return new Date(Date.UTC(year, monthPart - 1, day + days)).toISOString().slice(0, 10);
+  };
+  const weekEnd = shiftIso(today, 7);
+  const byDay = new Map<string, typeof bundle.appointments>();
+  for (const appointment of bundle.appointments) {
+    const iso = clinicParts(appointment.startAt).isoDate;
+    if (iso <= today || iso > weekEnd || appointment.status === "cancelado") continue;
+    const list = byDay.get(iso) ?? [];
+    list.push(appointment);
+    list.sort((a, b) => a.startAt.getTime() - b.startAt.getTime() || (a.id < b.id ? -1 : 1));
+    byDay.set(iso, list);
+  }
+  const now = new Date();
+  const hour = clinicParts(now).hour;
+  const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const official = bundle.alerts.filter((alert) => alert.official).sort((a, b) => textOrder(a.code, b.code) || textOrder(a.patientId ?? "", b.patientId ?? "") || textOrder(a.message, b.message));
+  const extra = bundle.alerts.filter((alert) => !alert.official).sort((a, b) => textOrder(a.code, b.code) || textOrder(a.message, b.message));
+  const openRoutines = ROUTINES.filter((routine) => official.some((alert) => routine.codes.includes(alert.code)));
+  const done = ROUTINES.length - openRoutines.length;
+  const line = (alert: (typeof official)[number]) => `${alert.patientName ? `${alert.patientName}. ` : ""}${alert.message}`;
+  return {
+    hello: hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite",
+    firstName: ctx.user.name.split(" ")[0] ?? "",
+    accessCount: sessions.length,
+    ip,
+    clinicName: ctx.clinic.name,
+    when: formatLongDay(now),
+    alertCount: official.length,
+    routineWarn: openRoutines.length > 0,
+    canAdmin: Boolean(ctx.role && can(ctx.role, "auditoria")),
+    todayCount: todays.length,
+    bannerNote: openRoutines[0] ? `${openRoutines[0].title} ainda pede uma ação.` : "As rotinas do dia estão em dia.",
+    openTitle: openRoutines[0]?.title ?? "Equipe",
+    openCount: openRoutines.length,
+    done,
+    total: ROUTINES.length,
+    dash: (done / ROUTINES.length) * 97,
+    official: official.map((alert, index) => ({ key: `${alert.code}-${alert.patientId}-${index}`, owner: alert.owner, title: alert.title, line: line(alert) })),
+    extra: extra.map((alert, index) => ({ key: `${alert.code}-${index}`, owner: alert.owner, title: alert.title, line: line(alert) })),
+    birthdays: birthdays.map((patient) => ({ id: patient.id, label: `${patient.fullName} · ${patient.birthDate?.slice(8, 10)}/${patient.birthDate?.slice(5, 7)}` })),
+    events: [...bundle.appointments].sort((a, b) => b.startAt.getTime() - a.startAt.getTime()).slice(0, 8).map((appointment) => ({
+      id: appointment.id,
+      label: `${formatTime(appointment.startAt)} · ${name.get(appointment.patientId) ?? ""} · ${appointment.status}`,
+    })),
+    week: [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([iso, items]) => ({
+      iso,
+      lines: items.map((appointment) => `${formatTime(appointment.startAt)} · ${name.get(appointment.patientId) ?? ""} · ${professionalName.get(appointment.professionalId) ?? ""}`),
+    })),
+    returns: bundle.returns
+      .filter((item) => item.dueDate > today && item.dueDate <= weekEnd && item.status !== "resolvido")
+      .map((item) => ({ id: item.id, label: `${item.dueDate.split("-").reverse().join("/")} · ${name.get(item.patientId) ?? ""} · ${item.reason}` })),
+  };
+}
