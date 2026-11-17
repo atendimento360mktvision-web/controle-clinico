@@ -1,0 +1,61 @@
+import Link from "next/link";
+import { getContext } from "@/lib/context";
+import { loadBundle } from "@/server/queries";
+import { contactReturn, saveReturn } from "@/server/actions/clinical";
+import { ActionForm } from "@/components/action-form";
+import { EmptyState, Field, PageHeader, Panel, controlClass } from "@/components/fields";
+import { StatusBadge } from "@/components/status-badge";
+
+export default async function ReturnsPage() {
+  const ctx = await getContext();
+  if (!ctx?.clinic) return null;
+  const bundle = await loadBundle(ctx.clinic.id);
+  const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
+  return (
+    <div>
+      <PageHeader title="Retornos" description="Quem precisa voltar, quem foi contactado e quem está vencido." />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {bundle.returns.length === 0 ? <EmptyState title="Sem retornos" body="Crie um retorno ao planejar a próxima visita." /> : (
+          <Panel>
+            <ul className="divide-y divide-[#EEF1F4]">
+              {bundle.returns.map((item) => (
+                <li key={item.id} className="grid gap-2 py-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link href={`/pacientes/${item.patientId}`} className="font-medium text-[#0F4A9A]">{names.get(item.patientId)}</Link>
+                    <StatusBadge value={item.status} />
+                  </div>
+                  <p>{item.reason} · {item.dueDate.split("-").reverse().join("/")}</p>
+                  {item.notes ? <p className="text-[#5C6B78]">{item.notes}</p> : null}
+                  {item.status === "pendente" || item.status === "vencido" ? (
+                    <ActionForm action={contactReturn} submitLabel="Registrar contato">
+                      <input type="hidden" name="id" value={item.id} />
+                      <input name="notes" className={controlClass} placeholder="Como foi o contato" />
+                    </ActionForm>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+        <Panel>
+          <h2 className="mb-3 font-semibold text-[#0B244C]">Novo retorno</h2>
+          <ActionForm action={saveReturn} submitLabel="Agendar controle">
+            <Field label="Paciente">
+              <select name="patientId" className={controlClass} required>
+                <option value="">Selecione</option>
+                {bundle.patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.fullName}</option>)}
+              </select>
+            </Field>
+            <Field label="Profissional">
+              <select name="professionalId" className={controlClass}>
+                {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Data"><input type="date" name="dueDate" required className={controlClass} /></Field>
+            <Field label="Motivo"><input name="reason" required className={controlClass} /></Field>
+          </ActionForm>
+        </Panel>
+      </div>
+    </div>
+  );
+}

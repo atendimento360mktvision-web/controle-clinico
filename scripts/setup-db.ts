@@ -1,0 +1,583 @@
+import "dotenv/config";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { hashPassword } from "better-auth/crypto";
+import { count } from "drizzle-orm";
+import { db, sql } from "../src/db";
+import * as schema from "../src/db/schema";
+import { addDaysISO, todayISO } from "../src/lib/format";
+import { makeCpf } from "../src/lib/rules";
+import { fromZonedTime } from "date-fns-tz";
+import { TIMEZONE } from "../src/lib/constants";
+
+const DEMO_PASSWORD = "Horizonte-Demo-2026";
+
+function at(offset: number, hour: number, minute = 0) {
+  const day = addDaysISO(todayISO(), offset);
+  return fromZonedTime(
+    `${day} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`,
+    TIMEZONE,
+  );
+}
+
+function shifts(professionalId: string, weekdays: number[], windows: [number, number][]) {
+  return weekdays.flatMap((weekday) =>
+    windows.map(([startMin, endMin]) => ({
+      id: `ph_${professionalId}_${weekday}_${startMin}`,
+      professionalId,
+      weekday,
+      startMin,
+      endMin,
+    })),
+  );
+}
+
+async function resetData() {
+  await sql.unsafe(`
+    TRUNCATE TABLE
+      audit_logs, reminders, returns, procedure_events, appointment_procedures,
+      appointments, waiting_entries, payments, stock_moves, stock_items,
+      odontograms, clinical_notes, questionnaires, budget_followups, budget_items,
+      contracts, budgets, catalog_items, professional_hours, professionals,
+      rooms, clinic_members, patients, clinics, organizations,
+      session, account, verification, "user"
+    RESTART IDENTITY CASCADE
+  `);
+}
+
+async function seed() {
+  const now = new Date();
+  const password = await hashPassword(DEMO_PASSWORD);
+  const users = [
+    ["usr_otavio", "Otávio Lemos", "otavio.lemos@horizonte.exemplo"],
+    ["usr_marina", "Marina Duarte", "marina.duarte@horizonte.exemplo"],
+    ["usr_helena", "Helena Martins", "helena.martins@horizonte.exemplo"],
+    ["usr_caio", "Caio Nogueira", "caio.nogueira@horizonte.exemplo"],
+    ["usr_renata", "Renata Figueiredo", "renata.figueiredo@horizonte.exemplo"],
+    ["usr_livia", "Lívia Pacheco", "livia.pacheco@horizonte.exemplo"],
+    ["usr_paulo", "Paulo Nunes", "paulo.nunes@horizonte.exemplo"],
+  ] as const;
+
+  await db.insert(schema.user).values(
+    users.map(([id, name, email]) => ({
+      id,
+      name,
+      email,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+    })),
+  );
+  await db.insert(schema.account).values(
+    users.map(([id]) => ({
+      id: `acc_${id}`,
+      accountId: id,
+      providerId: "credential",
+      userId: id,
+      password,
+      createdAt: now,
+      updatedAt: now,
+    })),
+  );
+
+  await db.insert(schema.organizations).values({
+    id: "org_horizonte",
+    name: "Rede Horizonte",
+  });
+  await db.insert(schema.clinics).values([
+    {
+      id: "clinic_centro",
+      organizationId: "org_horizonte",
+      name: "Clínica Horizonte Centro",
+      city: "Campinas",
+      phone: "(19) 3200-1000",
+      specialties: ["odontologia", "clinica_geral"],
+      odontogramEnabled: true,
+    },
+    {
+      id: "clinic_estetica",
+      organizationId: "org_horizonte",
+      name: "Clínica Horizonte Estética",
+      city: "Campinas",
+      phone: "(19) 3200-2000",
+      specialties: ["estetica"],
+      odontogramEnabled: false,
+    },
+  ]);
+
+  const members = [
+    ["mem_otavio_c", "clinic_centro", "usr_otavio", "administrador"],
+    ["mem_otavio_e", "clinic_estetica", "usr_otavio", "administrador"],
+    ["mem_paulo", "clinic_centro", "usr_paulo", "gestor"],
+    ["mem_marina", "clinic_centro", "usr_marina", "recepcao"],
+    ["mem_helena", "clinic_centro", "usr_helena", "profissional"],
+    ["mem_caio", "clinic_centro", "usr_caio", "profissional"],
+    ["mem_renata", "clinic_centro", "usr_renata", "financeiro"],
+    ["mem_livia", "clinic_estetica", "usr_livia", "profissional"],
+  ] as const;
+  await db.insert(schema.clinicMembers).values(
+    members.map(([id, clinicId, userId, role]) => ({ id, clinicId, userId, role, active: true })),
+  );
+
+  await db.insert(schema.rooms).values([
+    { id: "room_1", clinicId: "clinic_centro", name: "Consultório 1", active: true },
+    { id: "room_2", clinicId: "clinic_centro", name: "Consultório 2", active: true },
+    { id: "room_estetica", clinicId: "clinic_estetica", name: "Sala de estética", active: true },
+  ]);
+
+  await db.insert(schema.professionals).values([
+    {
+      id: "pro_helena",
+      clinicId: "clinic_centro",
+      userId: "usr_helena",
+      name: "Helena Martins",
+      specialty: "odontologia",
+      council: "CRO-SP 000001",
+      color: "#2267B8",
+      active: true,
+    },
+    {
+      id: "pro_caio",
+      clinicId: "clinic_centro",
+      userId: "usr_caio",
+      name: "Caio Nogueira",
+      specialty: "clinica_geral",
+      council: "CRM-SP 000002",
+      color: "#0F4A9A",
+      active: true,
+    },
+    {
+      id: "pro_livia",
+      clinicId: "clinic_estetica",
+      userId: "usr_livia",
+      name: "Lívia Pacheco",
+      specialty: "estetica",
+      council: "Registro demonstração",
+      color: "#7A4E8A",
+      active: true,
+    },
+  ]);
+  await db.insert(schema.professionalHours).values([
+    ...shifts("pro_helena", [1, 2, 3, 4, 5], [
+      [8 * 60, 12 * 60],
+      [14 * 60, 18 * 60],
+    ]),
+    ...shifts("pro_caio", [1, 2, 3, 4, 5], [[8 * 60, 12 * 60]]),
+    ...shifts("pro_livia", [2, 3, 4, 5, 6], [[9 * 60, 17 * 60]]),
+  ]);
+
+  const catalog = [
+    ["cat_avaliacao", "clinic_centro", "Consulta de avaliação", "odontologia", false, 15000, 40],
+    ["cat_retorno", "clinic_centro", "Consulta de retorno", "odontologia", false, 8000, 20],
+    ["cat_resina", "clinic_centro", "Restauração em resina composta", "odontologia", true, 28000, 40],
+    ["cat_canal", "clinic_centro", "Tratamento de canal", "odontologia", true, 90000, 60],
+    ["cat_profilaxia", "clinic_centro", "Profilaxia", "odontologia", false, 18000, 40],
+    ["cat_clinico", "clinic_centro", "Consulta clínica geral", "clinica_geral", false, 22000, 30],
+    ["cat_est_aval", "clinic_estetica", "Consulta de avaliação estética", "estetica", false, 20000, 40],
+    ["cat_pele", "clinic_estetica", "Limpeza de pele profunda", "estetica", true, 25000, 50],
+  ] as const;
+  await db.insert(schema.catalogItems).values(
+    catalog.map(([id, clinicId, name, specialty, requiresRegion, priceCents, durationMin]) => ({
+      id,
+      clinicId,
+      name,
+      specialty,
+      requiresRegion,
+      priceCents,
+      durationMin,
+      active: true,
+    })),
+  );
+
+  const today = todayISO();
+  const month = today.slice(5, 7);
+  const dayNum = Number(today.slice(8, 10));
+  const dayInMonth = (offset: number) => String(((dayNum - 1 + offset) % 28) + 1).padStart(2, "0");
+  const cpf = {
+    ana: makeCpf("100200300"),
+    bruno: makeCpf("100200301"),
+    camila: makeCpf("100200302"),
+    diego: makeCpf("100200303"),
+    elisa: makeCpf("100200304"),
+    renato: makeCpf("100200305"),
+    sofia: makeCpf("100200306"),
+    miguel: makeCpf("100200307"),
+    tiago: makeCpf("100200308"),
+    joana: makeCpf("100200309"),
+  };
+
+  await db.insert(schema.patients).values([
+    patient("pat_ana", "clinic_centro", "Ana Beatriz Souza", cpf.ana, `1992-${month}-${dayInMonth(3)}`, "19991001001", "indicacao", "Campinas"),
+    patient("pat_bruno", "clinic_centro", "Bruno Carvalho", cpf.bruno, "1990-05-05", "19991001002", "fachada", "Campinas"),
+    patient("pat_camila", "clinic_centro", "Camila Ferreira", cpf.camila, `1992-${month}-${today.slice(8, 10)}`, "19991001003", "google", "Valinhos"),
+    patient("pat_diego", "clinic_centro", "Diego Almeida", cpf.diego, "1986-03-12", "19991001004", "instagram", "Campinas"),
+    patient("pat_elisa", "clinic_centro", "Elisa Monteiro", cpf.elisa, "1994-07-07", "19991001005", "instagram", "Paulínia"),
+    patient("pat_renato", "clinic_centro", "Renato Vieira", cpf.renato, "1988-02-02", "19991001006", "google", "Campinas"),
+    patient("pat_sofia", "clinic_centro", "Sofia Ramos", cpf.sofia, "1998-01-19", "19991001007", "site", "Campinas"),
+    {
+      ...patient("pat_miguel", "clinic_centro", "Miguel Tavares", cpf.miguel, `2015-${month}-${dayInMonth(5)}`, "19991001008", "indicacao", "Campinas"),
+      guardianName: "Clara Tavares",
+      guardianPhone: "19991001018",
+    },
+    patient("pat_tiago", "clinic_centro", "Tiago Mendes", cpf.tiago, "1984-09-09", "19991001009", "plano", "Hortolândia"),
+    patient("pat_joana", "clinic_estetica", "Joana Pires", cpf.joana, "1993-06-14", "19992002001", "indicacao", "Campinas"),
+    {
+      id: "pat_legado",
+      clinicId: "clinic_centro",
+      fullName: "Paciente Importado Legado",
+      cpf: null,
+      birthDate: null,
+      phone: null,
+      email: null,
+      sex: null,
+      origin: null,
+      originDetail: null,
+      guardianName: null,
+      guardianPhone: null,
+      city: null,
+      notes: "Registro antigo, anterior às validações. Os alertas pedem a correção.",
+      lgpdConsent: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ]);
+
+  await db.insert(schema.questionnaires).values({
+    id: "q_ana",
+    clinicId: "clinic_centro",
+    patientId: "pat_ana",
+    kind: "anamnese_geral",
+    answers: {
+      alergia: "Não",
+      cronica: "Não",
+      medicacao: "Não",
+      gestante: "Não",
+      queixa: "Sensibilidade no dente 26 ao frio",
+      sangramento: "Às vezes",
+    },
+    authorUserId: "usr_helena",
+  });
+  await db.insert(schema.clinicalNotes).values({
+    id: "note_ana",
+    clinicId: "clinic_centro",
+    patientId: "pat_ana",
+    authorName: "Helena Martins",
+    body: "Avaliação inicial: sensibilidade em 26, indicada restauração em resina. Paciente orientada sobre higiene.",
+  });
+
+  const stale = new Date(now.getTime() - 12 * 24 * 60 * 60 * 1000);
+  await db.insert(schema.budgets).values([
+    budget("bud_ana", "clinic_centro", "pat_ana", "pro_helena", 1001, "Restauração do 26", "contratado", addDaysISO(todayISO(), 30), now),
+    budget("bud_diego", "clinic_centro", "pat_diego", "pro_helena", 1002, "Canal do 36", "contratado", addDaysISO(todayISO(), 40), now),
+    budget("bud_renato", "clinic_centro", "pat_renato", "pro_helena", 1003, "Restauração do 16", "contratado", addDaysISO(todayISO(), 20), now),
+    budget("bud_elisa", "clinic_centro", "pat_elisa", "pro_helena", 1004, "Profilaxia", "aguardando_aprovacao", addDaysISO(todayISO(), -3), stale),
+    budget("bud_sofia", "clinic_centro", "pat_sofia", "pro_caio", 1005, "Avaliação clínica", "em_aberto", addDaysISO(todayISO(), 15), now),
+    budget("bud_legado", "clinic_centro", "pat_legado", "pro_helena", 1006, "Importação antiga", "contratado", addDaysISO(todayISO(), 10), now),
+    budget("bud_joana", "clinic_estetica", "pat_joana", "pro_livia", 2001, "Limpeza de pele", "contratado", addDaysISO(todayISO(), 20), now),
+  ]);
+
+  await db.insert(schema.budgetItems).values([
+    item("item_ana", "bud_ana", "cat_resina", "Restauração em resina composta", "odontologia", true, "26", 28000, "contratado"),
+    item("item_diego", "bud_diego", "cat_canal", "Tratamento de canal", "odontologia", true, "36", 90000, "contratado"),
+    item("item_renato", "bud_renato", "cat_resina", "Restauração em resina composta", "odontologia", true, "16", 28000, "contratado"),
+    item("item_elisa", "bud_elisa", "cat_profilaxia", "Profilaxia", "odontologia", false, null, 18000, "em_aberto"),
+    item("item_sofia", "bud_sofia", "cat_clinico", "Consulta clínica geral", "clinica_geral", false, null, 22000, "em_aberto"),
+    item("item_generico", "bud_legado", null, "Procedimento", "odontologia", false, null, 10000, "em_aberto"),
+    item("item_sem_dente", "bud_legado", "cat_resina", "Restauração em resina composta", "odontologia", true, null, 28000, "contratado"),
+    item("item_joana", "bud_joana", "cat_pele", "Limpeza de pele profunda", "estetica", true, "face", 25000, "contratado"),
+  ]);
+
+  await db.insert(schema.contracts).values([
+    contract("con_ana", "clinic_centro", "bud_ana", "pat_ana", 501, addDaysISO(todayISO(), -10), addDaysISO(todayISO(), 80), 28000),
+    contract("con_diego", "clinic_centro", "bud_diego", "pat_diego", 502, addDaysISO(todayISO(), -15), addDaysISO(todayISO(), 90), 90000),
+    contract("con_renato", "clinic_centro", "bud_renato", "pat_renato", 503, addDaysISO(todayISO(), -20), addDaysISO(todayISO(), 70), 28000),
+    contract("con_legado", "clinic_centro", "bud_legado", "pat_legado", 504, addDaysISO(todayISO(), 5), addDaysISO(todayISO(), -2), 38000),
+    contract("con_joana", "clinic_estetica", "bud_joana", "pat_joana", 601, addDaysISO(todayISO(), -5), addDaysISO(todayISO(), 40), 25000),
+  ]);
+
+  await db.insert(schema.appointments).values([
+    appt("apt_ana_hoje", "clinic_centro", "pat_ana", "pro_helena", "room_1", 0, 8, 0, 8, 40, "procedimento", "confirmado", "Restauração do 26"),
+    appt("apt_ana_prox", "clinic_centro", "pat_ana", "pro_helena", "room_1", 3, 9, 0, 9, 30, "retorno", "agendado", "Controle da restauração"),
+    appt("apt_camila", "clinic_centro", "pat_camila", "pro_caio", "room_2", 0, 10, 0, 10, 30, "avaliacao", "chegou", "Aguardando chamada"),
+    appt("apt_diego_hoje", "clinic_centro", "pat_diego", "pro_helena", "room_1", 0, 14, 0, 15, 0, "procedimento", "em_atendimento", "Sessão de canal"),
+    appt("apt_diego_prox", "clinic_centro", "pat_diego", "pro_helena", "room_1", 2, 15, 0, 16, 0, "procedimento", "agendado", "Continuação do canal"),
+    appt("apt_diego_ontem", "clinic_centro", "pat_diego", "pro_helena", "room_1", -1, 15, 0, 16, 0, "procedimento", "concluido", "Sessão realizada sem baixa"),
+    appt("apt_bruno_falta", "clinic_centro", "pat_bruno", "pro_caio", "room_2", -1, 9, 0, 9, 30, "avaliacao", "faltou", null),
+    appt("apt_sofia", "clinic_centro", "pat_sofia", "pro_caio", "room_2", 5, 9, 0, 9, 30, "avaliacao", "agendado", null),
+    appt("apt_legado", "clinic_centro", "pat_legado", "pro_helena", "room_1", -1, 11, 0, 11, 30, "procedimento", "concluido", "Concluído no sistema antigo sem procedimento"),
+    appt("apt_joana", "clinic_estetica", "pat_joana", "pro_livia", "room_estetica", 0, 10, 0, 11, 0, "procedimento", "confirmado", "Limpeza de pele"),
+  ]);
+
+  await db.insert(schema.appointmentProcedures).values([
+    { id: "lnk_ana", appointmentId: "apt_ana_hoje", budgetItemId: "item_ana", name: "Restauração em resina composta" },
+    { id: "lnk_diego", appointmentId: "apt_diego_ontem", budgetItemId: "item_diego", name: "Tratamento de canal" },
+    { id: "lnk_joana", appointmentId: "apt_joana", budgetItemId: "item_joana", name: "Limpeza de pele profunda" },
+  ]);
+
+  await db.insert(schema.waitingEntries).values({
+    id: "wait_tiago",
+    clinicId: "clinic_centro",
+    patientId: "pat_tiago",
+    professionalId: "pro_helena",
+    preferredDate: addDaysISO(todayISO(), 1),
+    notes: "Prefere manhã. Encaixe se abrir horário.",
+    status: "aguardando",
+  });
+
+  await db.insert(schema.returns).values([
+    {
+      id: "ret_ana",
+      clinicId: "clinic_centro",
+      patientId: "pat_ana",
+      professionalId: "pro_helena",
+      dueDate: todayISO(),
+      reason: "Controle pós-restauração",
+      status: "agendado",
+      appointmentId: "apt_ana_prox",
+      notes: null,
+    },
+    {
+      id: "ret_miguel",
+      clinicId: "clinic_centro",
+      patientId: "pat_miguel",
+      professionalId: "pro_helena",
+      dueDate: addDaysISO(todayISO(), -2),
+      reason: "Revisão de selante",
+      status: "vencido",
+      appointmentId: null,
+      notes: "Responsável ainda não retornou a ligação.",
+    },
+    {
+      id: "ret_sofia",
+      clinicId: "clinic_centro",
+      patientId: "pat_sofia",
+      professionalId: "pro_caio",
+      dueDate: addDaysISO(todayISO(), 4),
+      reason: "Trazer exames",
+      status: "pendente",
+      appointmentId: null,
+      notes: null,
+    },
+  ]);
+
+  await db.insert(schema.reminders).values({
+    id: "rem_camila",
+    clinicId: "clinic_centro",
+    patientId: "pat_camila",
+    appointmentId: "apt_camila",
+    channel: "whatsapp",
+    body: "Olá, Camila Ferreira. Lembramos do seu horário de hoje na Clínica Horizonte Centro. Esta mensagem é simulada e não foi enviada pelo WhatsApp.",
+    status: "simulado",
+    providerMessageId: "mock_seed_camila",
+    scheduledFor: at(0, 8, 0),
+  });
+
+  await db.insert(schema.payments).values([
+    {
+      id: "pay_renato_1",
+      clinicId: "clinic_centro",
+      patientId: "pat_renato",
+      contractId: "con_renato",
+      amountCents: 10000,
+      method: "pix",
+      status: "recebido",
+      dueDate: addDaysISO(todayISO(), -10),
+      paidAt: at(-10, 16, 0),
+      notes: "Entrada",
+    },
+    {
+      id: "pay_renato_2",
+      clinicId: "clinic_centro",
+      patientId: "pat_renato",
+      contractId: "con_renato",
+      amountCents: 18000,
+      method: "pix",
+      status: "previsto",
+      dueDate: addDaysISO(todayISO(), 12),
+      paidAt: null,
+      notes: "Saldo da restauração",
+    },
+    {
+      id: "pay_joana",
+      clinicId: "clinic_estetica",
+      patientId: "pat_joana",
+      contractId: "con_joana",
+      amountCents: 25000,
+      method: "cartao",
+      status: "previsto",
+      dueDate: todayISO(),
+      paidAt: null,
+      notes: null,
+    },
+  ]);
+
+  await db.insert(schema.stockItems).values([
+    { id: "stk_resina", clinicId: "clinic_centro", name: "Resina composta A2", unit: "seringa", quantity: 4, minQuantity: 10 },
+    { id: "stk_luvas", clinicId: "clinic_centro", name: "Luvas de procedimento M", unit: "caixa", quantity: 18, minQuantity: 6 },
+    { id: "stk_anest", clinicId: "clinic_centro", name: "Anestésico local", unit: "caixa", quantity: 7, minQuantity: 4 },
+    { id: "stk_gel", clinicId: "clinic_estetica", name: "Gel de limpeza", unit: "frasco", quantity: 3, minQuantity: 2 },
+  ]);
+
+  await db.insert(schema.auditLogs).values({
+    id: "aud_seed",
+    organizationId: "org_horizonte",
+    clinicId: "clinic_centro",
+    userId: "usr_otavio",
+    action: "seed",
+    entity: "organizacao",
+    entityId: "org_horizonte",
+    summary: "Carga inicial de demonstração com dados fictícios.",
+  });
+}
+
+function patient(
+  id: string,
+  clinicId: string,
+  fullName: string,
+  cpf: string,
+  birthDate: string,
+  phone: string,
+  origin: string,
+  city: string,
+) {
+  const now = new Date();
+  return {
+    id,
+    clinicId,
+    fullName,
+    cpf,
+    birthDate,
+    phone,
+    email: null,
+    sex: null,
+    origin,
+    originDetail: null,
+    guardianName: null,
+    guardianPhone: null,
+    city,
+    notes: null,
+    lgpdConsent: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function budget(
+  id: string,
+  clinicId: string,
+  patientId: string,
+  professionalId: string,
+  number: number,
+  title: string,
+  status: string,
+  validUntil: string,
+  lastFollowUpAt: Date,
+) {
+  const now = new Date();
+  return {
+    id,
+    clinicId,
+    patientId,
+    professionalId,
+    number,
+    title,
+    status,
+    validUntil,
+    notes: null,
+    lastFollowUpAt,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function item(
+  id: string,
+  budgetId: string,
+  catalogId: string | null,
+  name: string,
+  specialty: string,
+  requiresRegion: boolean,
+  regionCode: string | null,
+  priceCents: number,
+  status: string,
+) {
+  return { id, budgetId, catalogId, name, specialty, requiresRegion, regionCode, priceCents, status };
+}
+
+function contract(
+  id: string,
+  clinicId: string,
+  budgetId: string,
+  patientId: string,
+  number: number,
+  startDate: string,
+  endDate: string,
+  totalCents: number,
+) {
+  return {
+    id,
+    clinicId,
+    budgetId,
+    patientId,
+    number,
+    startDate,
+    endDate,
+    totalCents,
+    status: "vigente",
+  };
+}
+
+function appt(
+  id: string,
+  clinicId: string,
+  patientId: string,
+  professionalId: string,
+  roomId: string,
+  day: number,
+  sh: number,
+  sm: number,
+  eh: number,
+  em: number,
+  type: string,
+  status: string,
+  notes: string | null,
+) {
+  const now = new Date();
+  return {
+    id,
+    clinicId,
+    patientId,
+    professionalId,
+    roomId,
+    startAt: at(day, sh, sm),
+    endAt: at(day, eh, em),
+    type,
+    status,
+    notes,
+    absenceContact: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+async function main() {
+  await migrate(db, { migrationsFolder: "./drizzle" });
+  await sql.unsafe(
+    "CREATE UNIQUE INDEX IF NOT EXISTS patients_clinic_cpf ON patients (clinic_id, cpf) WHERE cpf IS NOT NULL",
+  );
+  const reset = process.argv.includes("--reset");
+  if (reset) await resetData();
+  const [row] = await db.select({ value: count() }).from(schema.organizations);
+  if ((row?.value ?? 0) === 0) {
+    await seed();
+    console.log("Schema aplicado e dados fictícios carregados.");
+  } else {
+    console.log("Schema aplicado. Seed ignorado porque já existe organização. Use --reset para recarregar a demonstração.");
+  }
+  await sql.end();
+}
+
+main().catch(async (error) => {
+  console.error(error);
+  await sql.end({ timeout: 1 }).catch(() => undefined);
+  process.exit(1);
+});

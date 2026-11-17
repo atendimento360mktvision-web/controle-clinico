@@ -1,0 +1,939 @@
+"use server";
+
+import { and, eq, inArray } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { can } from "@/lib/permissions";
+import { parseClinicDateTime, parseMoneyToCents, todayISO } from "@/lib/format";
+import {
+  absenceIssues,
+  baixaIssues,
+  conclusionIssues,
+  contractDateIssues,
+  intervalsOverlap,
+  isGenericProcedureName,
+  patientIssues,
+  regionIssues,
+  withinWorkingHours,
+  type PatientInput,
+} from "@/lib/rules";
+import { writeAudit } from "../audit";
+import { guard, patientInClinic, refresh, type ActionResult } from "../guard";
+
+function str(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+
+function patientInput(formData: FormData): PatientInput {
+  return {
+    fullName: str(formData, "fullName"),
+    cpf: str(formData, "cpf"),
+    birthDate: str(formData, "birthDate"),
+    phone: str(formData, "phone"),
+    email: str(formData, "email"),
+    origin: str(formData, "origin"),
+    originDetail: str(formData, "originDetail"),
+    guardianName: str(formData, "guardianName"),
+    guardianPhone: str(formData, "guardianPhone"),
+    lgpdConsent: formData.get("lgpdConsent") === "on",
+  };
+}
+
+async function assertSlot(input: {
+  clinicId: string;
+  professionalId: string;
+  roomId: string | null;
+  start: Date;
+  end: Date;
+  type: string;
+  ignoreId?: string;
+}) {
+  if (input.end <= input.start) return "O horário final precisa ser depois do início.";
+  if (input.end.getTime() - input.start.getTime() > 4 * 60 * 60 * 1000) {
+    return "Um atendimento não pode passar de 4 horas.";
+  }
+  const hours = await db
+    .select()
+    .from(schema.professionalHours)
+    .where(eq(schema.professionalHours.professionalId, input.professionalId));
+  if (
+    input.type !== "encaixe" &&
+    !withinWorkingHours(
+      hours.map((hour) => ({ weekday: hour.weekday, startMin: hour.startMin, endMin: hour.endMin })),
+      input.start,
+      input.end,
+    )
+  ) {
+    return "Fora do expediente deste profissional. Use o tipo encaixe apenas quando for intencional.";
+  }
+  const rows = await db
+    .select()
+    .from(schema.appointments)
+    .where(eq(schema.appointments.clinicId, input.clinicId));
+  const active = rows.filter(
+    (row) => row.id !== input.ignoreId && !["cancelado", "faltou"].includes(row.status),
+  );
+  const professionalHit = active.find(
+    (row) =>
+      row.professionalId === input.professionalId &&
+      intervalsOverlap(input.start, input.end, row.startAt, row.endAt),
+  );
+  if (professionalHit) return "Este profissional já tem atendimento neste horário.";
+  if (input.roomId) {
+    const roomHit = active.find(
+      (row) => row.roomId === input.roomId && intervalsOverlap(input.start, input.end, row.startAt, row.endAt),
+    );
+    if (roomHit) return "Este consultório já está ocupado neste horário.";
+  }
+  return null;
+}
+
+export async function savePatient(formData: FormData): Promise<ActionResult> {
+  const access = await guard("pacientes");
+  if (!access.ctx) return { ok: false, error: access.error };
+  const input = patientInput(formData);
+  const issues = patientIssues(input);
+  if (issues.length) return { ok: false, error: issues.join(" ") };
+  const id = str(formData, "id");
+  const now = new Date();
+  const values = {
+    fullName: input.fullName,
+    cpf: input.cpf.replace(/\D/g, ""),
+    birthDate: input.birthDate,
+    phone: input.phone.replace(/\D/g, ""),
+    email: input.email || null,
+    sex: str(formData, "sex") || null,
+    origin: input.origin,
+    originDetail: input.originDetail || null,
+    guardianName: input.guardianName || null,
+    guardianPhone: input.guardianPhone?.replace(/\D/g, "") || null,
+    city: str(formData, "city") || null,
+    notes: str(formData, "notes") || null,
+    lgpdConsent: true,
+    updatedAt: now,
+  };
+  if (id) {
+    const current = await patientInClinic(access.ctx.clinic!.id, id);
+    if (!current) return { ok: false, error: "Paciente não encontrado nesta clínica." };
+    await db.update(schema.patients).set(values).where(eq(schema.patients.id, id));
+    await writeAudit({
+      organizationId: access.ctx.clinic!.organizationId,
+      clinicId: access.ctx.clinic!.id,
+      userId: access.ctx.user.id,
+      action: "paciente.atualizar",
+      entity: "paciente",
+      entityId: id,
+      summary: `Cadastro de ${values.fullName} atualizado.`,
+    });
+    refresh();
+    return { ok: true, id };
+  }
+  const created = crypto.randomUUID();
+  await db.insert(schema.patients).values({
+    id: created,
+    clinicId: access.ctx.clinic!.id,
+    ...values,
+    createdAt: now,
+  });
+  await writeAudit({
+    organizationId: access.ctx.clinic!.organizationId,
+    clinicId: access.ctx.clinic!.id,
+    userId: access.ctx.user.id,
+    action: "paciente.criar",
+    entity: "paciente",
+    entityId: created,
+    summary: `Paciente ${values.fullName} cadastrado.`,
+  });
+  refresh();
+  return { ok: true, id: created };
+}
+
+export async function saveNote(formData: FormData): Promise<ActionResult> {
+  const access = await guard("prontuario");
+  if (!access.ctx && !(await guard("pacientes")).ctx) {
+    const fallback = await guard("pacientes");
+    if (!fallback.ctx) return { ok: false, error: fallback.error };
+  }
+  const ctx = (await guard("pacientes")).ctx;
+  if (!ctx?.clinic) return { ok: false, error: "Faça login para continuar." };
+  const patient = await patientInClinic(ctx.clinic.id, str(formData, "patientId"));
+  if (!patient) return { ok: false, error: "Paciente não encontrado nesta clínica." };
+  const body = str(formData, "body");
+  if (body.length < 5) return { ok: false, error: "Escreva a evolução clínica." };
+  const id = crypto.randomUUID();
+  await db.insert(schema.clinicalNotes).values({
+    id,
+    clinicId: ctx.clinic.id,
+    patientId: patient.id,
+    authorName: ctx.user.name,
+    body,
+  });
+  await writeAudit({
+    organizationId: ctx.clinic.organizationId,
+    clinicId: ctx.clinic.id,
+    userId: ctx.user.id,
+    action: "prontuario.nota",
+    entity: "paciente",
+    entityId: patient.id,
+    summary: `Evolução registrada para ${patient.fullName}.`,
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveQuestionnaire(formData: FormData): Promise<ActionResult> {
+  const access = await guard("pacientes");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const patient = await patientInClinic(access.ctx.clinic.id, str(formData, "patientId"));
+  if (!patient) return { ok: false, error: "Paciente não encontrado nesta clínica." };
+  const answers = {
+    alergia: str(formData, "alergia"),
+    cronica: str(formData, "cronica"),
+    medicacao: str(formData, "medicacao"),
+    gestante: str(formData, "gestante"),
+    queixa: str(formData, "queixa"),
+    sangramento: str(formData, "sangramento"),
+  };
+  if (Object.entries(answers).some(([key, value]) => key !== "sangramento" && !value)) {
+    return { ok: false, error: "Preencha o questionário antes de salvar." };
+  }
+  const id = crypto.randomUUID();
+  await db.insert(schema.questionnaires).values({
+    id,
+    clinicId: access.ctx.clinic.id,
+    patientId: patient.id,
+    kind: access.ctx.clinic.odontogramEnabled ? "anamnese_odonto" : "anamnese_geral",
+    answers,
+    authorUserId: access.ctx.user.id,
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveAppointment(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic || !access.ctx.role) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const clinic = access.ctx.clinic;
+  const patient = await patientInClinic(clinic.id, str(formData, "patientId"));
+  if (!patient) return { ok: false, error: "Escolha um paciente desta clínica." };
+  const issues = patientIssues({
+    fullName: patient.fullName,
+    cpf: patient.cpf ?? "",
+    birthDate: patient.birthDate ?? "",
+    phone: patient.phone ?? "",
+    origin: patient.origin ?? "",
+    originDetail: patient.originDetail ?? "",
+    guardianName: patient.guardianName ?? "",
+    guardianPhone: patient.guardianPhone ?? "",
+    lgpdConsent: patient.lgpdConsent,
+  });
+  if (issues.length) return { ok: false, error: `Cadastro incompleto. ${issues[0]}` };
+  const start = parseClinicDateTime(str(formData, "start"));
+  const end = parseClinicDateTime(str(formData, "end"));
+  if (!start || !end) return { ok: false, error: "Informe data e hora de início e fim." };
+  const professionalId = str(formData, "professionalId");
+  const roomId = str(formData, "roomId") || null;
+  const type = str(formData, "type") || "avaliacao";
+  const id = str(formData, "id");
+  const [professional] = await db
+    .select()
+    .from(schema.professionals)
+    .where(and(eq(schema.professionals.id, professionalId), eq(schema.professionals.clinicId, clinic.id)))
+    .limit(1);
+  if (!professional) return { ok: false, error: "Profissional não encontrado nesta clínica." };
+  const slotError = await assertSlot({
+    clinicId: clinic.id,
+    professionalId,
+    roomId,
+    start,
+    end,
+    type,
+    ignoreId: id || undefined,
+  });
+  if (slotError) return { ok: false, error: slotError };
+  const status = str(formData, "status") || "agendado";
+  if (["concluido", "faltou"].includes(status)) {
+    return { ok: false, error: "Use a conclusão ou o registro de falta, que exigem procedimento e reagendamento." };
+  }
+  const now = new Date();
+  const values = {
+    patientId: patient.id,
+    professionalId,
+    roomId,
+    startAt: start,
+    endAt: end,
+    type,
+    status,
+    notes: str(formData, "notes") || null,
+    updatedAt: now,
+  };
+  const saved = id || crypto.randomUUID();
+  if (id) {
+    const [current] = await db
+      .select()
+      .from(schema.appointments)
+      .where(and(eq(schema.appointments.id, id), eq(schema.appointments.clinicId, clinic.id)))
+      .limit(1);
+    if (!current) return { ok: false, error: "Agendamento não encontrado." };
+    await db.update(schema.appointments).set(values).where(eq(schema.appointments.id, id));
+  } else {
+    await db.insert(schema.appointments).values({
+      id: saved,
+      clinicId: clinic.id,
+      ...values,
+      absenceContact: null,
+      createdAt: now,
+    });
+  }
+  await writeAudit({
+    organizationId: clinic.organizationId,
+    clinicId: clinic.id,
+    userId: access.ctx.user.id,
+    action: id ? "agenda.alterar" : "agenda.criar",
+    entity: "agendamento",
+    entityId: saved,
+    summary: `${id ? "Alterado" : "Agendado"} ${patient.fullName} com ${professional.name}.`,
+  });
+  refresh();
+  return { ok: true, id: saved };
+}
+
+export async function addWaiting(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const patient = await patientInClinic(access.ctx.clinic.id, str(formData, "patientId"));
+  if (!patient) return { ok: false, error: "Escolha um paciente desta clínica." };
+  const issues = patientIssues({
+    fullName: patient.fullName,
+    cpf: patient.cpf ?? "",
+    birthDate: patient.birthDate ?? "",
+    phone: patient.phone ?? "",
+    origin: patient.origin ?? "",
+    originDetail: patient.originDetail ?? "",
+    guardianName: patient.guardianName ?? "",
+    guardianPhone: patient.guardianPhone ?? "",
+    lgpdConsent: patient.lgpdConsent,
+  });
+  if (issues.length) return { ok: false, error: `Cadastro incompleto. ${issues[0]}` };
+  const id = crypto.randomUUID();
+  await db.insert(schema.waitingEntries).values({
+    id,
+    clinicId: access.ctx.clinic.id,
+    patientId: patient.id,
+    professionalId: str(formData, "professionalId") || null,
+    preferredDate: str(formData, "preferredDate") || null,
+    notes: str(formData, "notes") || null,
+    status: "aguardando",
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function moveFlow(formData: FormData): Promise<ActionResult> {
+  const access = await guard("fluxo");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const status = str(formData, "status");
+  if (status === "concluido" || status === "faltou") {
+    return { ok: false, error: "Concluir ou registrar falta exige o formulário com procedimento e próximo horário." };
+  }
+  const id = str(formData, "id");
+  const [current] = await db
+    .select()
+    .from(schema.appointments)
+    .where(and(eq(schema.appointments.id, id), eq(schema.appointments.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!current) return { ok: false, error: "Atendimento não encontrado." };
+  await db.update(schema.appointments).set({ status, updatedAt: new Date() }).where(eq(schema.appointments.id, id));
+  refresh();
+  return { ok: true, id };
+}
+
+export async function concludeAppointment(formData: FormData): Promise<ActionResult> {
+  const access = await guard("fluxo");
+  if (!access.ctx?.clinic || !access.ctx.role) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const clinic = access.ctx.clinic;
+  const id = str(formData, "appointmentId");
+  const [appointment] = await db
+    .select()
+    .from(schema.appointments)
+    .where(and(eq(schema.appointments.id, id), eq(schema.appointments.clinicId, clinic.id)))
+    .limit(1);
+  if (!appointment) return { ok: false, error: "Atendimento não encontrado." };
+  const itemIds = str(formData, "itemIds").split(",").map((item) => item.trim()).filter(Boolean);
+  const catalogId = str(formData, "catalogId");
+  const discharge = str(formData, "discharge") === "sim";
+  if (discharge && !can(access.ctx.role, "baixa")) {
+    return { ok: false, error: "Somente o profissional ou a gestão registra alta do tratamento." };
+  }
+  const links: { budgetItemId: string | null; name: string }[] = [];
+  for (const itemId of itemIds) {
+    if (!can(access.ctx.role, "baixa")) {
+      return { ok: false, error: "Somente o profissional ou a gestão pode dar baixa no procedimento." };
+    }
+    const [item] = await db.select().from(schema.budgetItems).where(eq(schema.budgetItems.id, itemId)).limit(1);
+    if (!item) return { ok: false, error: "Procedimento não encontrado." };
+    const [budget] = await db
+      .select()
+      .from(schema.budgets)
+      .where(and(eq(schema.budgets.id, item.budgetId), eq(schema.budgets.clinicId, clinic.id), eq(schema.budgets.patientId, appointment.patientId)))
+      .limit(1);
+    if (!budget) return { ok: false, error: "O procedimento não pertence a este paciente." };
+    const [contract] = await db.select().from(schema.contracts).where(eq(schema.contracts.budgetId, budget.id)).limit(1);
+    const problems = [
+      ...regionIssues({
+        name: item.name,
+        specialty: item.specialty,
+        requiresRegion: item.requiresRegion,
+        regionCode: item.regionCode ?? "",
+      }),
+      ...baixaIssues({
+        hasContract: Boolean(contract),
+        contractStart: contract?.startDate ?? null,
+        contractEnd: contract?.endDate ?? null,
+        occurredOn: todayISO(),
+        contractDatesValid: Boolean(contract && contract.endDate >= contract.startDate),
+      }),
+    ];
+    if (problems.length) return { ok: false, error: problems[0] };
+    links.push({ budgetItemId: item.id, name: item.name });
+  }
+  if (catalogId) {
+    const [catalog] = await db
+      .select()
+      .from(schema.catalogItems)
+      .where(and(eq(schema.catalogItems.id, catalogId), eq(schema.catalogItems.clinicId, clinic.id)))
+      .limit(1);
+    if (!catalog) return { ok: false, error: "Procedimento do catálogo não encontrado." };
+    if (isGenericProcedureName(catalog.name)) return { ok: false, error: "Procedimento com nome genérico." };
+    links.push({ budgetItemId: null, name: catalog.name });
+  }
+  const patientBudgets = await db
+    .select()
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.clinicId, clinic.id), eq(schema.budgets.patientId, appointment.patientId)));
+  const openItems = patientBudgets.length
+    ? await db
+        .select()
+        .from(schema.budgetItems)
+        .where(inArray(schema.budgetItems.budgetId, patientBudgets.map((budget) => budget.id)))
+    : [];
+  const checked = new Set(itemIds);
+  const remaining = openItems.filter((item) => item.status === "contratado" && !checked.has(item.id));
+  const nextStart = parseClinicDateTime(str(formData, "nextStart"));
+  const nextEnd = parseClinicDateTime(str(formData, "nextEnd"));
+  const future = await db
+    .select()
+    .from(schema.appointments)
+    .where(and(eq(schema.appointments.clinicId, clinic.id), eq(schema.appointments.patientId, appointment.patientId)));
+  const hasFuture = future.some(
+    (row) => row.id !== appointment.id && row.startAt > new Date() && !["cancelado", "faltou"].includes(row.status),
+  );
+  let scheduledNext = false;
+  if (str(formData, "nextStart")) {
+    if (!nextStart || !nextEnd || nextEnd <= nextStart) return { ok: false, error: "Horário do próximo atendimento inválido." };
+    if (nextStart <= new Date()) return { ok: false, error: "O próximo horário precisa ser no futuro." };
+    const nextProfessional = str(formData, "nextProfessionalId") || appointment.professionalId;
+    const nextRoom = str(formData, "nextRoomId") || null;
+    const slotError = await assertSlot({
+      clinicId: clinic.id,
+      professionalId: nextProfessional,
+      roomId: nextRoom,
+      start: nextStart,
+      end: nextEnd,
+      type: "retorno",
+    });
+    if (slotError) return { ok: false, error: slotError };
+    scheduledNext = true;
+  }
+  const problems = conclusionIssues({
+    procedureCount: links.length,
+    openContractedRemaining: discharge ? 0 : remaining.length,
+    hasNextAppointment: hasFuture || scheduledNext,
+    discharge,
+  });
+  if (problems.length) return { ok: false, error: problems[0] };
+  await db.update(schema.appointments).set({ status: "concluido", updatedAt: new Date() }).where(eq(schema.appointments.id, id));
+  if (links.length) {
+    await db.insert(schema.appointmentProcedures).values(
+      links.map((link) => ({
+        id: crypto.randomUUID(),
+        appointmentId: id,
+        budgetItemId: link.budgetItemId,
+        name: link.name,
+      })),
+    );
+  }
+  for (const link of links) {
+    if (!link.budgetItemId) continue;
+    await db.update(schema.budgetItems).set({ status: "realizado" }).where(eq(schema.budgetItems.id, link.budgetItemId));
+    await db.insert(schema.procedureEvents).values({
+      id: crypto.randomUUID(),
+      clinicId: clinic.id,
+      budgetItemId: link.budgetItemId,
+      appointmentId: id,
+      professionalId: appointment.professionalId,
+      occurredOn: todayISO(),
+      status: "realizado",
+      notes: str(formData, "notes") || null,
+    });
+  }
+  if (discharge) {
+    for (const item of remaining) {
+      await db.update(schema.budgetItems).set({ status: "cancelado" }).where(eq(schema.budgetItems.id, item.id));
+    }
+  }
+  if (scheduledNext && nextStart && nextEnd) {
+    await db.insert(schema.appointments).values({
+      id: crypto.randomUUID(),
+      clinicId: clinic.id,
+      patientId: appointment.patientId,
+      professionalId: str(formData, "nextProfessionalId") || appointment.professionalId,
+      roomId: str(formData, "nextRoomId") || null,
+      startAt: nextStart,
+      endAt: nextEnd,
+      type: "retorno",
+      status: "agendado",
+      notes: "Próximo horário exigido ao concluir o tratamento.",
+      absenceContact: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+  await writeAudit({
+    organizationId: clinic.organizationId,
+    clinicId: clinic.id,
+    userId: access.ctx.user.id,
+    action: "atendimento.concluir",
+    entity: "agendamento",
+    entityId: id,
+    summary: "Atendimento concluído com procedimento vinculado.",
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function markAbsence(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const clinic = access.ctx.clinic;
+  const id = str(formData, "appointmentId");
+  const [appointment] = await db
+    .select()
+    .from(schema.appointments)
+    .where(and(eq(schema.appointments.id, id), eq(schema.appointments.clinicId, clinic.id)))
+    .limit(1);
+  if (!appointment) return { ok: false, error: "Agendamento não encontrado." };
+  const contact = str(formData, "contactNote");
+  const nextStart = parseClinicDateTime(str(formData, "nextStart"));
+  const nextEnd = parseClinicDateTime(str(formData, "nextEnd"));
+  const hasReschedule = Boolean(nextStart && nextEnd);
+  const problems = absenceIssues({ hasReschedule, contactNote: contact });
+  if (problems.length) return { ok: false, error: problems[0] };
+  if (hasReschedule && nextStart && nextEnd) {
+    const professionalId = str(formData, "nextProfessionalId") || appointment.professionalId;
+    const roomId = str(formData, "nextRoomId") || null;
+    const slotError = await assertSlot({
+      clinicId: clinic.id,
+      professionalId,
+      roomId,
+      start: nextStart,
+      end: nextEnd,
+      type: "encaixe",
+      ignoreId: id,
+    });
+    if (slotError) return { ok: false, error: slotError };
+    await db.insert(schema.appointments).values({
+      id: crypto.randomUUID(),
+      clinicId: clinic.id,
+      patientId: appointment.patientId,
+      professionalId,
+      roomId,
+      startAt: nextStart,
+      endAt: nextEnd,
+      type: "retorno",
+      status: "agendado",
+      notes: "Reagendado após falta.",
+      absenceContact: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+  await db
+    .update(schema.appointments)
+    .set({ status: "faltou", absenceContact: contact || "Reagendado", updatedAt: new Date() })
+    .where(eq(schema.appointments.id, id));
+  refresh();
+  return { ok: true, id };
+}
+
+export async function createBudget(formData: FormData): Promise<ActionResult> {
+  const access = await guard("orcamentos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const clinic = access.ctx.clinic;
+  const patient = await patientInClinic(clinic.id, str(formData, "patientId"));
+  if (!patient) return { ok: false, error: "Escolha um paciente desta clínica." };
+  const catalogId = str(formData, "catalogId");
+  const [catalog] = await db
+    .select()
+    .from(schema.catalogItems)
+    .where(and(eq(schema.catalogItems.id, catalogId), eq(schema.catalogItems.clinicId, clinic.id)))
+    .limit(1);
+  const name = str(formData, "name") || catalog?.name || "";
+  const specialty = catalog?.specialty || str(formData, "specialty") || "outro";
+  const requiresRegion = catalog ? catalog.requiresRegion : formData.get("requiresRegion") === "on";
+  const regionCode = str(formData, "regionCode");
+  const problems = regionIssues({ name, specialty, requiresRegion, regionCode });
+  if (problems.length) return { ok: false, error: problems[0] };
+  const price =
+    Number(str(formData, "priceCents")) ||
+    parseMoneyToCents(str(formData, "priceReais")) ||
+    catalog?.priceCents ||
+    0;
+  if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Informe o valor do procedimento." };
+  const existing = await db.select({ number: schema.budgets.number }).from(schema.budgets).where(eq(schema.budgets.clinicId, clinic.id));
+  const number = Math.max(1000, ...existing.map((row) => row.number)) + 1;
+  const budgetId = crypto.randomUUID();
+  const now = new Date();
+  await db.insert(schema.budgets).values({
+    id: budgetId,
+    clinicId: clinic.id,
+    patientId: patient.id,
+    professionalId: str(formData, "professionalId") || null,
+    number,
+    title: str(formData, "title") || name,
+    status: "em_aberto",
+    validUntil: str(formData, "validUntil") || null,
+    notes: null,
+    lastFollowUpAt: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await db.insert(schema.budgetItems).values({
+    id: crypto.randomUUID(),
+    budgetId,
+    catalogId: catalog?.id ?? null,
+    name,
+    specialty,
+    requiresRegion,
+    regionCode: regionCode || null,
+    priceCents: price,
+    status: "em_aberto",
+  });
+  await writeAudit({
+    organizationId: clinic.organizationId,
+    clinicId: clinic.id,
+    userId: access.ctx.user.id,
+    action: "orcamento.criar",
+    entity: "orcamento",
+    entityId: budgetId,
+    summary: `Orçamento ${number} aberto para ${patient.fullName}.`,
+  });
+  refresh();
+  return { ok: true, id: budgetId };
+}
+
+export async function addBudgetItem(formData: FormData): Promise<ActionResult> {
+  const access = await guard("orcamentos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const budgetId = str(formData, "budgetId");
+  const [budget] = await db
+    .select()
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.id, budgetId), eq(schema.budgets.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!budget || budget.status === "contratado" || budget.status === "recusado") {
+    return { ok: false, error: "Este orçamento não aceita novos itens." };
+  }
+  const name = str(formData, "name");
+  const specialty = str(formData, "specialty");
+  const regionCode = str(formData, "regionCode");
+  const requiresRegion = formData.get("requiresRegion") === "on";
+  const problems = regionIssues({ name, specialty, requiresRegion, regionCode });
+  if (problems.length) return { ok: false, error: problems[0] };
+  const price = Number(str(formData, "priceCents")) || parseMoneyToCents(str(formData, "priceReais")) || 0;
+  if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Informe o valor." };
+  await db.insert(schema.budgetItems).values({
+    id: crypto.randomUUID(),
+    budgetId,
+    catalogId: str(formData, "catalogId") || null,
+    name,
+    specialty,
+    requiresRegion,
+    regionCode: regionCode || null,
+    priceCents: price,
+    status: "em_aberto",
+  });
+  refresh();
+  return { ok: true, id: budgetId };
+}
+
+export async function updateBudgetItem(formData: FormData): Promise<ActionResult> {
+  const access = await guard("orcamentos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const itemId = str(formData, "itemId");
+  const [item] = await db.select().from(schema.budgetItems).where(eq(schema.budgetItems.id, itemId)).limit(1);
+  if (!item) return { ok: false, error: "Procedimento não encontrado." };
+  const [budget] = await db
+    .select()
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.id, item.budgetId), eq(schema.budgets.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!budget) return { ok: false, error: "Procedimento não encontrado nesta clínica." };
+  const name = str(formData, "name");
+  const regionCode = str(formData, "regionCode");
+  const problems = regionIssues({
+    name,
+    specialty: item.specialty,
+    requiresRegion: item.requiresRegion,
+    regionCode,
+  });
+  if (problems.length) return { ok: false, error: problems[0] };
+  await db.update(schema.budgetItems).set({ name, regionCode: regionCode || null }).where(eq(schema.budgetItems.id, itemId));
+  refresh();
+  return { ok: true, id: budget.id };
+}
+
+export async function setBudgetStatus(formData: FormData): Promise<ActionResult> {
+  const access = await guard("orcamentos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const id = str(formData, "budgetId");
+  const status = str(formData, "status");
+  if (!["em_aberto", "aguardando_aprovacao", "recusado"].includes(status)) {
+    return { ok: false, error: "Use a aprovação para contratar." };
+  }
+  const [budget] = await db
+    .select()
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.id, id), eq(schema.budgets.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!budget) return { ok: false, error: "Orçamento não encontrado." };
+  if (budget.status === "contratado") return { ok: false, error: "Contrato já gerado." };
+  await db.update(schema.budgets).set({ status, updatedAt: new Date() }).where(eq(schema.budgets.id, id));
+  refresh();
+  return { ok: true, id };
+}
+
+export async function registerFollowUp(formData: FormData): Promise<ActionResult> {
+  const access = await guard("orcamentos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const id = str(formData, "budgetId");
+  const note = str(formData, "note");
+  if (note.length < 5) return { ok: false, error: "Registre o que foi combinado no acompanhamento." };
+  const [budget] = await db
+    .select()
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.id, id), eq(schema.budgets.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!budget) return { ok: false, error: "Orçamento não encontrado." };
+  const now = new Date();
+  await db.insert(schema.budgetFollowups).values({
+    id: crypto.randomUUID(),
+    budgetId: id,
+    note,
+    authorName: access.ctx.user.name,
+  });
+  await db.update(schema.budgets).set({ lastFollowUpAt: now, updatedAt: now }).where(eq(schema.budgets.id, id));
+  refresh();
+  return { ok: true, id };
+}
+
+export async function approveBudget(formData: FormData): Promise<ActionResult> {
+  const access = await guard("orcamentos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const clinic = access.ctx.clinic;
+  const id = str(formData, "budgetId");
+  const startDate = str(formData, "startDate");
+  const endDate = str(formData, "endDate");
+  const problems = contractDateIssues(startDate, endDate);
+  if (problems.length) return { ok: false, error: problems[0] };
+  const [budget] = await db
+    .select()
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.id, id), eq(schema.budgets.clinicId, clinic.id)))
+    .limit(1);
+  if (!budget) return { ok: false, error: "Orçamento não encontrado." };
+  if (budget.status === "contratado") return { ok: false, error: "Este orçamento já virou contrato." };
+  const items = await db.select().from(schema.budgetItems).where(eq(schema.budgetItems.budgetId, id));
+  if (!items.length) return { ok: false, error: "Inclua ao menos um procedimento." };
+  for (const item of items) {
+    const itemProblems = regionIssues({
+      name: item.name,
+      specialty: item.specialty,
+      requiresRegion: item.requiresRegion,
+      regionCode: item.regionCode ?? "",
+    });
+    if (itemProblems.length) return { ok: false, error: itemProblems[0] };
+  }
+  const existing = await db.select({ number: schema.contracts.number }).from(schema.contracts).where(eq(schema.contracts.clinicId, clinic.id));
+  const number = Math.max(500, ...existing.map((row) => row.number)) + 1;
+  const total = items.reduce((sum, item) => sum + item.priceCents, 0);
+  const now = new Date();
+  await db.insert(schema.contracts).values({
+    id: crypto.randomUUID(),
+    clinicId: clinic.id,
+    budgetId: id,
+    patientId: budget.patientId,
+    number,
+    startDate,
+    endDate,
+    totalCents: total,
+    status: "vigente",
+  });
+  await db.update(schema.budgets).set({ status: "contratado", updatedAt: now, lastFollowUpAt: now }).where(eq(schema.budgets.id, id));
+  await db.update(schema.budgetItems).set({ status: "contratado" }).where(eq(schema.budgetItems.budgetId, id));
+  await db.insert(schema.payments).values({
+    id: crypto.randomUUID(),
+    clinicId: clinic.id,
+    patientId: budget.patientId,
+    contractId: undefined,
+    amountCents: total,
+    method: "a_definir",
+    status: "previsto",
+    dueDate: endDate,
+    notes: `Contrato ${number}`,
+  });
+  const [created] = await db.select().from(schema.contracts).where(eq(schema.contracts.budgetId, id)).limit(1);
+  if (created) {
+    await db.update(schema.payments).set({ contractId: created.id }).where(and(eq(schema.payments.notes, `Contrato ${number}`), eq(schema.payments.clinicId, clinic.id)));
+  }
+  await writeAudit({
+    organizationId: clinic.organizationId,
+    clinicId: clinic.id,
+    userId: access.ctx.user.id,
+    action: "contrato.aprovar",
+    entity: "orcamento",
+    entityId: id,
+    summary: `Contrato ${number} de ${startDate} a ${endDate}.`,
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function writeOffProcedure(formData: FormData): Promise<ActionResult> {
+  const access = await guard("baixa");
+  if (!access.ctx?.clinic || !access.ctx.role) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const clinic = access.ctx.clinic;
+  const itemId = str(formData, "itemId");
+  const occurredOn = str(formData, "occurredOn") || todayISO();
+  const [item] = await db.select().from(schema.budgetItems).where(eq(schema.budgetItems.id, itemId)).limit(1);
+  if (!item) return { ok: false, error: "Procedimento não encontrado." };
+  const [budget] = await db
+    .select()
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.id, item.budgetId), eq(schema.budgets.clinicId, clinic.id)))
+    .limit(1);
+  if (!budget) return { ok: false, error: "Procedimento não encontrado nesta clínica." };
+  const [contract] = await db.select().from(schema.contracts).where(eq(schema.contracts.budgetId, budget.id)).limit(1);
+  const problems = [
+    ...regionIssues({
+      name: item.name,
+      specialty: item.specialty,
+      requiresRegion: item.requiresRegion,
+      regionCode: item.regionCode ?? "",
+    }),
+    ...baixaIssues({
+      hasContract: Boolean(contract),
+      contractStart: contract?.startDate ?? null,
+      contractEnd: contract?.endDate ?? null,
+      occurredOn,
+      contractDatesValid: Boolean(contract && contract.endDate >= contract.startDate),
+    }),
+  ];
+  if (item.status === "realizado") return { ok: false, error: "Este procedimento já teve baixa." };
+  if (problems.length) return { ok: false, error: problems[0] };
+  const professionalId = str(formData, "professionalId") || access.ctx.professional?.id || "";
+  const [professional] = professionalId
+    ? await db
+        .select()
+        .from(schema.professionals)
+        .where(and(eq(schema.professionals.id, professionalId), eq(schema.professionals.clinicId, clinic.id)))
+        .limit(1)
+    : [];
+  if (!professional) return { ok: false, error: "Escolha o profissional que executou." };
+  await db.update(schema.budgetItems).set({ status: "realizado" }).where(eq(schema.budgetItems.id, itemId));
+  await db.insert(schema.procedureEvents).values({
+    id: crypto.randomUUID(),
+    clinicId: clinic.id,
+    budgetItemId: itemId,
+    appointmentId: str(formData, "appointmentId") || null,
+    professionalId: professional.id,
+    occurredOn,
+    status: "realizado",
+    notes: str(formData, "notes") || null,
+  });
+  await writeAudit({
+    organizationId: clinic.organizationId,
+    clinicId: clinic.id,
+    userId: access.ctx.user.id,
+    action: "procedimento.baixa",
+    entity: "procedimento",
+    entityId: itemId,
+    summary: `Baixa de ${item.name}.`,
+  });
+  refresh();
+  return { ok: true, id: itemId };
+}
+
+export async function saveReturn(formData: FormData): Promise<ActionResult> {
+  const access = await guard("retornos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const patient = await patientInClinic(access.ctx.clinic.id, str(formData, "patientId"));
+  if (!patient) return { ok: false, error: "Paciente não encontrado." };
+  const dueDate = str(formData, "dueDate");
+  const reason = str(formData, "reason");
+  if (!dueDate || reason.length < 3) return { ok: false, error: "Informe a data e o motivo do retorno." };
+  const id = crypto.randomUUID();
+  await db.insert(schema.returns).values({
+    id,
+    clinicId: access.ctx.clinic.id,
+    patientId: patient.id,
+    professionalId: str(formData, "professionalId") || null,
+    dueDate,
+    reason,
+    status: "pendente",
+    notes: str(formData, "notes") || null,
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function contactReturn(formData: FormData): Promise<ActionResult> {
+  const access = await guard("retornos");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const id = str(formData, "id");
+  const notes = str(formData, "notes");
+  if (notes.length < 5) return { ok: false, error: "Registre como foi o contato." };
+  const [row] = await db
+    .select()
+    .from(schema.returns)
+    .where(and(eq(schema.returns.id, id), eq(schema.returns.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!row) return { ok: false, error: "Retorno não encontrado." };
+  await db.update(schema.returns).set({ status: "contactado", notes }).where(eq(schema.returns.id, id));
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveChart(patientId: string, chart: Record<string, unknown>): Promise<ActionResult> {
+  const access = await guard("prontuario");
+  const fallback = access.ctx ? access : await guard("pacientes");
+  if (!fallback.ctx?.clinic) return { ok: false, error: fallback.error ?? "Faça login para continuar." };
+  if (!fallback.ctx.clinic.odontogramEnabled) {
+    return { ok: false, error: "O odontograma não está ativo nesta especialidade." };
+  }
+  const patient = await patientInClinic(fallback.ctx.clinic.id, patientId);
+  if (!patient) return { ok: false, error: "Paciente não encontrado nesta clínica." };
+  const [existing] = await db.select().from(schema.odontograms).where(eq(schema.odontograms.patientId, patientId)).limit(1);
+  if (existing) {
+    await db.update(schema.odontograms).set({ chart, updatedAt: new Date() }).where(eq(schema.odontograms.id, existing.id));
+  } else {
+    await db.insert(schema.odontograms).values({
+      id: crypto.randomUUID(),
+      clinicId: fallback.ctx.clinic.id,
+      patientId,
+      chart,
+      updatedAt: new Date(),
+    });
+  }
+  refresh();
+  return { ok: true, id: patientId };
+}

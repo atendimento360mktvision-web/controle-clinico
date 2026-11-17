@@ -1,0 +1,79 @@
+import { ORIGINS, ORIGIN_LABEL } from "@/lib/constants";
+import { Field, controlClass } from "./fields";
+
+export function PatientFields({
+  patient,
+}: {
+  patient?: {
+    id: string;
+    fullName: string;
+    cpf: string | null;
+    birthDate: string | null;
+    phone: string | null;
+    email: string | null;
+    sex: string | null;
+    origin: string | null;
+    originDetail: string | null;
+    guardianName: string | null;
+    guardianPhone: string | null;
+    city: string | null;
+    notes: string | null;
+    lgpdConsent: boolean;
+  };
+}) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2" data-testid="patient-form">
+      {patient ? <input type="hidden" name="id" value={patient.id} /> : null}
+      <Field label="Nome completo">
+        <input name="fullName" required defaultValue={patient?.fullName} className={controlClass} />
+      </Field>
+      <Field label="CPF">
+        <input name="cpf" required defaultValue={patient?.cpf ?? ""} inputMode="numeric" className={controlClass} />
+      </Field>
+      <Field label="Nascimento">
+        <input name="birthDate" type="date" required defaultValue={patient?.birthDate ?? ""} className={controlClass} />
+      </Field>
+      <Field label="Telefone">
+        <input name="phone" required defaultValue={patient?.phone ?? ""} className={controlClass} />
+      </Field>
+      <Field label="E-mail">
+        <input name="email" type="email" defaultValue={patient?.email ?? ""} className={controlClass} />
+      </Field>
+      <Field label="Sexo">
+        <select name="sex" defaultValue={patient?.sex ?? ""} className={controlClass}>
+          <option value="">Não informado</option>
+          <option value="feminino">Feminino</option>
+          <option value="masculino">Masculino</option>
+          <option value="outro">Outro</option>
+        </select>
+      </Field>
+      <Field label="Origem">
+        <select name="origin" required defaultValue={patient?.origin ?? ""} className={controlClass}>
+          <option value="">Selecione</option>
+          {ORIGINS.map((origin) => (
+            <option key={origin} value={origin}>{ORIGIN_LABEL[origin]}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Detalhe da origem">
+        <input name="originDetail" defaultValue={patient?.originDetail ?? ""} className={controlClass} />
+      </Field>
+      <Field label="Responsável, se menor">
+        <input name="guardianName" defaultValue={patient?.guardianName ?? ""} className={controlClass} />
+      </Field>
+      <Field label="Telefone do responsável">
+        <input name="guardianPhone" defaultValue={patient?.guardianPhone ?? ""} className={controlClass} />
+      </Field>
+      <Field label="Cidade">
+        <input name="city" defaultValue={patient?.city ?? ""} className={controlClass} />
+      </Field>
+      <label className="flex items-center gap-2 text-sm md:col-span-2">
+        <input name="lgpdConsent" type="checkbox" defaultChecked={patient?.lgpdConsent ?? false} />
+        Paciente autoriza o uso dos dados para o atendimento.
+      </label>
+      <Field label="Observações">
+        <textarea name="notes" defaultValue={patient?.notes ?? ""} className={`${controlClass} h-20 py-2`} />
+      </Field>
+    </div>
+  );
+}

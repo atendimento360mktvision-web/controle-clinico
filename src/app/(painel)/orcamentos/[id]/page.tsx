@@ -1,0 +1,119 @@
+import { notFound } from "next/navigation";
+import { getContext } from "@/lib/context";
+import { loadBundle } from "@/server/queries";
+import { formatCents, formatDateTime } from "@/lib/format";
+import { addBudgetItem, approveBudget, registerFollowUp, setBudgetStatus, updateBudgetItem, writeOffProcedure } from "@/server/actions/clinical";
+import { ActionForm } from "@/components/action-form";
+import { Field, PageHeader, Panel, controlClass } from "@/components/fields";
+import { StatusBadge } from "@/components/status-badge";
+
+export default async function BudgetDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await getContext();
+  if (!ctx?.clinic) return null;
+  const bundle = await loadBundle(ctx.clinic.id);
+  const budget = bundle.budgets.find((item) => item.id === id);
+  if (!budget) notFound();
+  const patient = bundle.patients.find((item) => item.id === budget.patientId);
+  const items = bundle.items.filter((item) => item.budgetId === budget.id);
+  const contract = bundle.contracts.find((item) => item.budgetId === budget.id);
+  const followups = bundle.followups.filter((item) => item.budgetId === budget.id);
+
+  return (
+    <div>
+      <PageHeader title={`Orçamento #${budget.number}`} description={patient?.fullName}>
+        <StatusBadge value={budget.status} />
+      </PageHeader>
+      {budget.status === "em_aberto" || budget.status === "aguardando_aprovacao" ? (
+        <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          Sem acompanhamento por mais de 7 dias, este orçamento entra no alerta de orçamento parado.
+        </p>
+      ) : null}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <h2 className="mb-3 font-semibold text-[#0B244C]">Procedimentos</h2>
+          <ul className="grid gap-3">
+            {items.map((item) => (
+              <li key={item.id} className="rounded-lg bg-[#F7F8FA] p-3 text-sm">
+                <div className="mb-2 flex items-center justify-between">
+                  <span>{formatCents(item.priceCents)}</span>
+                  <StatusBadge value={item.status} />
+                </div>
+                <ActionForm action={updateBudgetItem} submitLabel="Corrigir nome e região">
+                  <input type="hidden" name="itemId" value={item.id} />
+                  <Field label="Nome"><input name="name" defaultValue={item.name} className={controlClass} /></Field>
+                  <Field label="Dente ou região"><input name="regionCode" defaultValue={item.regionCode ?? ""} className={controlClass} /></Field>
+                </ActionForm>
+                {item.status === "contratado" ? (
+                  <div className="mt-3">
+                    <ActionForm action={writeOffProcedure} submitLabel="Dar baixa">
+                      <input type="hidden" name="itemId" value={item.id} />
+                      <Field label="Data"><input type="date" name="occurredOn" className={controlClass} /></Field>
+                      <Field label="Profissional">
+                        <select name="professionalId" className={controlClass}>
+                          {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                        </select>
+                      </Field>
+                    </ActionForm>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {budget.status !== "contratado" && budget.status !== "recusado" ? (
+            <div className="mt-4">
+              <h3 className="mb-2 text-sm font-semibold">Incluir procedimento</h3>
+              <ActionForm action={addBudgetItem} submitLabel="Incluir">
+                <input type="hidden" name="budgetId" value={budget.id} />
+                <Field label="Nome"><input name="name" className={controlClass} /></Field>
+                <input type="hidden" name="specialty" value={ctx.clinic.specialties[0] ?? "outro"} />
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige região</label>
+                <Field label="Região"><input name="regionCode" className={controlClass} /></Field>
+                <Field label="Valor"><input name="priceReais" className={controlClass} placeholder="150,00" /></Field>
+              </ActionForm>
+            </div>
+          ) : null}
+        </Panel>
+        <div className="grid gap-4 content-start">
+          <Panel>
+            <h2 className="mb-3 font-semibold text-[#0B244C]">Andamento</h2>
+            {budget.status !== "contratado" ? (
+              <div className="grid gap-3">
+                <ActionForm action={setBudgetStatus} submitLabel="Enviar para aprovação">
+                  <input type="hidden" name="budgetId" value={budget.id} />
+                  <input type="hidden" name="status" value="aguardando_aprovacao" />
+                </ActionForm>
+                <ActionForm action={approveBudget} submitLabel="Aprovar e gerar contrato">
+                  <input type="hidden" name="budgetId" value={budget.id} />
+                  <Field label="Início do contrato"><input type="date" name="startDate" required className={controlClass} /></Field>
+                  <Field label="Fim do contrato"><input type="date" name="endDate" required className={controlClass} /></Field>
+                </ActionForm>
+                <ActionForm action={setBudgetStatus} submitLabel="Recusar">
+                  <input type="hidden" name="budgetId" value={budget.id} />
+                  <input type="hidden" name="status" value="recusado" />
+                </ActionForm>
+              </div>
+            ) : (
+              <p className="text-sm">Contrato #{contract?.number} de {contract?.startDate?.split("-").reverse().join("/")} a {contract?.endDate?.split("-").reverse().join("/")}. Total {formatCents(contract?.totalCents ?? 0)}.</p>
+            )}
+          </Panel>
+          <Panel>
+            <h2 className="mb-3 font-semibold text-[#0B244C]">Acompanhamento</h2>
+            <ul className="mb-3 grid gap-2 text-sm">
+              {followups.map((followup) => (
+                <li key={followup.id}>
+                  <span className="text-[#5C6B78]">{followup.authorName} · {formatDateTime(followup.createdAt)}</span>
+                  <p>{followup.note}</p>
+                </li>
+              ))}
+            </ul>
+            <ActionForm action={registerFollowUp} submitLabel="Registrar contato">
+              <input type="hidden" name="budgetId" value={budget.id} />
+              <textarea name="note" className={`${controlClass} h-20 py-2`} placeholder="O que foi combinado com o paciente" />
+            </ActionForm>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}

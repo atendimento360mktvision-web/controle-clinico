@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+import { makeCpf } from "../src/lib/rules";
+import { demo } from "./credentials";
+
+test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByTestId("login-email").fill(demo.email);
+  await page.getByTestId("login-password").fill(demo.password);
+  await page.getByTestId("login-submit").click();
+  await expect(page.getByRole("heading", { name: /Bom dia/ })).toBeVisible();
+  await expect(page.getByTestId("alert-list")).toContainText("Cadastro incompleto");
+  await expect(page.getByTestId("alert-list")).toContainText("Orçamento parado");
+
+  await page.getByTestId("nav-pacientes").click();
+  await page.getByRole("link", { name: "Novo paciente" }).click();
+  await page.getByLabel("Nome completo").fill("Paciente Teste E2E");
+  await page.getByLabel("CPF").fill("11111111111");
+  await page.getByLabel("Nascimento").fill("1990-01-01");
+  await page.getByRole("textbox", { name: "Telefone", exact: true }).fill("123");
+  await page.locator("select[name=origin]").selectOption("indicacao");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.getByTestId("form-error")).toContainText(/CPF/);
+  await expect(page.getByTestId("form-error")).toContainText(/Telefone/);
+  const cpf = makeCpf(String(200000000 + (Date.now() % 700000000)));
+  await page.getByLabel("CPF").fill(cpf);
+  await page.getByRole("textbox", { name: "Telefone", exact: true }).fill("19991001999");
+  await page.getByRole("checkbox", { name: /autoriza o uso dos dados/ }).check();
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.getByRole("heading", { name: "Paciente Teste E2E" })).toBeVisible();
+
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fila de espera" })).toBeVisible();
+
+  await page.getByTestId("nav-fluxo").click();
+  await expect(page.getByRole("heading", { name: "Fluxo de hoje" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kanban" })).toBeVisible();
+  await page.getByRole("button", { name: "Lista" }).click();
+  await expect(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
+});

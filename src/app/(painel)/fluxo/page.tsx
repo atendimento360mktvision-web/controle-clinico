@@ -1,0 +1,48 @@
+import { getContext } from "@/lib/context";
+import { loadBundle } from "@/server/queries";
+import { formatTime, todayISO } from "@/lib/format";
+import { FlowBoard } from "@/components/flow-board";
+import { EmptyState, PageHeader } from "@/components/fields";
+
+export default async function FlowPage() {
+  const ctx = await getContext();
+  if (!ctx?.clinic) return null;
+  const bundle = await loadBundle(ctx.clinic.id);
+  const today = todayISO();
+  const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
+  const professionals = new Map(bundle.professionals.map((person) => [person.id, person.name]));
+  const rooms = new Map(bundle.rooms.map((room) => [room.id, room.name]));
+  const rows = bundle.appointments
+    .filter((appointment) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt) === today)
+    .filter((appointment) => !["cancelado", "faltou"].includes(appointment.status))
+    .map((appointment) => ({
+      id: appointment.id,
+      patientId: appointment.patientId,
+      patientName: names.get(appointment.patientId) ?? "Paciente",
+      professionalName: professionals.get(appointment.professionalId) ?? "",
+      roomName: appointment.roomId ? rooms.get(appointment.roomId) ?? "" : "Sem sala",
+      time: formatTime(appointment.startAt),
+      status: appointment.status,
+    }));
+
+  return (
+    <div>
+      <PageHeader title="Fluxo de hoje" description="Da chegada à conclusão, em lista ou kanban." />
+      {rows.length === 0 ? (
+        <EmptyState title="Nenhum paciente no fluxo" body="Os agendados de hoje aparecem aqui." />
+      ) : (
+        <FlowBoard
+          rows={rows}
+          professionals={bundle.professionals.map((person) => ({ id: person.id, name: person.name }))}
+          catalog={bundle.catalog.map((item) => ({ id: item.id, name: item.name }))}
+          items={bundle.items.filter((item) => item.status === "contratado").map((item) => ({
+            id: item.id,
+            patientId: bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId ?? "",
+            name: item.name,
+            regionCode: item.regionCode,
+          }))}
+        />
+      )}
+    </div>
+  );
+}

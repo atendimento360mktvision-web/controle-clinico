@@ -1,0 +1,268 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { and, eq } from "drizzle-orm";
+import { hashPassword } from "better-auth/crypto";
+import { db, schema } from "@/db";
+import { ROLES, type Role } from "@/lib/constants";
+import { isGenericProcedureName } from "@/lib/rules";
+import { parseMoneyToCents } from "@/lib/format";
+import { runDailyMaintenance } from "../daily";
+import { writeAudit } from "../audit";
+import { guard, refresh, type ActionResult } from "../guard";
+import { getContext } from "@/lib/context";
+
+function str(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+
+export async function setActiveClinic(formData: FormData) {
+  const ctx = await getContext();
+  const clinicId = str(formData, "clinicId");
+  if (!ctx?.memberships.some((membership) => membership.clinicId === clinicId)) return;
+  (await cookies()).set("cc_clinic", clinicId, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+  });
+  refresh();
+}
+
+export async function updateClinic(formData: FormData): Promise<ActionResult> {
+  const access = await guard("admin");
+  if (!access.ctx?.clinic) {
+    const gestor = await guard("catalogo");
+    if (!gestor.ctx?.clinic || gestor.ctx.role === "financeiro") {
+      return { ok: false, error: "Somente a administração altera a clínica." };
+    }
+  }
+  const ctx = (await guard("catalogo")).ctx ?? (await guard("admin")).ctx;
+  if (!ctx?.clinic || (ctx.role !== "administrador" && ctx.role !== "gestor")) {
+    return { ok: false, error: "Somente a administração altera a clínica." };
+  }
+  const specialties = formData.getAll("specialties").map(String);
+  await db
+    .update(schema.clinics)
+    .set({
+      name: str(formData, "name") || ctx.clinic.name,
+      city: str(formData, "city") || ctx.clinic.city,
+      phone: str(formData, "phone") || ctx.clinic.phone,
+      odontogramEnabled: formData.get("odontogramEnabled") === "on",
+      specialties: specialties.length ? specialties : ctx.clinic.specialties,
+    })
+    .where(eq(schema.clinics.id, ctx.clinic.id));
+  refresh();
+  return { ok: true };
+}
+
+export async function saveRoom(formData: FormData): Promise<ActionResult> {
+  const access = await guard("catalogo");
+  if (!access.ctx?.clinic || (access.ctx.role !== "administrador" && access.ctx.role !== "gestor")) {
+    return { ok: false, error: "Somente a administração cadastra consultórios." };
+  }
+  const name = str(formData, "name");
+  if (name.length < 2) return { ok: false, error: "Informe o nome do consultório." };
+  const id = crypto.randomUUID();
+  await db.insert(schema.rooms).values({ id, clinicId: access.ctx.clinic.id, name, active: true });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveCatalog(formData: FormData): Promise<ActionResult> {
+  const access = await guard("catalogo");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };
+  const name = str(formData, "name");
+  if (isGenericProcedureName(name)) {
+    return { ok: false, error: "Não cadastre procedimento com nome genérico." };
+  }
+  const price = parseMoneyToCents(str(formData, "priceReais"));
+  if (!price) return { ok: false, error: "Informe o preço." };
+  const id = crypto.randomUUID();
+  await db.insert(schema.catalogItems).values({
+    id,
+    clinicId: access.ctx.clinic.id,
+    name,
+    specialty: str(formData, "specialty") || "outro",
+    requiresRegion: formData.get("requiresRegion") === "on",
+    priceCents: price,
+    durationMin: Number(str(formData, "durationMin") || 30),
+    active: true,
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveMember(formData: FormData): Promise<ActionResult> {
+  const access = await guard("admin");
+  if (!access.ctx?.clinic || access.ctx.role !== "administrador") {
+    return { ok: false, error: "Somente o administrador cria acessos." };
+  }
+  const clinic = access.ctx.clinic;
+  const name = str(formData, "name");
+  const email = str(formData, "email").toLowerCase();
+  const password = str(formData, "password");
+  const role = str(formData, "role") as Role;
+  if (name.length < 5 || !email.includes("@") || password.length < 8) {
+    return { ok: false, error: "Informe nome, e-mail e uma senha com pelo menos 8 caracteres." };
+  }
+  if (!ROLES.includes(role)) return { ok: false, error: "Perfil inválido." };
+  const [existing] = await db.select().from(schema.user).where(eq(schema.user.email, email)).limit(1);
+  const userId = existing?.id ?? crypto.randomUUID();
+  if (!existing) {
+    const now = new Date();
+    await db.insert(schema.user).values({
+      id: userId,
+      name,
+      email,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(schema.account).values({
+      id: crypto.randomUUID(),
+      accountId: userId,
+      providerId: "credential",
+      userId,
+      password: await hashPassword(password),
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  const [member] = await db
+    .select()
+    .from(schema.clinicMembers)
+    .where(and(eq(schema.clinicMembers.userId, userId), eq(schema.clinicMembers.clinicId, clinic.id)))
+    .limit(1);
+  if (!member) {
+    await db.insert(schema.clinicMembers).values({
+      id: crypto.randomUUID(),
+      clinicId: clinic.id,
+      userId,
+      role,
+      active: true,
+    });
+  } else {
+    await db.update(schema.clinicMembers).set({ role, active: true }).where(eq(schema.clinicMembers.id, member.id));
+  }
+  if (role === "profissional") {
+    const specialty = str(formData, "specialty") || "outro";
+    const professionalId = crypto.randomUUID();
+    await db.insert(schema.professionals).values({
+      id: professionalId,
+      clinicId: clinic.id,
+      userId,
+      name,
+      specialty,
+      council: str(formData, "council") || null,
+      color: "#2267B8",
+      active: true,
+    });
+    await db.insert(schema.professionalHours).values(
+      [1, 2, 3, 4, 5].map((weekday) => ({
+        id: crypto.randomUUID(),
+        professionalId,
+        weekday,
+        startMin: 8 * 60,
+        endMin: 12 * 60,
+      })),
+    );
+  }
+  await writeAudit({
+    organizationId: clinic.organizationId,
+    clinicId: clinic.id,
+    userId: access.ctx.user.id,
+    action: "equipe.acesso",
+    entity: "usuario",
+    entityId: userId,
+    summary: `Acesso de ${name} definido como ${role}.`,
+  });
+  refresh();
+  return { ok: true, id: userId, message: "Acesso gravado. A senha fica só com quem você informou." };
+}
+
+export async function adjustStock(formData: FormData): Promise<ActionResult> {
+  const access = await guard("estoque");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };
+  const id = str(formData, "itemId");
+  const delta = Number(str(formData, "delta"));
+  const reason = str(formData, "reason");
+  if (!Number.isFinite(delta) || delta === 0 || reason.length < 3) {
+    return { ok: false, error: "Informe a quantidade e o motivo." };
+  }
+  const [item] = await db
+    .select()
+    .from(schema.stockItems)
+    .where(and(eq(schema.stockItems.id, id), eq(schema.stockItems.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!item) return { ok: false, error: "Item não encontrado." };
+  const quantity = item.quantity + delta;
+  if (quantity < 0) return { ok: false, error: "A saída é maior do que o saldo." };
+  await db.update(schema.stockItems).set({ quantity }).where(eq(schema.stockItems.id, id));
+  await db.insert(schema.stockMoves).values({
+    id: crypto.randomUUID(),
+    itemId: id,
+    delta,
+    reason,
+    userId: access.ctx.user.id,
+  });
+  refresh();
+  return { ok: true };
+}
+
+export async function createStockItem(formData: FormData): Promise<ActionResult> {
+  const access = await guard("estoque");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };
+  const name = str(formData, "name");
+  if (name.length < 3) return { ok: false, error: "Informe o produto." };
+  const id = crypto.randomUUID();
+  await db.insert(schema.stockItems).values({
+    id,
+    clinicId: access.ctx.clinic.id,
+    name,
+    unit: str(formData, "unit") || "un",
+    quantity: Number(str(formData, "quantity") || 0),
+    minQuantity: Number(str(formData, "minQuantity") || 0),
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function receivePayment(formData: FormData): Promise<ActionResult> {
+  const access = await guard("financeiro");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };
+  const id = str(formData, "paymentId");
+  const [payment] = await db
+    .select()
+    .from(schema.payments)
+    .where(and(eq(schema.payments.id, id), eq(schema.payments.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!payment) return { ok: false, error: "Título não encontrado." };
+  await db
+    .update(schema.payments)
+    .set({ status: "recebido", paidAt: new Date(), method: str(formData, "method") || payment.method })
+    .where(eq(schema.payments.id, id));
+  await writeAudit({
+    organizationId: access.ctx.clinic.organizationId,
+    clinicId: access.ctx.clinic.id,
+    userId: access.ctx.user.id,
+    action: "financeiro.receber",
+    entity: "pagamento",
+    entityId: id,
+    summary: "Recebimento registrado.",
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function generateReminders(): Promise<ActionResult> {
+  const access = await guard("lembretes");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };
+  const result = await runDailyMaintenance(access.ctx.clinic.id);
+  refresh();
+  const skipped = result.skipped.length ? ` Sem telefone válido: ${result.skipped.join(", ")}.` : "";
+  return {
+    ok: true,
+    message: `${result.remindersCreated} lembrete(s) simulado(s). ${result.returnsMarked} retorno(s) marcado(s) como vencido.${skipped} Nada foi enviado de verdade.`,
+  };
+}

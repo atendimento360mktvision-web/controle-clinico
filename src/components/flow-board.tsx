@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import { concludeAppointment, moveFlow } from "@/server/actions/clinical";
+import { ActionForm } from "./action-form";
+import { Field, Panel, controlClass } from "./fields";
+import { StatusBadge } from "./status-badge";
+
+const COLUMNS = [
+  { title: "Agendados", statuses: ["agendado", "confirmado"], next: "chegou", nextLabel: "Chegou" },
+  { title: "Recepção", statuses: ["chegou"], next: "em_atendimento", nextLabel: "Chamar" },
+  { title: "Em atendimento", statuses: ["em_atendimento"], next: "", nextLabel: "" },
+  { title: "Concluídos", statuses: ["concluido"], next: "", nextLabel: "" },
+];
+
+export function FlowBoard({
+  rows,
+  items,
+  catalog,
+  professionals,
+}: {
+  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string }[];
+  items: { id: string; patientId: string; name: string; regionCode: string | null }[];
+  catalog: { id: string; name: string }[];
+  professionals: { id: string; name: string }[];
+}) {
+  const [list, setList] = useState(false);
+  const [concludeId, setConcludeId] = useState<string | null>(null);
+  const current = rows.find((row) => row.id === concludeId);
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex gap-2">
+        <button type="button" className={`h-9 rounded-lg px-3 text-sm ${!list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(false)}>Kanban</button>
+        <button type="button" className={`h-9 rounded-lg px-3 text-sm ${list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(true)}>Lista</button>
+      </div>
+      {list ? (
+        <Panel className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-sm">
+            <thead className="bg-[#E8EEF6] text-left text-[#0B244C]">
+              <tr>
+                <th className="px-3 py-2">Horário</th>
+                <th className="px-3 py-2">Paciente</th>
+                <th className="px-3 py-2">Profissional</th>
+                <th className="px-3 py-2">Sala</th>
+                <th className="px-3 py-2">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-t border-[#EEF1F4]">
+                  <td className="px-3 py-2">{row.time}</td>
+                  <td className="px-3 py-2">{row.patientName}</td>
+                  <td className="px-3 py-2">{row.professionalName}</td>
+                  <td className="px-3 py-2">{row.roomName}</td>
+                  <td className="px-3 py-2"><StatusBadge value={row.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {COLUMNS.map((column) => (
+            <section key={column.title} className="rounded-xl bg-[#E8EAED] p-2">
+              <h2 className="px-2 py-1 text-sm font-semibold text-[#0B244C]">{column.title}</h2>
+              <div className="grid gap-2">
+                {rows.filter((row) => column.statuses.includes(row.status)).map((row) => (
+                  <article key={row.id} className="rounded-lg bg-white p-3 text-sm shadow-sm">
+                    <p className="font-medium text-[#173942]">{row.time} · {row.patientName}</p>
+                    <p className="text-[#5C6B78]">{row.professionalName} · {row.roomName}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {column.next ? (
+                        <form action={async (formData) => { await moveFlow(formData); }}>
+                          <input type="hidden" name="id" value={row.id} />
+                          <input type="hidden" name="status" value={column.next} />
+                          <button className="rounded bg-[#E6EEF7] px-2 py-1 text-[#0B244C]" type="submit">{column.nextLabel}</button>
+                        </form>
+                      ) : null}
+                      {row.status !== "concluido" ? (
+                        <button type="button" className="rounded bg-[#0F4A9A] px-2 py-1 text-white" onClick={() => setConcludeId(row.id)}>Concluir</button>
+                      ) : null}
+                    </div>
+                  </article>
+                ))}
+                {rows.filter((row) => column.statuses.includes(row.status)).length === 0 ? (
+                  <p className="px-2 py-4 text-xs text-[#5C6B78]">Ninguém nesta etapa.</p>
+                ) : null}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+      {current ? (
+        <Panel>
+          <h2 className="mb-2 font-semibold text-[#0B244C]">Concluir {current.patientName}</h2>
+          <ActionForm action={concludeAppointment} submitLabel="Concluir com procedimento">
+            <input type="hidden" name="appointmentId" value={current.id} />
+            <Field label="Procedimento contratado para baixa">
+              <select name="itemIds" className={controlClass} defaultValue="">
+                <option value="">Nenhum</option>
+                {items.filter((item) => item.patientId === current.patientId).map((item) => (
+                  <option key={item.id} value={item.id}>{item.name}{item.regionCode ? ` · ${item.regionCode}` : ""}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Procedimento do catálogo">
+              <select name="catalogId" className={controlClass} defaultValue="">
+                <option value="">Não vincular</option>
+                {catalog.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Próximo início"><input type="datetime-local" name="nextStart" className={controlClass} /></Field>
+            <Field label="Próximo fim"><input type="datetime-local" name="nextEnd" className={controlClass} /></Field>
+            <Field label="Profissional">
+              <select name="nextProfessionalId" className={controlClass}>
+                {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+              </select>
+            </Field>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="discharge" value="sim" /> Alta do tratamento</label>
+          </ActionForm>
+        </Panel>
+      ) : null}
+    </div>
+  );
+}
