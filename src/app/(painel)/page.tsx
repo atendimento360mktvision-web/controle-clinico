@@ -5,7 +5,8 @@ import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import type { AlertCode } from "@/lib/constants";
-import { formatLongDay, formatTime, todayISO } from "@/lib/format";
+import { formatTime, todayISO } from "@/lib/format";
+import { HomeIdentity } from "@/components/home-identity";
 
 const ROUTINES: { key: string; title: string; codes: AlertCode[] }[] = [
   { key: "equipe", title: "Equipe", codes: ["em_tratamento_sem_agenda", "atendimento_sem_procedimento"] },
@@ -63,9 +64,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
       <section className="home-hello">
         <div>
-          <h1 className="co-title home-hi">Bom dia, {ctx.user.name.split(" ")[0]}</h1>
-          <p className="home-access"><strong>{sessions.length}</strong> {sessions.length === 1 ? "Acesso" : "Acessos"}</p>
-          <p className="home-sub">O último foi nesta sessão, IP {ip}. {ctx.clinic.name} · {formatLongDay(new Date())}</p>
+          <HomeIdentity firstName={ctx.user.name.split(" ")[0] ?? ""} clinic={ctx.clinic.name} sessions={sessions.length} ip={ip} />
           <div className="home-chips">
             <span className="chip-count">{officialAlerts.length}</span>
             <span className="chip-warn">{openRoutines.length ? "Rotina pede atenção" : "Rotinas em dia"}</span>
@@ -84,6 +83,21 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="home-board">
+        <h2 className="co-title">Agenda da próxima semana</h2>
+        <p className="home-lead">Horários já marcados de amanhã até daqui a sete dias.</p>
+        {byDay.size === 0 ? <p className="home-lead">Nenhum horário novo nessa janela.</p> : [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([iso, items]) => (
+          <article key={iso} className="week-day">
+            <h3>{iso.split("-").reverse().join("/")}</h3>
+            <ul>
+              {items.map((appointment) => (
+                <li key={appointment.id}>{formatTime(appointment.startAt)} · {name.get(appointment.patientId)} · {professionalName.get(appointment.professionalId)}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
       </section>
 
       <section className="home-board">
@@ -170,21 +184,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             ))}
           </div>
         ) : <div data-testid="alert-extra" className="sr-only">Nenhum alerta extra</div>}
-      </section>
-
-      <section className="home-board">
-        <h2 className="co-title">Agenda da próxima semana</h2>
-        <p className="home-lead">Horários já marcados de amanhã até daqui a sete dias.</p>
-        {byDay.size === 0 ? <p className="home-lead">Nenhum horário novo nessa janela.</p> : [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([iso, items]) => (
-          <article key={iso} className="week-day">
-            <h3>{iso.split("-").reverse().join("/")}</h3>
-            <ul>
-              {items.map((appointment) => (
-                <li key={appointment.id}>{formatTime(appointment.startAt)} · {name.get(appointment.patientId)} · {professionalName.get(appointment.professionalId)}</li>
-              ))}
-            </ul>
-          </article>
-        ))}
       </section>
       <section className="home-board">
         <h2 className="co-title">Retornos da semana</h2>

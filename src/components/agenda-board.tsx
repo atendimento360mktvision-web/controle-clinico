@@ -301,7 +301,7 @@ export function AgendaBoard({
           ) : (
             <div className="ag-board">
               <div className="ag-board-title">{professionalId === "todos" ? "Todos os Profissionais" : people[0]?.name}</div>
-              <div className="ag-grid" style={{ gridTemplateColumns: `64px repeat(${Math.max(columns.length, 1)}, minmax(180px, 1fr))` }}>
+              <div className="ag-grid" style={{ gridTemplateColumns: `64px repeat(${Math.max(columns.length, 1)}, minmax(440px, 1fr))` }}>
                 <div className="ag-gutter">
                   {Array.from({ length: (END_MIN - START_MIN) / 60 + 1 }, (_, index) => (
                     <span key={index} style={{ top: index * HOUR }}>{clock(START_MIN + index * 60)}</span>

@@ -1,6 +1,6 @@
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { formatTime, todayISO } from "@/lib/format";
+import { formatCents, formatTime, todayISO } from "@/lib/format";
 import { FlowBoard } from "@/components/flow-board";
 import { EmptyState, PageHeader } from "@/components/fields";
 
@@ -26,6 +26,14 @@ export default async function FlowPage() {
         time: formatTime(appointment.startAt),
         status: appointment.status,
         budgetTitle: budget?.title ?? "Sem orçamento",
+        procedureName: (bundle.links.find((link) => link.appointmentId === appointment.id)
+          ? bundle.items.find((item) => item.id === bundle.links.find((link) => link.appointmentId === appointment.id)?.budgetItemId)?.name
+          : bundle.items.find((item) => item.budgetId === budget?.id)?.name) ?? "Sem procedimento",
+        procedureValue: (() => {
+          const linked = bundle.items.find((item) => item.id === bundle.links.find((link) => link.appointmentId === appointment.id)?.budgetItemId)
+            ?? bundle.items.find((item) => item.budgetId === budget?.id);
+          return linked ? formatCents(linked.priceCents) : "";
+        })(),
         durationMin: Math.max(0, Math.round((appointment.endAt.getTime() - appointment.startAt.getTime()) / 60000)),
         waitMin: appointment.status === "chegou" ? Math.max(0, Math.round((Date.now() - appointment.startAt.getTime()) / 60000)) : 0,
         late: appointment.startAt.getTime() < Date.now() && ["agendado", "confirmado"].includes(appointment.status),

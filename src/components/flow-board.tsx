@@ -18,7 +18,7 @@ export function FlowBoard({
   catalog,
   professionals,
 }: {
-  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string; budgetTitle: string; durationMin: number; waitMin: number; late: boolean; phone: string }[];
+  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string; budgetTitle: string; procedureName: string; procedureValue: string; durationMin: number; waitMin: number; late: boolean; phone: string }[];
   items: { id: string; patientId: string; name: string; regionCode: string | null }[];
   catalog: { id: string; name: string }[];
   professionals: { id: string; name: string }[];
@@ -103,7 +103,8 @@ export function FlowBoard({
                       {row.status === "confirmado" ? <span className="seal-ok">Confirmado</span> : null}
                       <p className="font-medium text-[#173942]">{row.time} · {row.patientName}</p>
                       <p className="text-[#5C6B78]">{row.professionalName} · {row.roomName}</p>
-                      <p className="text-[#2267B8]">{row.budgetTitle}</p>
+                      <p className="text-[#2267B8]">{row.procedureName}{row.procedureValue ? ` · ${row.procedureValue}` : ""}</p>
+                      <p className="text-[#5e6278]">{row.budgetTitle}</p>
                     </div>
                     <div className="flow-side">
                       <a className="round navy" href={row.phone ? `tel:${row.phone}` : "#"} aria-label="Telefone"><span className="ms">call</span></a>

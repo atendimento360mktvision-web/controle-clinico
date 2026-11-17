@@ -3,28 +3,62 @@ import { notFound } from "next/navigation";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
-import { formatDateTime, formatPhone } from "@/lib/format";
+import { can } from "@/lib/permissions";
+import { formatCents, formatDateTime, formatPhone } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { ChartActions } from "@/components/chart-actions";
+import { ChartEditor } from "@/components/chart-editor";
 import { EmptyState, Field, Panel, controlClass } from "@/components/fields";
 import { PatientFields } from "@/components/patient-fields";
 import { OdontogramPanel } from "@/components/odontogram-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { saveNote, savePatient, saveQuestionnaire } from "@/server/actions/clinical";
 
-const SECTIONS = [
-  ["principais", "Dados principais"],
-  ["documentacao", "Documentação"],
-  ["telefones", "Telefones"],
+const TABS = [
+  ["cadastrais", "Dados cadastrais"],
   ["clinicos", "Dados clínicos"],
-  ["crm", "Orçamentos"],
+  ["crm", "CRM"],
   ["historico", "Histórico"],
+  ["financeiro", "Financeiro"],
 ] as const;
 
-export async function PatientChartDialog({ id, aba: rawAba }: { id: string; aba?: string }) {
-  const aba = rawAba === "dados" || !rawAba ? "principais" : rawAba;
+const MENUS: Record<string, [string, string][]> = {
+  cadastrais: [
+    ["principais", "Dados principais"],
+    ["especialidade", "Especialidade"],
+    ["enderecos", "Endereços"],
+    ["telefones", "Telefones"],
+    ["documentacao", "Documentação"],
+    ["relacionamentos", "Relacionamentos"],
+    ["situacao", "Situação do cadastro"],
+  ],
+  clinicos: [
+    ["evolucao", "Evolução"],
+    ["questionario", "Questionário"],
+    ["odontograma", "Odontograma"],
+  ],
+  crm: [["orcamentos", "Orçamentos"]],
+  historico: [["visitas", "Atendimentos"]],
+  financeiro: [["titulos", "Títulos"]],
+};
+
+function ReadRows({ rows }: { rows: [string, string][] }) {
+  return (
+    <dl className="read-grid">
+      {rows.map(([label, value]) => (
+        <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id: string; aba?: string; sec?: string }) {
   const ctx = await getContext();
-  if (!ctx?.clinic) return null;
+  if (!ctx?.clinic || !ctx.role) return null;
+  const finance = can(ctx.role, "financeiro");
+  const aba = rawAba === "financeiro" && !finance ? "cadastrais" : (MENUS[rawAba ?? ""] ? rawAba! : "cadastrais");
+  const menu = MENUS[aba] ?? MENUS.cadastrais;
+  const sec = menu.some(([key]) => key === rawSec) ? rawSec! : menu[0][0];
   const bundle = await loadBundle(ctx.clinic.id);
   const patient = bundle.patients.find((item) => item.id === id);
   if (!patient) notFound();
@@ -33,9 +67,17 @@ export async function PatientChartDialog({ id, aba: rawAba }: { id: string; aba?
   const notes = bundle.notes.filter((note) => note.patientId === id);
   const forms = bundle.questionnaires.filter((form) => form.patientId === id);
   const visits = bundle.appointments.filter((appointment) => appointment.patientId === id);
+  const payments = finance ? bundle.payments.filter((payment) => payment.patientId === id) : [];
   const professional = new Map(bundle.professionals.map((person) => [person.id, person.name]));
   const chart = bundle.charts.find((item) => item.patientId === id);
   const initials = patient.fullName.split(" ").filter((part) => part.length > 2).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const sex = { feminino: "Feminino", masculino: "Masculino", outro: "Outro" }[patient.sex ?? ""] ?? "—";
+  const form = (
+    <ActionForm action={savePatient} submitLabel="Salvar cadastro">
+      <PatientFields patient={patient} />
+    </ActionForm>
+  );
+  const href = (nextAba: string, nextSec: string) => `/pacientes/${id}?aba=${nextAba}&sec=${nextSec}`;
 
   return (
     <>
@@ -49,99 +91,139 @@ export async function PatientChartDialog({ id, aba: rawAba }: { id: string; aba?
               <div>
                 <p className="text-sm text-[#7c7f8d]">Prontuário</p>
                 <h1 className="co-title">{patient.fullName}</h1>
-                <p className="text-sm text-[#5e6278]">{patient.city ?? "Cidade não informada"} · {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}</p>
               </div>
             </div>
             <ChartActions patientId={patient.id} />
           </div>
+          <div className="chart-tabs">
+            {TABS.filter(([key]) => key !== "financeiro" || finance).map(([key, label]) => (
+              <Link key={key} href={href(key, MENUS[key][0][0])} className={aba === key ? "is-on" : ""}>{label}</Link>
+            ))}
+          </div>
           <nav>
-            {SECTIONS.map(([key, label]) => (
-              <Link key={key} href={`/pacientes/${id}?aba=${key}`} className={aba === key ? "is-on" : ""}>{label}</Link>
+            {menu.map(([key, label]) => (
+              <Link key={key} href={href(aba, key)} className={sec === key ? "is-on" : ""}>{label}</Link>
             ))}
           </nav>
           <div className="chart-body">
             {alerts.map((alert, index) => (
               <p key={`${alert.code}-${index}`} className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm">{alert.title}. {alert.message}</p>
             ))}
-            {aba === "principais" ? (
-              <Panel>
-                <h2 className="mb-3 font-semibold">Dados principais</h2>
-                <ActionForm action={savePatient} submitLabel="Salvar cadastro">
-                  <PatientFields patient={patient} />
+            {sec === "principais" ? (
+              <ChartEditor title="Dados principais" form={form}>
+                <ReadRows rows={[
+                  ["Nome completo", patient.fullName],
+                  ["CPF", patient.cpf ?? ""],
+                  ["Nascimento", patient.birthDate?.split("-").reverse().join("/") ?? ""],
+                  ["Sexo", sex],
+                  ["E-mail", patient.email ?? ""],
+                  ["Cidade", patient.city ?? ""],
+                ]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "especialidade" ? (
+              <ChartEditor title="Especialidade" form={form}>
+                <ReadRows rows={[["Especialidade de interesse", "—"], ["Como chegou", patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : ""]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "enderecos" ? (
+              <ChartEditor title="Endereços" form={form}>
+                <ReadRows rows={[["Cidade", patient.city ?? ""], ["Logradouro", "—"], ["Bairro", "—"]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "telefones" ? (
+              <ChartEditor title="Telefones" form={form}>
+                <ReadRows rows={[
+                  ["Telefone do paciente", patient.phone ? formatPhone(patient.phone) : ""],
+                  ["De quem é", patient.phoneOwner === "familiar" ? "Familiar" : "Paciente"],
+                  ["Telefone do responsável", patient.guardianPhone ? formatPhone(patient.guardianPhone) : ""],
+                ]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "documentacao" ? (
+              <ChartEditor title="Documentação" form={form}>
+                <ReadRows rows={[["CPF", patient.cpf ?? ""], ["Nascimento", patient.birthDate?.split("-").reverse().join("/") ?? ""]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "relacionamentos" ? (
+              <ChartEditor title="Relacionamentos" form={form}>
+                <ReadRows rows={[["Responsável", patient.guardianName ?? ""], ["Telefone", patient.guardianPhone ? formatPhone(patient.guardianPhone) : ""]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "situacao" ? (
+              <ChartEditor title="Situação do cadastro" form={form}>
+                <ReadRows rows={[["Consentimento", patient.lgpdConsent ? "Registrado" : "Pendente"], ["Origem", patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : ""], ["Alertas", String(alerts.length)]]} />
+              </ChartEditor>
+            ) : null}
+            {sec === "evolucao" ? (
+              <ChartEditor title="Evolução" form={(
+                <ActionForm action={saveNote} submitLabel="Registrar evolução">
+                  <input type="hidden" name="patientId" value={patient.id} />
+                  <textarea name="body" className={`${controlClass} h-24 py-2`} placeholder="Evolução clínica" />
                 </ActionForm>
-              </Panel>
+              )}>
+                {notes.length === 0 ? <p className="text-sm text-[#5e6278]">Sem evoluções.</p> : notes.map((note) => (
+                  <p key={note.id} className="mb-2 text-sm">{note.authorName} · {formatDateTime(note.createdAt)} · {note.body}</p>
+                ))}
+              </ChartEditor>
             ) : null}
-            {aba === "documentacao" ? (
-              <Panel>
-                <h2 className="mb-3 font-semibold">Documentação</h2>
-                <p>CPF {patient.cpf ?? "não informado"}</p>
-                <p>Nascimento {patient.birthDate?.split("-").reverse().join("/") ?? "não informado"}</p>
-                <p>Origem {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "não informada"}</p>
-                <p>Consentimento {patient.lgpdConsent ? "registrado" : "pendente"}</p>
-              </Panel>
-            ) : null}
-            {aba === "telefones" ? (
-              <Panel>
-                <h2 className="mb-3 font-semibold">Telefones</h2>
-                <p>Paciente {patient.phone ? formatPhone(patient.phone) : "não informado"} · titular {patient.phoneOwner}</p>
-                <p>Responsável {patient.guardianName ?? "não informado"} · {patient.guardianPhone ? formatPhone(patient.guardianPhone) : "sem telefone"}</p>
-              </Panel>
-            ) : null}
-            {aba === "clinicos" ? (
-              <div className="grid gap-4">
-                <Panel>
-                  <h2 className="mb-3 font-semibold">Evolução</h2>
-                  {notes.length === 0 ? <EmptyState title="Sem evoluções" body="Registre o que foi observado no atendimento." /> : notes.map((note) => (
-                    <p key={note.id} className="mb-2 text-sm">{note.authorName} · {formatDateTime(note.createdAt)} · {note.body}</p>
+            {sec === "questionario" ? (
+              <ChartEditor title="Questionário" form={(
+                <ActionForm action={saveQuestionnaire} submitLabel="Salvar questionário">
+                  <input type="hidden" name="patientId" value={patient.id} />
+                  {["alergia", "cronica", "medicacao", "gestante"].map((key) => (
+                    <Field key={key} label={{ alergia: "Alergia a medicamento?", cronica: "Doença crônica?", medicacao: "Medicação contínua?", gestante: "Gestante?" }[key] ?? key}>
+                      <select name={key} className={controlClass} defaultValue=""><option value="">Selecione</option><option value="Não">Não</option><option value="Sim">Sim</option></select>
+                    </Field>
                   ))}
-                  <ActionForm action={saveNote} submitLabel="Registrar evolução">
-                    <input type="hidden" name="patientId" value={patient.id} />
-                    <textarea name="body" className={`${controlClass} h-24 py-2`} placeholder="Evolução clínica" />
-                  </ActionForm>
-                </Panel>
-                <Panel>
-                  <h2 className="mb-3 font-semibold">Questionário</h2>
-                  <ActionForm action={saveQuestionnaire} submitLabel="Salvar questionário">
-                    <input type="hidden" name="patientId" value={patient.id} />
-                    {["alergia", "cronica", "medicacao", "gestante"].map((key) => (
-                      <Field key={key} label={{ alergia: "Alergia a medicamento?", cronica: "Doença crônica?", medicacao: "Medicação contínua?", gestante: "Gestante?" }[key] ?? key}>
-                        <select name={key} className={controlClass} defaultValue=""><option value="">Selecione</option><option value="Não">Não</option><option value="Sim">Sim</option></select>
-                      </Field>
-                    ))}
-                    <Field label="Queixa principal"><input name="queixa" className={controlClass} /></Field>
-                    {ctx.clinic.odontogramEnabled ? <Field label="Sangramento gengival?"><input name="sangramento" className={controlClass} /></Field> : <input type="hidden" name="sangramento" value="" />}
-                  </ActionForm>
-                  {forms.map((form) => <p key={form.id} className="mt-2 text-sm">Queixa: {form.answers.queixa}</p>)}
-                </Panel>
-                {ctx.clinic.odontogramEnabled ? (
-                  <Panel><h2 className="mb-3 font-semibold">Odontograma</h2><OdontogramPanel patientId={patient.id} initial={(chart?.chart as Record<string, unknown> | undefined) ?? null} /></Panel>
-                ) : <Panel><h2 className="font-semibold">Odontograma desativado</h2><p className="mt-1 text-sm text-[#5C6B78]">Esta unidade não usa dentes.</p></Panel>}
-              </div>
+                  <Field label="Queixa principal"><input name="queixa" className={controlClass} /></Field>
+                  {ctx.clinic.odontogramEnabled ? <Field label="Sangramento gengival?"><input name="sangramento" className={controlClass} /></Field> : <input type="hidden" name="sangramento" value="" />}
+                </ActionForm>
+              )}>
+                {forms.length === 0 ? <p className="text-sm text-[#5e6278]">Nenhuma anamnese preenchida.</p> : forms.map((item) => (
+                  <p key={item.id} className="text-sm">Queixa: {item.answers.queixa}</p>
+                ))}
+              </ChartEditor>
             ) : null}
-            {aba === "crm" ? (
+            {sec === "odontograma" ? (
+              ctx.clinic.odontogramEnabled ? (
+                <Panel><h2 className="mb-3 font-semibold">Odontograma</h2><OdontogramPanel patientId={patient.id} initial={(chart?.chart as Record<string, unknown> | undefined) ?? null} /></Panel>
+              ) : <Panel><h2 className="font-semibold">Odontograma desativado</h2><p className="mt-1 text-sm text-[#5C6B78]">Esta unidade não usa dentes.</p></Panel>
+            ) : null}
+            {sec === "orcamentos" ? (
               <Panel>
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="co-title text-[22px]">Orçamentos</h2>
+                  <h2 className="text-lg font-semibold">Orçamentos</h2>
                   <Link href="/orcamentos/novo" className="co-btn">Elaborar</Link>
                 </div>
                 {budgets.length === 0 ? <EmptyState title="Nenhum orçamento neste filtro" body="Elabore um orçamento a partir do catálogo." /> : budgets.map((budget) => (
                   <div key={budget.id} className="record">
                     <div>
                       <Link href={`/orcamentos/${budget.id}`} className="font-extrabold text-[#0F4A9A]">#{budget.number} {budget.title}</Link>
-                      <p>{bundle.items.filter((item) => item.budgetId === budget.id).map((item) => item.name).join(", ") || "Sem itens"}</p>
+                      <p>{bundle.items.filter((item) => item.budgetId === budget.id).map((item) => `${item.name} · ${formatCents(item.priceCents)}`).join(", ") || "Sem itens"}</p>
                     </div>
                     <StatusBadge value={budget.status} />
                   </div>
                 ))}
               </Panel>
             ) : null}
-            {aba === "historico" ? (
+            {sec === "visitas" ? (
               <Panel>
-                <h2 className="mb-3 font-semibold">Histórico</h2>
+                <h2 className="mb-3 font-semibold">Atendimentos</h2>
                 {visits.length === 0 ? <EmptyState title="Sem horários" body="Este paciente ainda não passou pela agenda." /> : visits.map((visit) => (
                   <p key={visit.id} className="mb-2 flex justify-between text-sm"><span>{formatDateTime(visit.startAt)} · {professional.get(visit.professionalId)}</span><StatusBadge value={visit.status} /></p>
                 ))}
               </Panel>
+            ) : null}
+            {sec === "titulos" ? (
+              finance ? (
+                <Panel>
+                  <h2 className="mb-3 font-semibold">Títulos</h2>
+                  {payments.length === 0 ? <p className="text-sm text-[#5e6278]">Nenhum título deste paciente.</p> : payments.map((payment) => (
+                    <p key={payment.id} className="mb-2 flex justify-between text-sm"><span>{formatCents(payment.amountCents)} · {payment.notes ?? "Título"}</span><StatusBadge value={payment.status} /></p>
+                  ))}
+                </Panel>
+              ) : <p className="text-sm">Financeiro bloqueado neste perfil.</p>
             ) : null}
           </div>
         </div>

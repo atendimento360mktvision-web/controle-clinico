@@ -6,14 +6,14 @@ export default async function PatientChartPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aba?: string }>;
+  searchParams: Promise<{ aba?: string; sec?: string }>;
 }) {
   const { id } = await params;
-  const { aba } = await searchParams;
+  const { aba, sec } = await searchParams;
   return (
     <>
       <PatientDirectory searchParams={Promise.resolve({})} />
-      <PatientChartDialog id={id} aba={aba} />
+      <PatientChartDialog id={id} aba={aba} sec={sec} />
     </>
   );
 }

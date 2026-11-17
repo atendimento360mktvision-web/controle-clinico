@@ -7,7 +7,7 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await page.getByTestId("login-email").fill(demo.email);
   await page.getByTestId("login-password").fill(demo.password);
   await page.getByTestId("login-submit").click();
-  await expect(page.getByRole("heading", { name: /Bom dia/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
   await expect(page.getByTestId("rotina-anel")).toContainText("3/4");
   await expect(page.getByTestId("alert-list")).toContainText("Em tratamento sem agenda");
   await expect(page.getByTestId("alert-list")).toContainText("Recepção");
@@ -51,7 +51,7 @@ test("recepção não vê financeiro, estoque nem administração pela URL", asy
   await page.getByTestId("login-email").fill(demo.email);
   await page.getByTestId("login-password").fill(demo.password);
   await page.getByTestId("login-submit").click();
-  await expect(page.getByRole("heading", { name: /Bom dia/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
 
   for (const path of ["/financeiro", "/estoque", "/admin"]) {
     await page.goto(path);
