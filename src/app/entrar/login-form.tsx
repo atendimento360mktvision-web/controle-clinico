@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { authClient } from "@/lib/auth-client";
 
-export function LoginForm() {
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+export function LoginForm({ erro }: { erro?: string }) {
   const [show, setShow] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [sent, setSent] = useState(false);
+  const error = erro === "limite"
+    ? "Muitas tentativas. Espere um minuto e tente de novo."
+    : erro
+      ? "Não foi possível entrar. Confira o e-mail e a senha."
+      : null;
 
   if (forgot) {
     return (
@@ -34,27 +36,7 @@ export function LoginForm() {
   }
 
   return (
-    <form
-      className="login-fields"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        setPending(true);
-        setError(null);
-        const form = new FormData(event.currentTarget);
-        const result = await authClient.signIn.email({
-          email: String(form.get("email") ?? ""),
-          password: String(form.get("password") ?? ""),
-          callbackURL: "/",
-        });
-        if (result.error) {
-          setPending(false);
-          setError("Não foi possível entrar. Confira o e-mail e a senha.");
-          return;
-        }
-        window.stop();
-        window.location.replace("/");
-      }}
-    >
+    <form className="login-fields" method="post" action="/api/entrar">
       <label className="co-field-icon">
         <span className="ms">person</span>
         <span className="sr-only">E-mail</span>
@@ -74,9 +56,7 @@ export function LoginForm() {
       </label>
       <p className="login-links">Leia os termos de uso da plataforma<br /><span>Termos do EULA</span> · <span>Termos de Privacidade</span></p>
       {error ? <p role="alert" className="login-error">{error}</p> : null}
-      <button type="submit" data-testid="login-submit" className="login-enter" disabled={pending}>
-        {pending ? "Entrando..." : "Entrar"}
-      </button>
+      <button type="submit" data-testid="login-submit" className="login-enter">Entrar</button>
       <button type="button" className="login-forgot" onClick={() => setForgot(true)}>Esqueci minha senha</button>
       <p className="login-foot">© ControleClínico · gestão de clínicas</p>
     </form>

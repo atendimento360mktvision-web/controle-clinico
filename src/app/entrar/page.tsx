@@ -3,9 +3,10 @@ import { getContext } from "@/lib/context";
 import { LoginForm } from "./login-form";
 import { LoginShowcase } from "./showcase";
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const ctx = await getContext();
   if (ctx?.clinic) redirect("/");
+  const erro = (await searchParams).erro;
   return (
     <main className="co-login">
       <LoginShowcase />
@@ -18,7 +19,7 @@ export default async function LoginPage() {
               <strong>CLÍNICO</strong>
             </div>
           </div>
-          <LoginForm />
+          <LoginForm erro={erro} />
           <div className="login-seals" aria-label="Selos da clínica">
             <div className="login-seal">
               <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#12315f" stroke="#7dffe0" /><path d="M12 22l6 6 12-14" fill="none" stroke="#fff" strokeWidth="3" /></svg>

@@ -69,33 +69,55 @@ test("recepção não vê financeiro, estoque nem administração pela URL", asy
   }
 });
 
+test("senha errada volta para a entrada com o aviso", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByTestId("login-email").fill(demo.email);
+  await page.getByTestId("login-password").fill("senha-errada");
+  await page.getByTestId("login-submit").click();
+  await expect(page).toHaveURL(/\/entrar\?erro=1$/);
+  await expect(page.locator(".login-error")).toContainText("Não foi possível entrar");
+});
+
 test("dez logins da recepção não geram erro de hidratação no início", async ({ browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(600_000);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const client = await context.newCDPSession(page);
+  await client.send("Network.enable");
+  await client.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 300,
+    downloadThroughput: 80 * 1024,
+    uploadThroughput: 30 * 1024,
+  });
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    const text = message.text();
+    if (/hydrat|did not match|Text content does not match|Minified React error #418|HYDRATION_DELAY_FAILED/i.test(text)) errors.push(text);
+  });
+  page.on("pageerror", (error) => {
+    if (/hydrat|did not match|418|HYDRATION_DELAY_FAILED/i.test(error.message)) errors.push(error.message);
+  });
   const rounds = [
     { user: demo, times: 10, label: "marina recepção" },
     { user: admin, times: 10, label: "otavio administrador" },
   ];
-  for (const round of rounds) {
-    for (let attempt = 1; attempt <= round.times; attempt += 1) {
-      const context = await browser.newContext();
-      const page = await context.newPage();
-      const errors: string[] = [];
-      page.on("console", (message) => {
-        const text = message.text();
-        if (/hydrat|did not match|Text content does not match|Minified React error #418/i.test(text)) errors.push(text);
-      });
-      page.on("pageerror", (error) => {
-        if (/hydrat|did not match|418/i.test(error.message)) errors.push(error.message);
-      });
-      await page.goto("/entrar");
-      await page.getByTestId("login-email").fill(round.user.email);
-      await page.getByTestId("login-password").fill(round.user.password);
-      await page.getByTestId("login-submit").click();
-      await page.waitForURL(/\/$/, { timeout: 20_000 });
-      await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
-      await page.waitForTimeout(500);
-      expect(errors, `${round.label} tentativa ${attempt}`).toEqual([]);
-      await context.close();
+  try {
+    for (const round of rounds) {
+      for (let attempt = 1; attempt <= round.times; attempt += 1) {
+        errors.length = 0;
+        await page.goto("/entrar", { waitUntil: "domcontentloaded", timeout: 120_000 });
+        await page.getByTestId("login-email").fill(round.user.email);
+        await page.getByTestId("login-password").fill(round.user.password);
+        await page.getByTestId("login-submit").click();
+        await page.waitForURL(/\/$/, { timeout: 60_000 });
+        await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible({ timeout: 60_000 });
+        await page.waitForTimeout(500);
+        expect(errors, `${round.label} tentativa ${attempt}`).toEqual([]);
+        await context.clearCookies();
+      }
     }
+  } finally {
+    await context.close();
   }
 });
