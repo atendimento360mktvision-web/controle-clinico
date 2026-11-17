@@ -1,18 +1,16 @@
 import { and, eq, gte, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { TIMEZONE } from "@/lib/constants";
-import { addDaysISO, formatDateTime, todayISO } from "@/lib/format";
+import { addDaysISO, clinicInstant, formatDateTime, todayISO } from "@/lib/format";
 import { isValidBrPhone } from "@/lib/rules";
 import { getMessagingProvider, reminderBody } from "@/lib/whatsapp";
-import { fromZonedTime } from "date-fns-tz";
 import { writeAudit } from "./audit";
 
 export async function runDailyMaintenance(clinicId?: string) {
   const today = todayISO();
   const tomorrow = addDaysISO(today, 1);
   const dayAfter = addDaysISO(today, 2);
-  const windowStart = fromZonedTime(`${tomorrow} 00:00:00`, TIMEZONE);
-  const windowEnd = fromZonedTime(`${dayAfter} 00:00:00`, TIMEZONE);
+  const windowStart = clinicInstant(tomorrow, 0, 0);
+  const windowEnd = clinicInstant(dayAfter, 0, 0);
 
   const dueReturns = await db
     .select()

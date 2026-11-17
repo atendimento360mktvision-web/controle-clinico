@@ -1,6 +1,6 @@
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { formatCents, formatTime, todayISO } from "@/lib/format";
+import { clinicParts, formatCents, formatTime, todayISO } from "@/lib/format";
 import { FlowBoard } from "@/components/flow-board";
 import { EmptyState, PageHeader } from "@/components/fields";
 
@@ -13,7 +13,7 @@ export default async function FlowPage() {
   const professionals = new Map(bundle.professionals.map((person) => [person.id, person.name]));
   const rooms = new Map(bundle.rooms.map((room) => [room.id, room.name]));
   const rows = bundle.appointments
-    .filter((appointment) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt) === today)
+    .filter((appointment) => clinicParts(appointment.startAt).isoDate === today)
     .filter((appointment) => !["cancelado", "faltou"].includes(appointment.status))
     .map((appointment) => {
       const budget = bundle.budgets.find((item) => item.patientId === appointment.patientId && item.status !== "cancelado" && item.status !== "recusado");

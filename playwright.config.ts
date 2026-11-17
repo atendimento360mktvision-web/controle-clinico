@@ -14,6 +14,7 @@ export default defineConfig({
         url: `${baseURL}/entrar`,
         reuseExistingServer: true,
         timeout: 180_000,
+        env: { ...process.env, TZ: "UTC", LANG: "C", LC_ALL: "C" },
       },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

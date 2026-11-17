@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseClinicDateTime, toDateTimeLocal } from "@/lib/format";
+import { clinicParts, parseClinicDateTime, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
 import { withinWorkingHours } from "@/lib/rules";
 import { addWaiting, concludeAppointment, deleteAppointment, markAbsence, saveAppointment, setAppointmentStatus } from "@/server/actions/clinical";
@@ -46,16 +46,8 @@ function shift(iso: string, days: number) {
 }
 
 function saoPaulo(iso: string) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+  const parts = clinicParts(new Date(iso));
+  return { date: parts.isoDate, minutes: parts.minutes };
 }
 
 function clock(minutes: number) {
@@ -187,7 +179,7 @@ export function AgendaBoard({
 
   const filterIso = filterDay === "hoje" ? initialDay : filterDay === "ontem" ? shift(initialDay, -1).iso : shift(initialDay, 1).iso;
   const filtered = events.filter((event) => saoPaulo(event.start).date === filterIso);
-  const slotPx = weekMode || roomWeek ? 46 : 16;
+  const slotPx = weekMode || roomWeek ? 46 : 28;
   const slotCount = (END_MIN - START_MIN) / 15;
   const trackHeight = slotCount * slotPx;
 
@@ -393,19 +385,28 @@ export function AgendaBoard({
             })}
           </aside>
           <div className="ag202-gridwrap">
-            <div className="ag202-gridbar">
-              {weekMode || roomWeek ? null : <strong>{aba === "consultorio" ? "Consultórios" : "Todos os Profissionais"}</strong>}
-              <div className="ag202-view">
-                <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => setGrade("detalhado")}>Detalhado</button>
-                <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => setGrade("simples")}>Simplificado</button>
-              </div>
-            </div>
             {weekMode || roomWeek ? (
               <div className="ag202-prohead">
-                <i>{(weekMode ? people[0]?.name : rooms.find((room) => room.id === roomId)?.name ?? "?").replace(/^(Dr\.|Dra\.)\s*/i, "").slice(0, 1)}</i>
+                <span className="ag202-photo" aria-hidden>
+                  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#7da9d8" /><circle cx="32" cy="26" r="12" fill="#f4d7c4" /><path d="M12 58c4-12 12-18 20-18s16 6 20 18" fill="#2267b8" /></svg>
+                </span>
                 <strong>{weekMode ? people[0]?.name : rooms.find((room) => room.id === roomId)?.name}</strong>
+                <div className="ag202-view">
+                  <button type="button" aria-label="Filtrar grade"><span className="ms">filter_alt</span></button>
+                  <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => setGrade("detalhado")}>Detalhado</button>
+                  <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => setGrade("simples")}>Simplificado</button>
+                </div>
               </div>
-            ) : null}
+            ) : (
+              <div className="ag202-gridbar">
+                <strong>{aba === "consultorio" ? "Consultórios" : "Todos os Profissionais"}</strong>
+                <div className="ag202-view">
+                  <button type="button" aria-label="Filtrar grade"><span className="ms">filter_alt</span></button>
+                  <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => setGrade("detalhado")}>Detalhado</button>
+                  <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => setGrade("simples")}>Simplificado</button>
+                </div>
+              </div>
+            )}
             <div className="ag202-scroll">
               {!weekMode && !roomWeek ? <p className="ag202-dayband">{selected.num}-{selected.mon} ({selected.weekLong})</p> : null}
               <div className="ag202-cols" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(180px, 1fr))` }}>
@@ -440,14 +441,14 @@ export function AgendaBoard({
                         {Array.from({ length: slotCount }, (_, index) => <i key={index} className={index % 4 === 0 ? "hour" : "quarter"} style={{ top: index * slotPx }} />)}
                         {placed.map((event) => {
                           const top = ((event.startMin - START_MIN) / 15) * slotPx;
-                          const height = Math.max(grade === "simples" ? 18 : slotPx, ((event.endMin - event.startMin) / 15) * slotPx);
-                          const width = 86 / event.cols;
+                          const height = Math.max(grade === "simples" ? 22 : 54, ((event.endMin - event.startMin) / 15) * slotPx);
+                          const width = 100 / event.cols;
                           return (
                             <button
                               key={event.id}
                               type="button"
                               className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""}`}
-                              style={{ ...cardLook(event.status, event.type), top, height, left: `${event.col * width}%`, width: `${width - 1}%` }}
+                              style={{ ...cardLook(event.status, event.type), top, height, left: `calc(${event.col * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                               onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}
                             >
                               <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} — ${event.code}`}</strong>

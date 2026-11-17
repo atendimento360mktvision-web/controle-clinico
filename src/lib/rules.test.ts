@@ -1,9 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { fromZonedTime } from "date-fns-tz";
-import { TIMEZONE } from "./constants";
-import { zonedParts } from "./format";
+import { clinicInstant, zonedParts } from "./format";
 import {
   absenceIssues,
   baixaIssues,
@@ -171,21 +169,21 @@ describe("cadastro", () => {
 
 describe("agenda", () => {
   it("reconhece expediente e sobreposição no fuso da clínica", () => {
-    const start = fromZonedTime("2026-11-17 08:30:00", TIMEZONE);
-    const end = fromZonedTime("2026-11-17 09:00:00", TIMEZONE);
+    const start = clinicInstant("2026-11-17", 8, 30);
+    const end = clinicInstant("2026-11-17", 9, 0);
     expect(zonedParts(start)).toMatchObject({ weekday: 2, minutes: 8 * 60 + 30 });
     const hours = [{ weekday: 2, startMin: 8 * 60, endMin: 12 * 60 }];
     expect(withinWorkingHours(hours, start, end)).toBe(true);
     expect(
-      withinWorkingHours(hours, start, fromZonedTime("2026-11-17 13:00:00", TIMEZONE)),
+      withinWorkingHours(hours, start, clinicInstant("2026-11-17", 13, 0)),
     ).toBe(false);
     expect(intervalsOverlap(start, end, start, end)).toBe(true);
     expect(
       intervalsOverlap(
         start,
         end,
-        fromZonedTime("2026-11-17 09:00:00", TIMEZONE),
-        fromZonedTime("2026-11-17 09:30:00", TIMEZONE),
+        clinicInstant("2026-11-17", 9, 0),
+        clinicInstant("2026-11-17", 9, 30),
       ),
     ).toBe(false);
   });

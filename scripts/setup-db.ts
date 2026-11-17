@@ -4,19 +4,13 @@ import { hashPassword } from "better-auth/crypto";
 import { count } from "drizzle-orm";
 import { db, sql } from "../src/db";
 import * as schema from "../src/db/schema";
-import { addDaysISO, todayISO } from "../src/lib/format";
+import { addDaysISO, clinicInstant, clinicParts, todayISO } from "../src/lib/format";
 import { makeCpf } from "../src/lib/rules";
-import { fromZonedTime } from "date-fns-tz";
-import { TIMEZONE } from "../src/lib/constants";
 
 const DEMO_PASSWORD = "Horizonte-Demo-2026";
 
 function at(offset: number, hour: number, minute = 0) {
-  const day = addDaysISO(todayISO(), offset);
-  return fromZonedTime(
-    `${day} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`,
-    TIMEZONE,
-  );
+  return clinicInstant(addDaysISO(todayISO(), offset), hour, minute);
 }
 
 function shifts(professionalId: string, weekdays: number[], windows: [number, number][]) {
@@ -209,7 +203,7 @@ async function seed() {
     celia: makeCpf("100200314"),
     legado: makeCpf("100200315"),
   };
-  const spHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  const spHour = clinicParts(new Date()).hour;
   const soon = Math.min(21, spHour + 2);
 
   await db.insert(schema.patients).values([
@@ -355,6 +349,31 @@ async function seed() {
         );
       }),
     ),
+    ...[-1, 1, 2, 3, 4].flatMap((day) =>
+      ["pro_helena", "pro_caio"].flatMap((professionalId, professionalIndex) =>
+        [9, 11, 15].map((clockHour) => appt(
+          `apt_week_${professionalId}_${day}_${clockHour}`,
+          "clinic_centro",
+          ["pat_ana", "pat_diego", "pat_sofia", "pat_celia", "pat_elisa"][(clockHour + professionalIndex + Math.abs(day)) % 5],
+          professionalId,
+          professionalId === "pro_helena" ? "room_1" : "room_2",
+          day,
+          clockHour,
+          0,
+          clockHour,
+          40,
+          "avaliacao",
+          day < 0 ? "concluido" : "confirmado",
+          day < 0 ? "Atendido" : "Confirmado no dia",
+        )),
+      ),
+    ),
+    ...(() => {
+      const dow = clinicParts(new Date()).weekday;
+      const monday = dow === 0 ? -6 : 1 - dow;
+      if (monday === 0) return [];
+      return [appt("apt_week_comp", "clinic_centro", "pat_ana", "pro_helena", "room_1", monday, 8, 0, 8, 45, "compromisso", "confirmado", "reunião de equipe")];
+    })(),
   ]);
 
   await db.insert(schema.appointmentProcedures).values([

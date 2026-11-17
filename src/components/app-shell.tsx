@@ -117,6 +117,7 @@ export function AppShell({
   clinicId,
   clinics,
   recent,
+  initialPath,
 }: {
   userName: string;
   role: Role;
@@ -124,9 +125,13 @@ export function AppShell({
   clinicName: string;
   clinics: { id: string; name: string }[];
   recent: { href: string; label: string }[];
+  initialPath: string;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const reported = usePathname();
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const pathname = hydrated && reported ? reported : initialPath;
   const router = useRouter();
   const [search, setSearch] = useState("");
   useEffect(() => {

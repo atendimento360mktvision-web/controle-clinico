@@ -1,14 +1,10 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import type { AlertCode } from "@/lib/constants";
-import { formatInTimeZone } from "date-fns-tz";
-import { ptBR } from "date-fns/locale";
-import { TIMEZONE } from "@/lib/constants";
-import { formatTime, todayISO } from "@/lib/format";
+import { clinicParts, formatLongDay, formatTime, todayISO } from "@/lib/format";
 import { can } from "@/lib/permissions";
 
 const ROUTINES: { key: string; title: string; codes: AlertCode[] }[] = [
@@ -28,15 +24,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     .from(schema.session)
     .where(eq(schema.session.userId, ctx.user.id))
     .orderBy(desc(schema.session.createdAt), desc(schema.session.id));
-  const headerList = await headers();
-  const ip = sessions.find((item) => item.ipAddress)?.ipAddress
-    || headerList.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || headerList.get("x-real-ip")
-    || "sessão local";
+  const ip = sessions.find((item) => item.ipAddress)?.ipAddress || "sessão local";
   const today = todayISO();
   const todays = bundle.appointments.filter((appointment) => {
-    const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt);
-    return iso === today && appointment.status !== "cancelado";
+    return clinicParts(appointment.startAt).isoDate === today && appointment.status !== "cancelado";
   });
   const month = today.slice(5, 7);
   const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
@@ -48,24 +39,25 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   };
   const weekEnd = shiftIso(today, 7);
   const upcoming = bundle.appointments.filter((appointment) => {
-    const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt);
+    const iso = clinicParts(appointment.startAt).isoDate;
     return iso > today && iso <= weekEnd && appointment.status !== "cancelado";
   });
   const byDay = new Map<string, typeof upcoming>();
   for (const appointment of upcoming) {
-    const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt);
+    const iso = clinicParts(appointment.startAt).isoDate;
     const list = byDay.get(iso) ?? [];
     list.push(appointment);
-    list.sort((a, b) => a.startAt.getTime() - b.startAt.getTime() || a.id.localeCompare(b.id));
+    list.sort((a, b) => a.startAt.getTime() - b.startAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     byDay.set(iso, list);
   }
   const upcomingReturns = bundle.returns.filter((item) => item.dueDate > today && item.dueDate <= weekEnd && item.status !== "resolvido");
   const now = new Date();
-  const hour = Number(formatInTimeZone(now, TIMEZONE, "H"));
+  const hour = clinicParts(now).hour;
   const hello = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
-  const when = formatInTimeZone(now, TIMEZONE, "EEEE, d 'de' MMMM", { locale: ptBR });
+  const when = formatLongDay(now);
+  const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const byAlert = (a: (typeof bundle.alerts)[number], b: (typeof bundle.alerts)[number]) =>
-    a.code.localeCompare(b.code) || (a.patientId ?? "").localeCompare(b.patientId ?? "") || a.message.localeCompare(b.message);
+    textOrder(a.code, b.code) || textOrder(a.patientId ?? "", b.patientId ?? "") || textOrder(a.message, b.message);
   const officialAlerts = bundle.alerts.filter((alert) => alert.official).sort(byAlert);
   const extraAlerts = bundle.alerts.filter((alert) => !alert.official).sort(byAlert);
   const openRoutines = ROUTINES.filter((routine) => officialAlerts.some((alert) => routine.codes.includes(alert.code)));
@@ -79,8 +71,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section className="home-hello">
         <div>
           <h1 className="co-title home-hi">{hello}, {ctx.user.name.split(" ")[0]}</h1>
-          <p className="home-access"><strong>{sessions.length}</strong> {sessions.length === 1 ? "Acesso" : "Acessos"}</p>
-          <p className="home-sub">O último foi nesta sessão, IP {ip}. {ctx.clinic.name} · {when}</p>
+          <p className="home-access" suppressHydrationWarning><strong>{sessions.length}</strong> {sessions.length === 1 ? "Acesso" : "Acessos"}</p>
+          <p className="home-sub" suppressHydrationWarning>O último foi nesta sessão, IP {ip}. {ctx.clinic.name} · {when}</p>
           <div className="home-chips">
             <span className="chip-count">{officialAlerts.length}</span>
             <span className="chip-warn">{openRoutines.length ? "Rotina pede atenção" : "Rotinas em dia"}</span>
@@ -108,7 +100,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section className="home-board">
         <h2 className="co-title">Agenda da próxima semana</h2>
         <p className="home-lead">Horários já marcados de amanhã até daqui a sete dias.</p>
-        {byDay.size === 0 ? <p className="home-lead">Nenhum horário novo nessa janela.</p> : [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([iso, items]) => (
+        {byDay.size === 0 ? <p className="home-lead">Nenhum horário novo nessa janela.</p> : [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([iso, items]) => (
           <article key={iso} className="week-day">
             <h3>{iso.split("-").reverse().join("/")}</h3>
             <ul>

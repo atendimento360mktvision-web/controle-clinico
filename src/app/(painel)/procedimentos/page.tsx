@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { formatCents } from "@/lib/format";
+import { clinicParts, formatCents, todayISO } from "@/lib/format";
 import { writeOffProcedure } from "@/server/actions/clinical";
 import { ActionForm } from "@/components/action-form";
 import { EmptyState, Field, PageHeader, Panel, controlClass } from "@/components/fields";
@@ -32,8 +32,8 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
     const patientName = names.get(budget.patientId) ?? "";
     if (params.paciente && !patientName.toLowerCase().includes(params.paciente.toLowerCase())) return false;
     if (params.periodo === "hoje") {
-      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-      if (budget.createdAt && new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(budget.createdAt) !== today) return false;
+      const today = todayISO();
+      if (budget.createdAt && clinicParts(budget.createdAt).isoDate !== today) return false;
     }
     return true;
   });

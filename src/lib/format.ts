@@ -1,6 +1,34 @@
-import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
-import { ptBR } from "date-fns/locale";
-import { TIMEZONE } from "./constants";
+const SAO_PAULO_SHIFT_MS = 3 * 60 * 60 * 1000;
+const WEEKDAYS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+export function clinicParts(date: Date) {
+  const shifted = new Date(date.getTime() - SAO_PAULO_SHIFT_MS);
+  const year = shifted.getUTCFullYear();
+  const month = shifted.getUTCMonth() + 1;
+  const day = shifted.getUTCDate();
+  const hour = shifted.getUTCHours();
+  const minute = shifted.getUTCMinutes();
+  return {
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    weekday: shifted.getUTCDay(),
+    minutes: hour * 60 + minute,
+    isoDate: `${year}-${pad(month)}-${pad(day)}`,
+  };
+}
+
+export function clinicInstant(isoDate: string, hour: number, minute: number) {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day, hour, minute) + SAO_PAULO_SHIFT_MS);
+}
 
 export function onlyDigits(value: string) {
   return value.replace(/\D/g, "");
@@ -42,66 +70,44 @@ export function parseMoneyToCents(value: string): number | null {
 }
 
 export function formatDateTime(date: Date) {
-  return formatInTimeZone(date, TIMEZONE, "dd/MM/yyyy HH:mm", { locale: ptBR });
+  const parts = clinicParts(date);
+  return `${pad(parts.day)}/${pad(parts.month)}/${parts.year} ${pad(parts.hour)}:${pad(parts.minute)}`;
 }
 
 export function formatDay(date: Date) {
-  return formatInTimeZone(date, TIMEZONE, "dd/MM/yyyy", { locale: ptBR });
+  const parts = clinicParts(date);
+  return `${pad(parts.day)}/${pad(parts.month)}/${parts.year}`;
 }
 
 export function formatTime(date: Date) {
-  return formatInTimeZone(date, TIMEZONE, "HH:mm", { locale: ptBR });
+  const parts = clinicParts(date);
+  return `${pad(parts.hour)}:${pad(parts.minute)}`;
 }
 
 export function formatLongDay(date: Date) {
-  return formatInTimeZone(date, TIMEZONE, "EEEE, d 'de' MMMM", { locale: ptBR });
+  const parts = clinicParts(date);
+  return `${WEEKDAYS[parts.weekday]}, ${parts.day} de ${MONTHS[parts.month - 1]}`;
 }
 
 export function todayISO(now = new Date()) {
-  return formatInTimeZone(now, TIMEZONE, "yyyy-MM-dd");
+  return clinicParts(now).isoDate;
 }
 
 export function toDateTimeLocal(date: Date) {
-  return formatInTimeZone(date, TIMEZONE, "yyyy-MM-dd'T'HH:mm");
+  const parts = clinicParts(date);
+  return `${parts.isoDate}T${pad(parts.hour)}:${pad(parts.minute)}`;
 }
 
 export function parseClinicDateTime(value: string): Date | null {
   const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::\d{2})?$/.exec(value.trim());
   if (!match) return null;
-  return fromZonedTime(`${match[1]} ${match[2]}:00`, TIMEZONE);
+  const [hour, minute] = match[2].split(":").map(Number);
+  return clinicInstant(match[1], hour, minute);
 }
 
 export function zonedParts(date: Date) {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIMEZONE,
-    weekday: "short",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-  const map = Object.fromEntries(
-    fmt
-      .formatToParts(date)
-      .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value]),
-  );
-  const weekdays: Record<string, number> = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6,
-  };
-  return {
-    weekday: weekdays[map.weekday] ?? 0,
-    minutes: Number(map.hour) * 60 + Number(map.minute),
-    isoDate: `${map.year}-${map.month}-${map.day}`,
-  };
+  const parts = clinicParts(date);
+  return { weekday: parts.weekday, minutes: parts.minutes, isoDate: parts.isoDate };
 }
 
 export function addDaysISO(iso: string, days: number) {
