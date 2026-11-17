@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { ROLE_LABEL, type Role } from "@/lib/constants";
 import { can } from "@/lib/permissions";
-import { setActiveClinic } from "@/server/actions/admin";
+import { ClinicSwitch } from "./clinic-switch";
 
 type ModuleId = "pacientes" | "atendimentos" | "admin" | "estoque" | "financeiro";
 
@@ -242,15 +242,7 @@ export function AppShell({
       </aside>
       <div className="co-workspace">
         <header className="co-top">
-          {clinics.length > 1 ? (
-            <form action={setActiveClinic}>
-              <select name="clinicId" defaultValue={clinicId} aria-label="Clínica ativa" className="h-9 rounded-lg border border-[#d9dadf] bg-white px-2 text-sm">
-                {clinics.map((clinic) => (
-                  <option key={clinic.id} value={clinic.id}>{clinic.name}</option>
-                ))}
-              </select>
-            </form>
-          ) : null}
+          <ClinicSwitch clinics={clinics} clinicId={clinicId} />
           <form
             className="co-search"
             onSubmit={(event) => {

@@ -316,15 +316,13 @@ async function seed() {
         let type = "avaliacao";
         let status = "confirmado";
         let notes = "Confirmado no dia";
-        if (professionalId === "pro_helena" && clockHour === 8) {
+        if (clockHour === 8) {
           type = "compromisso";
+          status = "confirmado";
           notes = "reunião de equipe";
         } else if (professionalId === "pro_helena" && clockHour === 9) {
           status = "faltou";
           notes = "Faltou";
-        } else if (professionalId === "pro_caio" && clockHour === 8) {
-          status = "cancelado";
-          notes = "Desmarcado";
         } else if (professionalId === "pro_helena" && clockHour === 14) {
           status = "concluido";
           notes = "Atendido";
@@ -372,7 +370,10 @@ async function seed() {
       const dow = clinicParts(new Date()).weekday;
       const monday = dow === 0 ? -6 : 1 - dow;
       if (monday === 0) return [];
-      return [appt("apt_week_comp", "clinic_centro", "pat_ana", "pro_helena", "room_1", monday, 8, 0, 8, 45, "compromisso", "confirmado", "reunião de equipe")];
+      return [
+        appt("apt_week_comp", "clinic_centro", "pat_ana", "pro_helena", "room_1", monday, 8, 0, 8, 45, "compromisso", "confirmado", "reunião de equipe"),
+        appt("apt_week_comp_caio", "clinic_centro", "pat_sofia", "pro_caio", "room_2", monday, 8, 0, 8, 45, "compromisso", "confirmado", "reunião de equipe"),
+      ];
     })(),
   ]);
 

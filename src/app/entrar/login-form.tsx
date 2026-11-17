@@ -51,6 +51,7 @@ export function LoginForm() {
           setError("Não foi possível entrar. Confira o e-mail e a senha.");
           return;
         }
+        window.stop();
         window.location.replace("/");
       }}
     >
