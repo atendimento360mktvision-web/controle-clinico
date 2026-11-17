@@ -51,7 +51,7 @@ export async function PatientDirectory({
   return (
     <div>
       <PageHeader title="Prontuários" description="Pesquisa, cadastro e prontuário da unidade.">
-        <Button render={<Link href="/pacientes/novo" />} className="h-9 bg-[#0F4A9A] hover:bg-[#0B244C]">
+        <Button render={<a href="/pacientes/novo" />} className="h-9 bg-[#0F4A9A] hover:bg-[#0B244C]">
           Novo paciente
         </Button>
       </PageHeader>

@@ -16,6 +16,8 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
 
   await page.getByTestId("nav-pacientes").click();
   await page.getByRole("link", { name: "Novo paciente" }).click();
+  await page.waitForURL("**/pacientes/novo");
+  await expect(page.getByRole("heading", { name: "Novo paciente" })).toBeVisible();
   await page.getByLabel("Nome completo").fill("Paciente Teste E2E");
   await page.getByLabel("CPF").fill("11111111111");
   await page.getByLabel("Nascimento").fill("1990-01-01");
