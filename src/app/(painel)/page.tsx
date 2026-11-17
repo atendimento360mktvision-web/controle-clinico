@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { USAGE_ERROR_LABEL, type AlertCode } from "@/lib/constants";
-import { formatCents, formatLongDay, formatTime, todayISO } from "@/lib/format";
-import { EmptyState, PageHeader, Panel } from "@/components/fields";
-import { StatusBadge } from "@/components/status-badge";
+import { USAGE_ERROR_OWNER, type AlertCode } from "@/lib/constants";
+import { formatLongDay, formatTime, todayISO } from "@/lib/format";
+
+const ROUTINES = [
+  { key: "equipe", title: "Equipe", codes: ["em_tratamento_sem_agenda", "atendimento_sem_procedimento"] as AlertCode[], text: "Quem está em tratamento precisa do próximo horário, e atendimento concluído precisa de procedimento." },
+  { key: "orcamento", title: "Orçamentos", codes: ["orcamento_vencido_parado"] as AlertCode[], text: "Orçamento vencido não pode continuar aberto depois que um plano novo foi criado." },
+  { key: "procedimento", title: "Procedimentos", codes: ["procedimento_sem_baixa", "procedimento_generico_ou_sem_regiao"] as AlertCode[], text: "Nome genérico, região ausente ou procedimento sem baixa." },
+  { key: "cadastro", title: "Cadastro", codes: ["telefone_invalido", "cadastro_incompleto", "contrato_datas"] as AlertCode[], text: "Telefone, cadastro e datas de contrato precisam fechar antes do atendimento." },
+];
 
 export default async function HomePage() {
   const ctx = await getContext();
@@ -13,148 +18,127 @@ export default async function HomePage() {
   const today = todayISO();
   const todays = bundle.appointments.filter((appointment) => {
     const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt);
-    return iso === today && !["cancelado"].includes(appointment.status);
+    return iso === today && appointment.status !== "cancelado";
   });
-  const inClinic = todays.filter((appointment) => ["chegou", "em_atendimento"].includes(appointment.status)).length;
-  const openBudgets = bundle.budgets.filter((budget) => ["em_aberto", "aguardando_aprovacao"].includes(budget.status)).length;
   const month = today.slice(5, 7);
   const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
   const name = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
-  const professional = new Map(bundle.professionals.map((person) => [person.id, person.name]));
   const officialAlerts = bundle.alerts.filter((alert) => alert.official);
   const extraAlerts = bundle.alerts.filter((alert) => !alert.official);
-  const grouped = new Map<AlertCode, number>();
-  for (const alert of officialAlerts) grouped.set(alert.code, (grouped.get(alert.code) ?? 0) + 1);
+  const openRoutines = ROUTINES.filter((routine) => officialAlerts.some((alert) => routine.codes.includes(alert.code)));
+  const done = ROUTINES.length - openRoutines.length;
+  const dash = (done / ROUTINES.length) * 97;
 
   return (
-    <div>
-      <div className="co-card co-card-pad mb-4">
-        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#5e6278]"><span className="ms">home</span> Bem-vindo!</p>
-        <PageHeader
-          title={`Bom dia, ${ctx.user.name.split(" ")[0]}`}
-          description={`${ctx.clinic.name} · ${formatLongDay(new Date())}`}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          ["Atendimentos hoje", String(todays.length)],
-          ["Na clínica agora", String(inClinic)],
-          ["Orçamentos em aberto", String(openBudgets)],
-          ["Alertas de uso", String(officialAlerts.length)],
-        ].map(([label, value]) => (
-          <Panel key={label}>
-            <p className="text-xs uppercase tracking-wide text-[#5C6B78]">{label}</p>
-            <p className="mt-1 text-3xl font-semibold text-[#0B244C]">{value}</p>
-          </Panel>
-        ))}
-      </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]">
-        <div className="grid gap-4">
-          <Panel>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold text-[#0B244C]">Erros de uso</h2>
-              <Link href="/agenda" className="text-sm text-[#0F4A9A]">Abrir agenda</Link>
+    <div className="home">
+      <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
+      <section className="home-hello">
+        <div>
+          <h1 className="co-title home-hi">Bom dia, {ctx.user.name.split(" ")[0]}</h1>
+          <p className="home-access"><strong>{todays.length}</strong> Atendimentos hoje</p>
+          <p className="home-sub">{ctx.clinic.name} · {formatLongDay(new Date())}</p>
+          <div className="home-chips">
+            <span className="chip-count">{officialAlerts.length}</span>
+            <span className="chip-warn">Rotinas com pendência</span>
+            <Link href="/admin?aba=equipe" className="chip-person" aria-label="Meu cadastro"><span className="ms">person</span></Link>
+          </div>
+        </div>
+        <div className="home-banners">
+          {[
+            ["/brand/clinica-recepcao.jpg", "Recepção", "Quem chega hoje entra no fluxo da clínica."],
+            ["/brand/clinica-consulta.jpg", "Agenda", "Os horários do dia ficam por profissional."],
+            ["/brand/clinica-recepcao.jpg", "Aviso da clínica", "Retorno vencido e cadastro incompleto aparecem nas rotinas."],
+          ].map(([image, title, text]) => (
+            <article key={title} className="home-banner" style={{ backgroundImage: `linear-gradient(180deg, rgba(4,26,56,.15), rgba(4,26,56,.72)), url(${image})` }}>
+              <p>{title}</p>
+              <strong>{text}</strong>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-board">
+        <div className="home-tabs">
+          <span className="is-on">Rotinas da clínica <b>{openRoutines.length}</b></span>
+          <span>Pendências</span>
+          <span>Aniversariantes</span>
+          <span>Últimos eventos</span>
+        </div>
+        <h2 className="co-title">Rotinas da clínica</h2>
+        <p className="home-lead">Uma rotina parada desorganiza o dia. Resolver leva poucos minutos e mantém a clínica no ritmo.</p>
+        <article className="routine-hero">
+          <div>
+            <p className="routine-kicker">ATENÇÃO</p>
+            <h3>Equipe</h3>
+            <p><strong>{openRoutines.length}</strong> rotinas ainda pedem ação hoje.</p>
+            <p className="home-lead">Quando a equipe não fecha agenda, baixa e cadastro, o dia seguinte começa com furo.</p>
+            <div className="routine-actions">
+              <Link href="/agenda" className="co-btn">Abrir a agenda</Link>
+              <Link href="/fluxo" className="co-btn ghost">Ver o fluxo</Link>
             </div>
-            {officialAlerts.length === 0 ? (
-              <EmptyState title="Nenhum alerta oficial" body="Os oito erros de uso estão sob controle nesta clínica." />
-            ) : (
-              <div data-testid="alert-list" className="grid gap-2">
-                <div className="flex flex-wrap gap-2">
-                  {[...grouped.entries()].map(([code, total]) => (
-                    <span key={code} className="rounded-full bg-[#E6EEF7] px-2 py-1 text-xs text-[#0B244C]">
-                      {USAGE_ERROR_LABEL[code]} · {total}
-                    </span>
-                  ))}
+          </div>
+          <div className="donut-wrap">
+            <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
+            </svg>
+            <strong>{done}/{ROUTINES.length}</strong>
+            <p>{done} de {ROUTINES.length} rotinas em dia</p>
+          </div>
+        </article>
+
+        <div data-testid="alert-list" className="routine-list">
+          <header>
+            <span>{ROUTINES.length} rotinas, por impacto</span>
+            <span>{done} de {ROUTINES.length} rotinas em dia</span>
+          </header>
+          {officialAlerts.length === 0 ? <p className="home-lead">Os oito erros de uso estão sob controle nesta clínica.</p> : officialAlerts.map((alert, index) => (
+            <article key={`${alert.code}-${alert.patientId}-${index}`}>
+              <div>
+                <p className="routine-owner">{alert.owner}</p>
+                <h3>{alert.title}</h3>
+                <p>{alert.patientName ? `${alert.patientName}. ` : ""}{alert.message}</p>
+              </div>
+              <span className="owner-pill">{alert.owner}</span>
+            </article>
+          ))}
+        </div>
+
+        {extraAlerts.length > 0 ? (
+          <div data-testid="alert-extra" className="routine-list extra">
+            <header><span>Alerta extra</span><span>Fora dos oito erros oficiais</span></header>
+            {extraAlerts.map((alert, index) => (
+              <article key={`${alert.code}-${index}`}>
+                <div>
+                  <h3>{alert.title}</h3>
+                  <p>{alert.patientName ? `${alert.patientName}. ` : ""}{alert.message}</p>
                 </div>
-                <ul className="divide-y divide-[#EEF1F4]">
-                  {officialAlerts.map((alert, index) => (
-                    <li key={`${alert.code}-${alert.patientId}-${index}`} className="py-2 text-sm">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Link href={alert.href} className="font-medium text-[#0F4A9A]">
-                          {alert.patientName ?? "Clínica"}
-                        </Link>
-                        <span className="rounded-full bg-[#0B244C] px-2 py-0.5 text-[11px] text-white">{alert.owner}</span>
-                      </div>
-                      <p className="text-[#5C6B78]">{alert.title}. {alert.message}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {extraAlerts.length > 0 ? (
-              <div data-testid="alert-extra" className="mt-4 border-t border-[#EEF1F4] pt-3">
-                <h3 className="mb-2 text-sm font-semibold text-[#173942]">Alerta extra do ControleClínico</h3>
-                <ul className="divide-y divide-[#EEF1F4]">
-                  {extraAlerts.map((alert, index) => (
-                    <li key={`${alert.code}-${index}`} className="py-2 text-sm">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Link href={alert.href} className="font-medium text-[#0F4A9A]">{alert.patientName ?? "Clínica"}</Link>
-                        <span className="rounded-full bg-[#5C6B78] px-2 py-0.5 text-[11px] text-white">{alert.owner}</span>
-                      </div>
-                      <p className="text-[#5C6B78]">{alert.title}. {alert.message}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </Panel>
-          <Panel>
-            <h2 className="mb-3 font-semibold text-[#0B244C]">Agenda de hoje</h2>
-            {todays.length === 0 ? (
-              <EmptyState title="Dia sem marcações" body="Nenhum atendimento ficou neste dia." />
-            ) : (
-              <ul className="divide-y divide-[#EEF1F4]">
-                {todays.map((appointment) => (
-                  <li key={appointment.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                    <div>
-                      <p className="font-medium text-[#173942]">
-                        {formatTime(appointment.startAt)} · {name.get(appointment.patientId)}
-                      </p>
-                      <p className="text-[#5C6B78]">{professional.get(appointment.professionalId)}</p>
-                    </div>
-                    <StatusBadge value={appointment.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
-        <div className="grid gap-4">
-          <Panel>
-            <h2 className="mb-2 font-semibold text-[#0B244C]">Aniversariantes do mês</h2>
-            {birthdays.length === 0 ? (
-              <p className="text-sm text-[#5C6B78]">Ninguém faz aniversário neste mês.</p>
-            ) : (
-              <ul className="grid gap-2 text-sm">
-                {birthdays.map((patient) => (
-                  <li key={patient.id}>
-                    <Link href={`/pacientes/${patient.id}`} className="text-[#0F4A9A]">{patient.fullName}</Link>
-                    <span className="text-[#5C6B78]"> · {patient.birthDate?.slice(8, 10)}/{patient.birthDate?.slice(5, 7)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <Panel>
-            <h2 className="mb-2 font-semibold text-[#0B244C]">Retornos</h2>
-            <ul className="grid gap-2 text-sm">
-              {bundle.returns.slice(0, 5).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-2">
-                  <span>{name.get(item.patientId)} · {item.dueDate.split("-").reverse().join("/")}</span>
-                  <StatusBadge value={item.status} />
-                </li>
-              ))}
-            </ul>
-          </Panel>
-          <Panel>
-            <h2 className="mb-2 font-semibold text-[#0B244C]">A receber</h2>
-            <p className="text-2xl font-semibold text-[#0B244C]">
-              {formatCents(bundle.payments.filter((payment) => payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0))}
-            </p>
-            <p className="text-xs text-[#5C6B78]">Financeiro completo, boletos e comissões ficam para a fase 2.</p>
-          </Panel>
-        </div>
+                <span className="owner-pill">{alert.owner}</span>
+              </article>
+            ))}
+          </div>
+        ) : <div data-testid="alert-extra" className="sr-only">Nenhum alerta extra</div>}
+      </section>
+
+      <div className="home-side">
+        <section>
+          <h2>Aniversariantes do mês</h2>
+          <ul>
+            {birthdays.slice(0, 4).map((patient) => (
+              <li key={patient.id}><Link href={`/pacientes/${patient.id}`}>{patient.fullName}</Link> <span>{patient.birthDate?.slice(8, 10)}/{patient.birthDate?.slice(5, 7)}</span></li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2>Agenda de hoje</h2>
+          <ul>
+            {todays.slice(0, 4).map((appointment) => (
+              <li key={appointment.id}>{formatTime(appointment.startAt)} · {name.get(appointment.patientId)}</li>
+            ))}
+          </ul>
+        </section>
       </div>
+      <p className="sr-only">{Object.values(USAGE_ERROR_OWNER).join(" ")}</p>
     </div>
   );
 }

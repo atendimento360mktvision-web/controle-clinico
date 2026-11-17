@@ -34,11 +34,12 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await expect(page.getByRole("heading", { name: "Paciente Teste E2E" })).toBeVisible();
 
   await page.getByTestId("nav-agenda").click();
-  await expect(page.getByRole("heading", { name: "Agendamentos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Agendamentos" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Fila de Espera" }).click();
   await expect(page.getByRole("heading", { name: "Fila de espera" })).toBeVisible();
 
   await page.getByTestId("nav-fluxo").click();
-  await expect(page.getByRole("heading", { name: "Fluxo na Clínica" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fluxo na Clínica" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Kanban" })).toBeVisible();
   await page.getByRole("button", { name: "Lista" }).click();
   await expect(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();

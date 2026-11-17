@@ -1,25 +1,13 @@
 "use client";
 
 import { parseClinicDateTime, toDateTimeLocal } from "@/lib/format";
-import { Calendar, dateFnsLocalizer, type Event } from "react-big-calendar";
-import { format, getDay, parse, startOfWeek } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import "react-big-calendar/lib/css/react-big-calendar.css";
-import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
-import { useEffect, useMemo, useState } from "react";
+import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES, type AppointmentType } from "@/lib/constants";
+import { useEffect, useState } from "react";
 import { intervalsOverlap, withinWorkingHours } from "@/lib/rules";
 import { addWaiting, concludeAppointment, markAbsence, saveAppointment } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
-import { Field, Panel, controlClass } from "./fields";
+import { Field, controlClass } from "./fields";
 import { StatusBadge } from "./status-badge";
-
-const localizer = dateFnsLocalizer({
-  format,
-  parse,
-  startOfWeek: (date: Date) => startOfWeek(date, { weekStartsOn: 0, locale: ptBR }),
-  getDay,
-  locales: { "pt-BR": ptBR },
-});
 
 type EventDto = {
   id: string;
@@ -47,6 +35,36 @@ type Draft = {
   notes: string;
 };
 
+const START_MIN = 8 * 60;
+const END_MIN = 19 * 60;
+const HOUR = 72;
+const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const MONTH = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+function shift(iso: string, days: number) {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  const next = date.toISOString().slice(0, 10);
+  return { iso: next, num: next.slice(8), week: WEEK[date.getUTCDay()], mon: MONTH[date.getUTCMonth()], dow: date.getUTCDay() };
+}
+
+function saoPaulo(iso: string) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+function clock(minutes: number) {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 export function AgendaBoard({
   professionals,
   rooms,
@@ -70,15 +88,11 @@ export function AgendaBoard({
 }) {
   const [professionalId, setProfessionalId] = useState("todos");
   const [roomId, setRoomId] = useState("todos");
-  const [view, setView] = useState<"dia" | "semana" | "mapa">("dia");
+  const [view, setView] = useState<"dia" | "semana" | "mapa" | "fila">("dia");
   const [day, setDay] = useState(initialDay);
-  const [calendarReady, setCalendarReady] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [mode, setMode] = useState<"editar" | "concluir" | "falta">("editar");
-
-  useEffect(() => {
-    setCalendarReady(true);
-  }, []);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   useEffect(() => {
     if (professionalId !== "todos") setView("semana");
@@ -87,26 +101,15 @@ export function AgendaBoard({
   const visible = events.filter((event) => {
     if (professionalId !== "todos" && event.professionalId !== professionalId) return false;
     if (roomId !== "todos" && event.roomId !== roomId) return false;
-    return true;
+    return event.status !== "cancelado";
   });
-  const calendarEvents: Event[] = visible.map((event) => ({
-    ...event,
-    start: new Date(event.start),
-    end: new Date(event.end),
-    resourceId: event.professionalId,
-  }));
-  const resources = (professionalId === "todos" ? professionals : professionals.filter((person) => person.id === professionalId)).map((person) => ({
-    id: person.id,
-    title: person.name,
-  }));
-  const date = useMemo(() => parseClinicDateTime(`${day}T08:00`) ?? new Date(), [day]);
 
   function openDraft(partial: Partial<Draft>) {
     setMode("editar");
     setDraft({
       start: partial.start ?? `${day}T08:00`,
       end: partial.end ?? `${day}T08:30`,
-      professionalId: partial.professionalId || professionals[0]?.id || "",
+      professionalId: partial.professionalId || (professionalId !== "todos" ? professionalId : professionals[0]?.id || ""),
       patientId: partial.patientId || "",
       roomId: partial.roomId || rooms[0]?.id || "",
       type: partial.type || "avaliacao",
@@ -116,182 +119,194 @@ export function AgendaBoard({
     });
   }
 
-  const slots = Array.from({ length: 22 }, (_, index) => 8 * 60 + index * 30);
+  const strip = Array.from({ length: 21 }, (_, index) => shift(day, index - 8));
+  const weekStart = shift(day, shift(day, 0).dow === 0 ? -6 : 1 - shift(day, 0).dow);
+  const week = [0, 1, 2, 3, 4].map((offset) => shift(weekStart.iso, offset));
+  const people = professionalId === "todos" ? professionals : professionals.filter((person) => person.id === professionalId);
+  const columns = view === "semana"
+    ? week.map((item) => ({ key: item.iso, title: `${item.week} ${item.num}`, subtitle: people[0]?.name ?? "", personId: people[0]?.id ?? "", iso: item.iso }))
+    : people.map((person) => ({ key: person.id, title: person.name, subtitle: "", personId: person.id, iso: day }));
 
-  const monthDays = Array.from({ length: 14 }, (_, index) => {
-    const base = parseClinicDateTime(`${day}T12:00`) ?? new Date();
-    const date = new Date(base.getTime() + (index - 6) * 24 * 60 * 60 * 1000);
-    const iso = toDateTimeLocal(date).slice(0, 10);
-    return { iso, label: iso.slice(8, 10), week: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][date.getDay()] };
-  });
+  function cardsFor(personId: string, iso: string) {
+    return visible.filter((event) => event.professionalId === personId && saoPaulo(event.start).date === iso);
+  }
+
+  const queue = waiting.filter((entry) => entry.status === "aguardando");
+  const slots = Array.from({ length: (END_MIN - START_MIN) / 30 }, (_, index) => START_MIN + index * 30);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <Panel>
-        <div className="mb-3 flex gap-1 overflow-x-auto" data-testid="faixa-dias">
-          {monthDays.map((item) => (
-            <button
-              key={item.iso}
-              type="button"
-              onClick={() => setDay(item.iso)}
-              className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg text-xs font-semibold ${item.iso === day ? "bg-[#2267B8] text-white" : "bg-[#f0f1f3] text-[#5e6278]"}`}
-            >
-              <span>{item.label}</span>
-              <span className="text-[10px] font-medium">{item.week}</span>
-            </button>
-          ))}
-        </div>
-        <div className="mb-3 flex flex-wrap gap-2">
-          <input type="date" value={day} onChange={(event) => setDay(event.target.value)} className={controlClass + " max-w-44"} />
-          <select value={professionalId} onChange={(event) => setProfessionalId(event.target.value)} className={controlClass + " max-w-56"} aria-label="Profissional">
-            <option value="todos">Todos os profissionais</option>
-            {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select>
-          <select value={roomId} onChange={(event) => setRoomId(event.target.value)} className={controlClass + " max-w-48"} aria-label="Consultório">
+    <div className="ag">
+      <div className="ag-strip" data-testid="faixa-dias">
+        {strip.map((item) => (
+          <button key={item.iso} type="button" onClick={() => setDay(item.iso)} className={item.iso === day ? "is-on" : ""}>
+            <strong>{Number(item.num)}</strong>
+            <span>{item.week}</span>
+            <em>{item.mon}</em>
+          </button>
+        ))}
+      </div>
+      <div className="ag-tabs">
+        <button type="button" className={view === "dia" || view === "semana" ? "is-on" : ""} onClick={() => setView(professionalId === "todos" ? "dia" : "semana")}>Por Profissional</button>
+        <button type="button" className={roomId !== "todos" ? "is-on" : ""} onClick={() => setFilterOpen(true)}>Por Consultório</button>
+        <button type="button" className={view === "fila" ? "is-on" : ""} onClick={() => setView("fila")}>Fila de Espera</button>
+        <button type="button" onClick={() => setFilterOpen((value) => !value)}>Filtrar</button>
+        <button type="button" className="ag-new" onClick={() => openDraft({})}>Novo agendamento</button>
+      </div>
+      {filterOpen ? (
+        <div className="ag-filter">
+          <select value={roomId} onChange={(event) => setRoomId(event.target.value)} aria-label="Consultório">
             <option value="todos">Todos os consultórios</option>
             {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
           </select>
-          {(["dia", "semana", "mapa"] as const).map((option) => (
-            <button key={option} type="button" onClick={() => setView(option)} className={`h-9 rounded-lg px-3 text-sm ${view === option ? "bg-[#2267B8] text-white" : "bg-[#E6EEF7] text-[#0B244C]"}`}>
-              {option === "dia" ? "Dia" : option === "semana" ? "Semana" : "Mapa"}
-            </button>
-          ))}
-          <button type="button" className="h-9 rounded-lg bg-[#0F4A9A] px-3 text-sm text-white" onClick={() => openDraft({})}>
-            Novo agendamento
-          </button>
+          <select className="sr-only" value={professionalId} onChange={(event) => setProfessionalId(event.target.value)} aria-label="Profissional">
+            <option value="todos">Todos os profissionais</option>
+            {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select>
         </div>
-        {view === "mapa" ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-xs">
-              <thead>
-                <tr className="text-left text-[#0B244C]">
-                  <th className="p-2">Horário</th>
-                  {professionals.filter((person) => professionalId === "todos" || person.id === professionalId).map((person) => (
-                    <th key={person.id} className="p-2">{person.name}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {slots.map((minutes) => {
-                  const label = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-                  return (
+      ) : null}
+      <div className="ag-body">
+        <aside className="ag-pros">
+          <button type="button" className={view === "mapa" ? "is-on" : ""} onClick={() => setView("mapa")}>
+            <span className="ms">grid_view</span> Mapa de disponibilidade
+          </button>
+          <button type="button" className={professionalId === "todos" && view !== "mapa" ? "is-on" : ""} onClick={() => { setProfessionalId("todos"); setView("dia"); }}>
+            <span className="ms">groups</span> Todos os profissionais
+          </button>
+          {professionals.map((person) => {
+            const count = events.filter((event) => event.professionalId === person.id && saoPaulo(event.start).date === day && event.status !== "cancelado").length;
+            const initial = person.name.replace(/^(Dr\.|Dra\.)\s*/i, "").slice(0, 1);
+            return (
+              <button key={person.id} type="button" className={professionalId === person.id ? "is-on" : ""} onClick={() => setProfessionalId(person.id)}>
+                <i style={{ background: person.color }}>{initial}</i>
+                <span>{person.name}</span>
+                {count > 0 ? <b>{count}</b> : null}
+              </button>
+            );
+          })}
+        </aside>
+        <div className="ag-main">
+          {view === "fila" ? (
+            <section className="ag-fila">
+              <h2>Fila de espera</h2>
+              {queue.length === 0 ? <p>Ninguém esperando vaga.</p> : queue.map((entry) => (
+                <article key={entry.id}>
+                  <strong>{entry.patientName}</strong>
+                  <p>{entry.notes} {entry.preferredDate ? `· preferência ${entry.preferredDate.split("-").reverse().join("/")}` : ""}</p>
+                  <button type="button" onClick={() => openDraft({ patientId: entry.patientId, type: "encaixe" })}>Encaixar</button>
+                </article>
+              ))}
+              <ActionForm action={addWaiting} submitLabel="Colocar na fila">
+                <Field label="Paciente">
+                  <select name="patientId" className={controlClass} required>
+                    <option value="">Selecione</option>
+                    {patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}
+                  </select>
+                </Field>
+                <Field label="Profissional">
+                  <select name="professionalId" className={controlClass}>
+                    <option value="">Qualquer um</option>
+                    {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                  </select>
+                </Field>
+                <Field label="Data preferida"><input type="date" name="preferredDate" className={controlClass} /></Field>
+                <Field label="Observação"><input name="notes" className={controlClass} /></Field>
+              </ActionForm>
+            </section>
+          ) : view === "mapa" ? (
+            <div className="ag-map">
+              <h2>Mapa de disponibilidade</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Horário</th>
+                    {people.map((person) => <th key={person.id}>{person.name}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {slots.map((minutes) => (
                     <tr key={minutes}>
-                      <td className="p-2 text-[#5C6B78]">{label}</td>
-                      {professionals.filter((person) => professionalId === "todos" || person.id === professionalId).map((person) => {
-                        const start = parseClinicDateTime(`${day}T${label}`);
+                      <td>{clock(minutes)}</td>
+                      {people.map((person) => {
+                        const start = parseClinicDateTime(`${day}T${clock(minutes)}`);
                         const end = start ? new Date(start.getTime() + 30 * 60 * 1000) : null;
-                        const personHours = hours.filter((hour) => hour.professionalId === person.id);
-                        const open = start && end ? withinWorkingHours(personHours, start, end) : false;
-                        const busy = start && end ? visible.some((event) => event.professionalId === person.id && intervalsOverlap(start, end, new Date(event.start), new Date(event.end)) && !["cancelado", "faltou"].includes(event.status)) : false;
-                        const tone = !open ? "bg-[#F2F3F5] text-[#98A2AB]" : busy ? "bg-[#0F4A9A] text-white" : "bg-emerald-50 text-emerald-900";
+                        const open = start && end ? withinWorkingHours(hours.filter((hour) => hour.professionalId === person.id), start, end) : false;
+                        const busy = start && end ? visible.some((event) => event.professionalId === person.id && intervalsOverlap(start, end, new Date(event.start), new Date(event.end))) : false;
                         return (
-                          <td key={person.id} className="p-1">
-                            <button
-                              type="button"
-                              disabled={!open || busy || !start || !end}
-                              onClick={() => start && end && openDraft({ start: toDateTimeLocal(start), end: toDateTimeLocal(end), professionalId: person.id })}
-                              className={`h-8 w-full rounded ${tone}`}
-                            >
+                          <td key={person.id}>
+                            <button type="button" disabled={!open || busy || !start || !end} onClick={() => start && end && openDraft({ start: toDateTimeLocal(start), end: toDateTimeLocal(end), professionalId: person.id })} className={!open ? "off" : busy ? "busy" : "free"}>
                               {!open ? "Fora" : busy ? "Ocupado" : "Livre"}
                             </button>
                           </td>
                         );
                       })}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : !calendarReady ? (
-          <div className="h-[720px] rounded-lg bg-[#F7F8FA]" aria-hidden="true" />
-        ) : (
-          <div className="h-[720px]">
-            <Calendar
-              localizer={localizer}
-              culture="pt-BR"
-              events={calendarEvents}
-              date={date}
-              onNavigate={(next) => setDay(toDateTimeLocal(next).slice(0, 10))}
-              view={view === "semana" ? "week" : "day"}
-              views={["day", "week"]}
-              onView={(next) => setView(next === "week" ? "semana" : "dia")}
-              step={30}
-              timeslots={2}
-              min={parseClinicDateTime(`${day}T07:00`) ?? undefined}
-              max={parseClinicDateTime(`${day}T20:00`) ?? undefined}
-              resources={view === "dia" ? resources : undefined}
-              resourceIdAccessor={(resource) => (resource as { id: string }).id}
-              resourceTitleAccessor={(resource) => (resource as { title: string }).title}
-              selectable
-              onSelectSlot={(slot) => openDraft({
-                start: toDateTimeLocal(slot.start),
-                end: toDateTimeLocal(slot.end),
-                professionalId: String(slot.resourceId || professionalId === "todos" ? professionals[0]?.id : professionalId),
-              })}
-              onSelectEvent={(event) => {
-                const current = event as unknown as Event & EventDto;
-                openDraft({
-                  id: current.id,
-                  start: toDateTimeLocal(new Date(current.start)),
-                  end: toDateTimeLocal(new Date(current.end)),
-                  professionalId: current.professionalId,
-                  patientId: current.patientId,
-                  roomId: current.roomId ?? "",
-                  type: current.type,
-                  status: current.status,
-                  notes: current.notes ?? "",
-                });
-              }}
-              messages={{ next: "Próximo", previous: "Anterior", today: "Hoje", month: "Mês", week: "Semana", day: "Dia", agenda: "Lista", noEventsInRange: "Nenhum atendimento neste período." }}
-              eventPropGetter={(event) => ({ style: { backgroundColor: professionals.find((person) => person.id === (event as unknown as EventDto).professionalId)?.color ?? "#0F4A9A" } })}
-            />
-          </div>
-        )}
-      </Panel>
-      <div className="grid gap-4 content-start">
-        <Panel>
-          <h2 className="mb-2 font-semibold text-[#0B244C]">Fila de espera</h2>
-          {waiting.filter((entry) => entry.status === "aguardando").length === 0 ? (
-            <p className="text-sm text-[#5C6B78]">Ninguém esperando vaga.</p>
-          ) : waiting.filter((entry) => entry.status === "aguardando").map((entry) => (
-            <div key={entry.id} className="mb-2 rounded-lg bg-[#F7F8FA] p-2 text-sm">
-              <p className="font-medium">{entry.patientName}</p>
-              <p className="text-[#5C6B78]">{entry.notes} {entry.preferredDate ? `· preferência ${entry.preferredDate.split("-").reverse().join("/")}` : ""}</p>
-              <button type="button" className="mt-1 text-[#0F4A9A]" onClick={() => openDraft({ patientId: entry.patientId, type: "encaixe" })}>Encaixar</button>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
-          <ActionForm action={addWaiting} submitLabel="Colocar na fila">
-            <Field label="Paciente">
-              <select name="patientId" className={controlClass} required>
-                <option value="">Selecione</option>
-                {patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}
-              </select>
-            </Field>
-            <Field label="Profissional">
-              <select name="professionalId" className={controlClass}>
-                <option value="">Qualquer um</option>
-                {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-              </select>
-            </Field>
-            <Field label="Data preferida">
-              <input type="date" name="preferredDate" className={controlClass} />
-            </Field>
-            <Field label="Observação">
-              <input name="notes" className={controlClass} />
-            </Field>
-          </ActionForm>
-        </Panel>
-        {draft ? (
-          <Panel>
+          ) : (
+            <div className="ag-board">
+              <div className="ag-board-title">{professionalId === "todos" ? "Todos os Profissionais" : people[0]?.name}</div>
+              <div className="ag-grid" style={{ gridTemplateColumns: `64px repeat(${Math.max(columns.length, 1)}, minmax(180px, 1fr))` }}>
+                <div className="ag-gutter">
+                  {Array.from({ length: (END_MIN - START_MIN) / 60 + 1 }, (_, index) => (
+                    <span key={index} style={{ top: index * HOUR }}>{clock(START_MIN + index * 60)}</span>
+                  ))}
+                </div>
+                {columns.map((column) => (
+                  <section key={column.key} className="ag-col">
+                    <header>{column.title}</header>
+                    <div className="ag-track" style={{ height: ((END_MIN - START_MIN) / 60) * HOUR }} onClick={(event) => {
+                      if ((event.target as HTMLElement).closest(".ag-card")) return;
+                      const bounds = (event.currentTarget as HTMLDivElement).getBoundingClientRect();
+                      const minutes = START_MIN + Math.floor((event.clientY - bounds.top) / HOUR * 60 / 30) * 30;
+                      const start = parseClinicDateTime(`${column.iso}T${clock(minutes)}`);
+                      const end = start ? new Date(start.getTime() + 30 * 60 * 1000) : null;
+                      if (start && end) openDraft({ start: toDateTimeLocal(start), end: toDateTimeLocal(end), professionalId: column.personId });
+                    }}>
+                      {cardsFor(column.personId, column.iso).map((event) => {
+                        const start = saoPaulo(event.start);
+                        const end = saoPaulo(event.end);
+                        const top = ((start.minutes - START_MIN) / 60) * HOUR;
+                        const height = Math.max(42, ((end.minutes - start.minutes) / 60) * HOUR - 4);
+                        return (
+                          <button key={event.id} type="button" className="ag-card" style={{ top, height }} onClick={() => openDraft({
+                            id: event.id,
+                            start: toDateTimeLocal(new Date(event.start)),
+                            end: toDateTimeLocal(new Date(event.end)),
+                            professionalId: event.professionalId,
+                            patientId: event.patientId,
+                            roomId: event.roomId ?? "",
+                            type: event.type,
+                            status: event.status,
+                            notes: event.notes ?? "",
+                          })}>
+                            <strong>{clock(start.minutes)} a {clock(end.minutes)}</strong>
+                            <span>{event.patientName}</span>
+                            <em>{APPOINTMENT_TYPE_LABEL[event.type as AppointmentType] ?? "Consulta"}</em>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      {draft ? (
+        <div className="ag-modal" role="dialog" aria-modal="true">
+          <div className="ag-dialog">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-semibold text-[#0B244C]">{draft.id ? "Alterar agendamento" : "Novo agendamento"}</h2>
-              {draft.status ? <StatusBadge value={draft.status} /> : null}
+              <h2 className="co-title text-[22px]">{draft.id ? "Alterar agendamento" : "Novo agendamento"}</h2>
+              <button type="button" aria-label="Fechar" onClick={() => setDraft(null)}><span className="ms">close</span></button>
             </div>
+            {draft.status ? <StatusBadge value={draft.status} /> : null}
             {draft.id ? (
-              <div className="mb-3 flex gap-2 text-sm">
+              <div className="my-3 flex gap-3 text-sm">
                 {(["editar", "concluir", "falta"] as const).map((option) => (
-                  <button key={option} type="button" className={mode === option ? "text-[#0F4A9A]" : "text-[#5C6B78]"} onClick={() => setMode(option)}>
+                  <button key={option} type="button" className={mode === option ? "font-bold text-[#0F4A9A]" : "text-[#5C6B78]"} onClick={() => setMode(option)}>
                     {option === "editar" ? "Dados" : option === "concluir" ? "Concluir" : "Falta"}
                   </button>
                 ))}
@@ -354,7 +369,6 @@ export function AgendaBoard({
                     {catalog.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </Field>
-                <p className="text-xs text-[#5C6B78]">Se ainda houver tratamento contratado, marque o próximo horário ou a alta.</p>
                 <Field label="Próximo início"><input type="datetime-local" name="nextStart" className={controlClass} /></Field>
                 <Field label="Próximo fim"><input type="datetime-local" name="nextEnd" className={controlClass} /></Field>
                 <Field label="Profissional do próximo">
@@ -378,9 +392,9 @@ export function AgendaBoard({
                 </Field>
               </ActionForm>
             ) : null}
-          </Panel>
-        ) : null}
-      </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

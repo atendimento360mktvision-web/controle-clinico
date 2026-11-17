@@ -7,10 +7,35 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [show, setShow] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  if (forgot) {
+    return (
+      <form
+        className="login-fields"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSent(true);
+        }}
+      >
+        <h2 className="login-forgot-title">Esqueci minha senha</h2>
+        <p className="login-forgot-copy">Informe o e-mail de acesso. Nesta versão de demonstração a mensagem fica registrada e não é enviada.</p>
+        <label className="co-field-icon">
+          <span className="ms">mail</span>
+          <span className="sr-only">E-mail</span>
+          <input name="email" type="email" required placeholder="Seu e-mail" />
+        </label>
+        {sent ? <p className="login-note">Se este e-mail estiver na clínica, a orientação de acesso aparece para a recepção.</p> : null}
+        <button type="submit" className="login-enter">Enviar</button>
+        <button type="button" className="login-forgot" onClick={() => { setForgot(false); setSent(false); }}>Voltar ao login</button>
+      </form>
+    );
+  }
 
   return (
     <form
-      className="grid gap-3"
+      className="login-fields"
       onSubmit={async (event) => {
         event.preventDefault();
         setPending(true);
@@ -38,18 +63,21 @@ export function LoginForm() {
         <span className="ms">lock</span>
         <span className="sr-only">Senha</span>
         <input name="password" type={show ? "text" : "password"} autoComplete="current-password" required placeholder="Senha" data-testid="login-password" />
-        <button type="button" className="absolute top-2 right-2 text-white/70" aria-label="Mostrar senha" onClick={() => setShow((value) => !value)}>
+        <button type="button" className="login-eye" aria-label="Mostrar senha" onClick={() => setShow((value) => !value)}>
           <span className="ms">{show ? "visibility_off" : "visibility"}</span>
         </button>
       </label>
-      <label className="flex items-start gap-2 text-xs text-white/80">
-        <input type="checkbox" className="mt-0.5" />
-        Eu aceito os termos de uso da plataforma para o atendimento desta clínica.
+      <label className="login-terms">
+        <input type="checkbox" />
+        <span>Eu aceito os Termos de Uso da plataforma.</span>
       </label>
-      {error ? <p role="alert" className="rounded-lg bg-red-950/60 px-3 py-2 text-sm text-red-100">{error}</p> : null}
-      <button type="submit" data-testid="login-submit" className="co-btn h-11 w-full justify-center" disabled={pending}>
+      <p className="login-links">Leia os termos de uso da plataforma<br /><span>Termos do EULA</span> · <span>Termos de Privacidade</span></p>
+      {error ? <p role="alert" className="login-error">{error}</p> : null}
+      <button type="submit" data-testid="login-submit" className="login-enter" disabled={pending}>
         {pending ? "Entrando..." : "Entrar"}
       </button>
+      <button type="button" className="login-forgot" onClick={() => setForgot(true)}>Esqueci minha senha</button>
+      <p className="login-foot">© ControleClínico · gestão de clínicas</p>
     </form>
   );
 }

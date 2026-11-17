@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 export default async function PatientsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; origem?: string; filtro?: string }>;
+  searchParams: Promise<{ q?: string; origem?: string; filtro?: string; letra?: string }>;
 }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const params = await searchParams;
+  const letter = (params.letra ?? "").toUpperCase();
   const bundle = await loadBundle(ctx.clinic.id);
   const query = (params.q ?? "").trim().toLowerCase();
   const future = new Set(
@@ -28,8 +29,10 @@ export default async function PatientsPage({
     if (params.origem && patient.origin !== params.origem) return false;
     if (params.filtro === "sem-agendamento" && future.has(patient.id)) return false;
     if (params.filtro === "alertas" && !alerted.has(patient.id)) return false;
+    if (letter && !patient.fullName.toUpperCase().startsWith(letter)) return false;
     return true;
   });
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
   return (
     <div>
@@ -38,6 +41,18 @@ export default async function PatientsPage({
           Novo paciente
         </Button>
       </PageHeader>
+      <div className="co-tabs">
+        <span className="is-on">Pesquisar</span>
+        <Link href="/pacientes/aniversariantes">Aniversariantes</Link>
+      </div>
+      <div className="screen-split">
+      <nav className="letter-nav" aria-label="Letras">
+        <Link href="/pacientes" className={letter ? "" : "is-on"}>Todos</Link>
+        {letters.map((item) => (
+          <Link key={item} href={`/pacientes?letra=${item}`} className={letter === item ? "is-on" : ""}>{item}</Link>
+        ))}
+      </nav>
+      <div>
       <Panel className="mb-4">
         <form className="grid gap-2 md:grid-cols-[1fr_180px_180px_auto]">
           <input name="q" defaultValue={params.q} placeholder="Nome, CPF ou telefone" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
@@ -55,36 +70,24 @@ export default async function PatientsPage({
           <Button type="submit" className="h-9 bg-[#0F4A9A]">Pesquisar</Button>
         </form>
       </Panel>
+      <h2 className="mb-2 text-lg font-extrabold">{letter ? `Pacientes com letra ${letter}` : "Pacientes"} <span className="text-sm text-[#7c7f8d]">{rows.length}</span></h2>
       {rows.length === 0 ? (
-        <EmptyState title="Nenhum paciente encontrado" body="Ajuste a pesquisa ou cadastre um novo prontuário." />
+        <EmptyState title="Nenhum paciente encontrado" body="Ajuste a letra, a pesquisa ou cadastre um novo prontuário." />
       ) : (
-        <Panel className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-[#E8EEF6] text-left text-[#0B244C]">
-              <tr>
-                <th className="px-3 py-2 font-medium">Paciente</th>
-                <th className="px-3 py-2 font-medium">Telefone</th>
-                <th className="px-3 py-2 font-medium">Nascimento</th>
-                <th className="px-3 py-2 font-medium">Origem</th>
-                <th className="px-3 py-2 font-medium">Alertas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((patient) => (
-                <tr key={patient.id} className="border-t border-[#EEF1F4]">
-                  <td className="px-3 py-2">
-                    <Link href={`/pacientes/${patient.id}`} className="font-medium text-[#0F4A9A]">{patient.fullName}</Link>
-                  </td>
-                  <td className="px-3 py-2">{patient.phone ? formatPhone(patient.phone) : "—"}</td>
-                  <td className="px-3 py-2">{patient.birthDate?.split("-").reverse().join("/") ?? "—"}</td>
-                  <td className="px-3 py-2">{patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "—"}</td>
-                  <td className="px-3 py-2">{bundle.alerts.filter((alert) => alert.patientId === patient.id).length || "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <Panel>
+          {rows.map((patient) => (
+            <div key={patient.id} className="record">
+              <div>
+                <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+                <p className="text-sm text-[#5e6278]">{patient.phone ? formatPhone(patient.phone) : "sem telefone"} · {patient.birthDate?.split("-").reverse().join("/") ?? "sem nascimento"} · {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}</p>
+              </div>
+              <span className="ml-auto text-sm">{bundle.alerts.filter((alert) => alert.patientId === patient.id).length || ""}</span>
+            </div>
+          ))}
         </Panel>
       )}
+      </div>
+      </div>
     </div>
   );
 }

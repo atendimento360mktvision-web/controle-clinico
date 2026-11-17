@@ -15,7 +15,7 @@ export default async function FinancePage() {
   const received = bundle.payments.filter((payment) => payment.status === "recebido").reduce((sum, payment) => sum + payment.amountCents, 0);
   return (
     <div>
-      <PageHeader title="Financeiro" description="Títulos a receber e recebidos. Boletos, NFS-e, caixa e comissões são fase 2." />
+      <PageHeader title="Movimentações" description="Controle de cobrança: títulos a receber e recebidos. Boletos, NFS-e e comissões são fase 2." />
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <Panel><p className="text-xs uppercase text-[#5C6B78]">A receber</p><p className="text-2xl font-semibold text-[#0B244C]">{formatCents(open)}</p></Panel>
         <Panel><p className="text-xs uppercase text-[#5C6B78]">Recebido</p><p className="text-2xl font-semibold text-[#0B244C]">{formatCents(received)}</p></Panel>

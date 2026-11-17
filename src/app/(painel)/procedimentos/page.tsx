@@ -8,17 +8,17 @@ import { EmptyState, Field, PageHeader, Panel, controlClass } from "@/components
 import { StatusBadge } from "@/components/status-badge";
 
 const FILTERS = [
-  ["em_aberto", "Em aberto"],
-  ["aguardando_aprovacao", "Aguardando aprovação"],
   ["contratado", "Contratados"],
   ["realizado", "Realizados"],
+  ["em_aberto", "Em Aberto"],
+  ["aguardando_aprovacao", "Aguardando Aprovação"],
 ] as const;
 
 export default async function ProceduresPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const params = await searchParams;
-  const status = params.status || "contratado";
+  const status = params.status || "aguardando_aprovacao";
   const bundle = await loadBundle(ctx.clinic.id);
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   const rows = bundle.items.filter((item) => {
@@ -31,11 +31,19 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
   return (
     <div>
       <PageHeader title="Procedimentos" description="Contratados, realizados, em aberto e aguardando aprovação." />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="co-tabs">
         {FILTERS.map(([value, label]) => (
-          <Link key={value} href={`/procedimentos?status=${value}`} className={`rounded-full px-3 py-1 text-sm ${status === value ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`}>{label}</Link>
+          <Link key={value} href={`/procedimentos?status=${value}`} className={status === value ? "is-on" : ""}>{label}</Link>
         ))}
       </div>
+      <Panel className="mb-4">
+        <h2 className="mb-3 text-lg font-extrabold">{FILTERS.find(([value]) => value === status)?.[1] ?? "Procedimentos"}</h2>
+        <form className="grid max-w-3xl gap-3">
+          <label className="grid gap-1 text-sm">Período<select className={controlClass} defaultValue="hoje"><option value="hoje">Hoje</option><option>Esta semana</option></select></label>
+          <label className="grid gap-1 text-sm">Nome do procedimento<input className={controlClass} placeholder="Nome do procedimento" /></label>
+          <label className="grid gap-1 text-sm">Nome do paciente<input className={controlClass} placeholder="Pesquisar paciente" /></label>
+        </form>
+      </Panel>
       {rows.length === 0 ? <EmptyState title="Nada nesta situação" body="Troque o filtro ou abra um orçamento." /> : (
         <div className="grid gap-3">
           {rows.map((item) => {

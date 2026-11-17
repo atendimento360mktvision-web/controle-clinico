@@ -27,9 +27,18 @@ export function FlowBoard({
   const [list, setList] = useState(false);
   const [concludeId, setConcludeId] = useState<string | null>(null);
   const current = rows.find((row) => row.id === concludeId);
+  const occupied = rows.filter((row) => ["em_atendimento", "chegou"].includes(row.status)).length;
+  const late = rows.filter((row) => row.status === "agendado").length;
 
   return (
     <div className="grid gap-4">
+      <div className="kpi-row">
+        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{rows.length ? Math.round((occupied / rows.length) * 100) : 0}%</b><span>Taxa de ocupação</span></article>
+        <article className="kpi"><b>—</b><span>Tempo médio espera</span></article>
+        <article className="kpi"><b>—</b><span>Tempo médio consulta</span></article>
+        <article className="kpi"><b>—</b><span>Produtividade</span></article>
+        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{late}</b><span>Aguardando</span></article>
+      </div>
       <div className="flex gap-2">
         <button type="button" className={`h-9 rounded-lg px-3 text-sm ${!list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(false)}>Kanban</button>
         <button type="button" className={`h-9 rounded-lg px-3 text-sm ${list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(true)}>Lista</button>
@@ -60,13 +69,13 @@ export function FlowBoard({
           </table>
         </Panel>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="flow-cols">
           {COLUMNS.map((column) => (
-            <section key={column.title} className="rounded-xl bg-[#E8EAED] p-2">
-              <h2 className="px-2 py-1 text-sm font-semibold text-[#0B244C]">{column.title}</h2>
+            <section key={column.title} className="flow-col">
+              <h2>{column.title} <span className="text-[#8e909a]">{rows.filter((row) => column.statuses.includes(row.status)).length}</span></h2>
               <div className="grid gap-2">
                 {rows.filter((row) => column.statuses.includes(row.status)).map((row) => (
-                  <article key={row.id} className="rounded-lg bg-white p-3 text-sm shadow-sm">
+                  <article key={row.id} className="flow-card text-sm">
                     <p className="font-medium text-[#173942]">{row.time} · {row.patientName}</p>
                     <p className="text-[#5C6B78]">{row.professionalName} · {row.roomName}</p>
                     <div className="mt-2 flex flex-wrap gap-2">

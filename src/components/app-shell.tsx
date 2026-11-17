@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { ROLE_LABEL, type Role } from "@/lib/constants";
 import { can } from "@/lib/permissions";
@@ -23,9 +23,11 @@ const MODULES: {
     label: "Gestão de pacientes",
     permission: "pacientes",
     items: [
+      { href: "/em-breve?titulo=Painel de Gestão", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel" },
       { href: "/pacientes", label: "Prontuários", icon: "folder_shared", testid: "nav-pacientes" },
-      { href: "/pacientes/aniversariantes", label: "Aniversariantes", icon: "cake", testid: "nav-pacientesaniversariantes" },
-      { href: "/pacientes?aba=questionarios", label: "Questionários", icon: "quiz", testid: "nav-questionarios" },
+      { href: "/em-breve?titulo=Mala Direta", label: "Mala Direta", icon: "forward_to_inbox", testid: "nav-mala" },
+      { href: "/em-breve?titulo=Gestão de Negócios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
+      { href: "/em-breve?titulo=Gestão de Contratos", label: "Gestão de Contratos", icon: "contract", testid: "nav-contratos" },
     ],
   },
   {
@@ -33,23 +35,28 @@ const MODULES: {
     icon: "calendar_month",
     label: "Gestão de atendimentos",
     items: [
-      { href: "/", label: "Início", icon: "home", testid: "nav-inicio" },
+      { href: "/", label: "Dashboard", icon: "home", testid: "nav-inicio" },
       { href: "/fluxo", label: "Fluxo na Clínica", icon: "account_tree", testid: "nav-fluxo" },
       { href: "/agenda", label: "Agendamentos", icon: "calendar_today", testid: "nav-agenda" },
+      { href: "/conversas", label: "Conversas", icon: "chat", testid: "nav-conversas" },
       { href: "/retornos", label: "Controle de Retornos", icon: "replay", testid: "nav-retornos" },
-      { href: "/lembretes", label: "Lembretes", icon: "notifications", testid: "nav-lembretes" },
+      { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
+      { href: "/financeiro", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes" },
       { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
+      { href: "/em-breve?titulo=Consultas Remuneradas", label: "Consultas Remuneradas", icon: "paid", testid: "nav-remuneracoes" },
+      { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
     ],
   },
   {
     id: "admin",
     icon: "settings",
     label: "Administração",
-    permission: "auditoria",
     items: [
-      { href: "/admin", label: "Clínica e consultórios", icon: "apartment", testid: "nav-admin" },
-      { href: "/admin?aba=equipe", label: "Equipe e perfis", icon: "badge", testid: "nav-equipe" },
-      { href: "/admin?aba=catalogo", label: "Catálogo", icon: "list_alt", testid: "nav-catalogo" },
+      { href: "/admin", label: "Gestão do Tempo", icon: "schedule", testid: "nav-admin" },
+      { href: "/em-breve?titulo=Gestão Bancária", label: "Gestão Bancária", icon: "account_balance", testid: "nav-banco" },
+      { href: "/em-breve?titulo=Gestão do Crescimento", label: "Gestão do Crescimento", icon: "trending_up", testid: "nav-crescimento" },
+      { href: "/em-breve?titulo=Contratos e Consentimentos", label: "Contratos e Consentimentos", icon: "draw", testid: "nav-consentimentos" },
+      { href: "/admin?aba=catalogo", label: "Sub-cadastros", icon: "list_alt", testid: "nav-catalogo" },
       { href: "/admin?aba=auditoria", label: "Auditoria", icon: "policy", testid: "nav-auditoria" },
     ],
   },
@@ -58,14 +65,24 @@ const MODULES: {
     icon: "inventory_2",
     label: "Compras e estoque",
     permission: "estoque",
-    items: [{ href: "/estoque", label: "Inventário", icon: "inventory", testid: "nav-estoque" }],
+    items: [
+      { href: "/em-breve?titulo=Fornecedores", label: "Fornecedores", icon: "local_shipping", testid: "nav-fornecedores" },
+      { href: "/em-breve?titulo=Produtos e Patrimônios", label: "Produtos e Patrimônios", icon: "category", testid: "nav-produtos" },
+      { href: "/estoque", label: "Inventário", icon: "inventory", testid: "nav-estoque" },
+      { href: "/em-breve?titulo=Compras", label: "Compras", icon: "shopping_cart", testid: "nav-compras" },
+      { href: "/em-breve?titulo=Requisições", label: "Requisições", icon: "assignment", testid: "nav-requisicoes" },
+      { href: "/em-breve?titulo=Gestão Laboratorial", label: "Gestão Laboratorial", icon: "biotech", testid: "nav-lab" },
+    ],
   },
   {
     id: "financeiro",
     icon: "payments",
     label: "Financeiro",
     permission: "financeiro",
-    items: [{ href: "/financeiro", label: "A receber", icon: "account_balance_wallet", testid: "nav-financeiro" }],
+    items: [
+      { href: "/financeiro", label: "Controle de Cobrança", icon: "account_balance_wallet", testid: "nav-financeiro" },
+      { href: "/em-breve?titulo=Contas a Pagar", label: "Contas a Pagar", icon: "request_quote", testid: "nav-pagar" },
+    ],
   },
 ];
 
@@ -77,10 +94,18 @@ function moduleFor(pathname: string): ModuleId {
   return "atendimentos";
 }
 
-function isActive(pathname: string, href: string) {
-  const path = href.split("?")[0];
+function isActive(pathname: string, href: string, search: string) {
+  const [path, query] = href.split("?");
+  if (query) {
+    if (pathname !== path) return false;
+    const want = new URLSearchParams(query);
+    const have = new URLSearchParams(search);
+    for (const [key, value] of want) if (have.get(key) !== value) return false;
+    return true;
+  }
   if (path === "/") return pathname === "/";
   if (path === "/pacientes") return pathname === "/pacientes" || /^\/pacientes\/(?!aniversariantes)/.test(pathname);
+  if (path === "/financeiro") return pathname === "/financeiro";
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
@@ -100,8 +125,10 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const router = useRouter();
   const [openModule, setOpenModule] = useState<ModuleId>(moduleFor(pathname));
+  useEffect(() => { setOpenModule(moduleFor(pathname)); }, [pathname]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const current = MODULES.find((item) => item.id === openModule) ?? MODULES[1];
@@ -170,7 +197,7 @@ export function AppShell({
               key={item.href}
               href={item.href}
               data-testid={["nav-inicio", "nav-agenda", "nav-fluxo", "nav-pacientes"].includes(item.testid) ? undefined : item.testid}
-              className={isActive(pathname, item.href) ? "is-on" : ""}
+              className={isActive(pathname, item.href, search) ? "is-on" : ""}
               onClick={() => setMenuOpen(false)}
             >
               <span className="ms">{item.icon}</span>
