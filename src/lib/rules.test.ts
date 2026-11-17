@@ -396,6 +396,59 @@ describe("os 8 erros de uso", () => {
   });
 });
 
+describe("agenda do dia", () => {
+  it("não marca confirmação de hoje como baixa pendente e ignora compromisso", () => {
+    const alerts = collectUsageAlerts({
+      now,
+      patients: [],
+      budgets: [],
+      items: [],
+      contracts: [],
+      appointments: [
+        {
+          id: "hoje",
+          patientId: "p",
+          professionalId: "pro",
+          roomId: null,
+          start: new Date("2026-11-17T12:00:00.000Z"),
+          end: new Date("2026-11-17T13:00:00.000Z"),
+          status: "confirmado",
+          type: "avaliacao",
+          absenceContact: null,
+        },
+        {
+          id: "ontem",
+          patientId: "p",
+          professionalId: "pro",
+          roomId: null,
+          start: new Date("2026-11-16T12:00:00.000Z"),
+          end: new Date("2026-11-16T13:00:00.000Z"),
+          status: "confirmado",
+          type: "avaliacao",
+          absenceContact: null,
+        },
+        {
+          id: "comp",
+          patientId: "p",
+          professionalId: "pro",
+          roomId: null,
+          start: new Date("2026-11-16T15:00:00.000Z"),
+          end: new Date("2026-11-16T16:00:00.000Z"),
+          status: "confirmado",
+          type: "compromisso",
+          absenceContact: null,
+        },
+      ],
+      links: [],
+      events: [],
+    });
+    const pending = alerts.filter((alert) => alert.message.includes("nunca foi baixado"));
+    expect(pending.map((alert) => alert.patientId)).toEqual(["p"]);
+    expect(pending).toHaveLength(1);
+    expect(alerts.some((alert) => alert.message.includes("compromisso"))).toBe(false);
+  });
+});
+
 describe("segredo de demonstração", () => {
   it("não aparece na interface", () => {
     const readme = readFileSync(path.join(process.cwd(), "README.md"), "utf8");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseClinicDateTime, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
@@ -33,6 +33,7 @@ type PatientOpt = { id: string; name: string; phone: string; code: string };
 const START_MIN = 8 * 60;
 const END_MIN = 23 * 60;
 const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const WEEK_UP = ["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"];
 const WEEK_LONG = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 const MONTH = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MONTH_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -41,7 +42,7 @@ function shift(iso: string, days: number) {
   const [year, month, day] = iso.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day + days));
   const next = date.toISOString().slice(0, 10);
-  return { iso: next, num: Number(next.slice(8)), week: WEEK[date.getUTCDay()], weekLong: WEEK_LONG[date.getUTCDay()], mon: MONTH[date.getUTCMonth()], dow: date.getUTCDay() };
+  return { iso: next, num: Number(next.slice(8)), week: WEEK[date.getUTCDay()], weekUp: WEEK_UP[date.getUTCDay()], weekLong: WEEK_LONG[date.getUTCDay()], mon: MONTH[date.getUTCMonth()], dow: date.getUTCDay() };
 }
 
 function saoPaulo(iso: string) {
@@ -122,6 +123,7 @@ export function AgendaBoard({
   const [grade, setGrade] = useState<"detalhado" | "simples">("detalhado");
   const [mapa, setMapa] = useState(false);
   const [menu, setMenu] = useState<{ event: EventDto; x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [edit, setEdit] = useState<EventDto | null>(null);
   const [novo, setNovo] = useState<{ start: string; end: string; professionalId: string } | null>(null);
   const [compromisso, setCompromisso] = useState(false);
@@ -140,7 +142,23 @@ export function AgendaBoard({
   const weekMode = aba === "profissional" && personId !== "todos" && !mapa && topo !== "retornos";
   const roomWeek = aba === "consultorio" && roomId !== "mapa" && roomId !== "todos" && !mapa;
 
-  const visible = events.filter((event) => event.status !== "cancelado" || aba === "filtrar");
+  const visible = events;
+
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null);
+    };
+    const onPointer = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenu(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+    };
+  }, [menu]);
 
   function eventsOn(iso: string, professional?: string, room?: string) {
     return visible.filter((event) => {
@@ -169,6 +187,9 @@ export function AgendaBoard({
 
   const filterIso = filterDay === "hoje" ? initialDay : filterDay === "ontem" ? shift(initialDay, -1).iso : shift(initialDay, 1).iso;
   const filtered = events.filter((event) => saoPaulo(event.start).date === filterIso);
+  const slotPx = weekMode || roomWeek ? 46 : 16;
+  const slotCount = (END_MIN - START_MIN) / 15;
+  const trackHeight = slotCount * slotPx;
 
   async function runStatus(id: string, status: string) {
     const data = new FormData();
@@ -373,61 +394,73 @@ export function AgendaBoard({
           </aside>
           <div className="ag202-gridwrap">
             <div className="ag202-gridbar">
-              <strong>{weekMode || roomWeek ? (people[0]?.name ?? rooms.find((room) => room.id === roomId)?.name) : aba === "consultorio" ? "Consultórios" : "Todos os Profissionais"}</strong>
-              {!weekMode && !roomWeek ? <span>{selected.num}-{selected.mon} ({selected.weekLong})</span> : null}
+              {weekMode || roomWeek ? null : <strong>{aba === "consultorio" ? "Consultórios" : "Todos os Profissionais"}</strong>}
               <div className="ag202-view">
                 <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => setGrade("detalhado")}>Detalhado</button>
                 <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => setGrade("simples")}>Simplificado</button>
               </div>
             </div>
-            <div className="ag202-cols" style={{ gridTemplateColumns: `56px repeat(${columns.length}, minmax(220px, 1fr))` }}>
-              <div className="ag202-hours">
-                {Array.from({ length: 16 }, (_, index) => <span key={index}>{clock(START_MIN + index * 60)}</span>)}
+            {weekMode || roomWeek ? (
+              <div className="ag202-prohead">
+                <i>{(weekMode ? people[0]?.name : rooms.find((room) => room.id === roomId)?.name ?? "?").replace(/^(Dr\.|Dra\.)\s*/i, "").slice(0, 1)}</i>
+                <strong>{weekMode ? people[0]?.name : rooms.find((room) => room.id === roomId)?.name}</strong>
               </div>
-              {columns.map((column) => {
-                const list = eventsOn(column.iso, column.personId || undefined, column.roomId || undefined).map((event) => {
-                  const start = saoPaulo(event.start);
-                  const end = saoPaulo(event.end);
-                  return { ...event, startMin: start.minutes, endMin: end.minutes };
-                });
-                const placed = place(list);
-                return (
-                  <section key={column.key} className="ag202-col">
-                    <header>{weekMode || roomWeek ? <><b>{shift(column.iso, 0).num}</b><small>{shift(column.iso, 0).mon}/{String(shift(column.iso, 0).iso).slice(2, 4)}</small><em>{shift(column.iso, 0).week}</em></> : column.title}</header>
-                    <div className="ag202-track" onClick={(event) => {
-                      if ((event.target as HTMLElement).closest(".ag202-card")) return;
-                      const bounds = event.currentTarget.getBoundingClientRect();
-                      const ratio = (event.clientY - bounds.top) / bounds.height;
-                      const minutes = START_MIN + Math.floor((ratio * (END_MIN - START_MIN)) / 15) * 15;
-                      const start = parseClinicDateTime(`${column.iso}T${clock(Math.min(minutes, END_MIN - 15))}`);
-                      const end = start ? new Date(start.getTime() + 30 * 60 * 1000) : null;
-                      if (start && end) {
-                        setChosenPatient("");
-                        setNovo({ start: toDateTimeLocal(start), end: toDateTimeLocal(end), professionalId: column.personId || professionals[0]?.id || "" });
-                      }
-                    }}>
-                      {placed.map((event) => {
-                        const top = ((event.startMin - START_MIN) / (END_MIN - START_MIN)) * 100;
-                        const height = Math.max(grade === "simples" ? 4.2 : 7, ((event.endMin - event.startMin) / (END_MIN - START_MIN)) * 100);
-                        const width = 86 / event.cols;
-                        return (
-                          <button
-                            key={event.id}
-                            type="button"
-                            className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""}`}
-                            style={{ ...cardLook(event.status, event.type), top: `${top}%`, height: `${height}%`, left: `${event.col * width}%`, width: `${width - 1}%` }}
-                            onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}
-                          >
-                            <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} — ${event.code}`}</strong>
-                            {grade === "detalhado" ? <em>{clock(event.startMin).replace(/^0/, "")} a {clock(event.endMin).replace(/^0/, "")} ({event.endMin - event.startMin}min)</em> : null}
-                            {grade === "detalhado" && event.phone ? <em>{event.phone}</em> : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
+            ) : null}
+            <div className="ag202-scroll">
+              {!weekMode && !roomWeek ? <p className="ag202-dayband">{selected.num}-{selected.mon} ({selected.weekLong})</p> : null}
+              <div className="ag202-cols" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(180px, 1fr))` }}>
+                <div className="ag202-hours" style={{ height: trackHeight }}>
+                  {Array.from({ length: 16 }, (_, index) => <span key={index} style={{ top: index * slotPx * 4 }}>{clock(START_MIN + index * 60)}</span>)}
+                </div>
+                {columns.map((column) => {
+                  const when = shift(column.iso, 0);
+                  const list = eventsOn(column.iso, column.personId || undefined, column.roomId || undefined).map((event) => {
+                    const start = saoPaulo(event.start);
+                    const end = saoPaulo(event.end);
+                    return { ...event, startMin: start.minutes, endMin: end.minutes };
+                  });
+                  const placed = place(list);
+                  return (
+                    <section key={column.key} className="ag202-col">
+                      <header className={weekMode || roomWeek ? "is-day" : "is-person"}>
+                        {weekMode || roomWeek ? <><em>{when.weekUp}</em><b>{when.num}</b><small>{when.mon.toUpperCase()}/{when.iso.slice(2, 4)}</small></> : column.title}
+                      </header>
+                      <div className="ag202-track" style={{ height: trackHeight }} onClick={(event) => {
+                        if ((event.target as HTMLElement).closest(".ag202-card")) return;
+                        const bounds = event.currentTarget.getBoundingClientRect();
+                        const ratio = (event.clientY - bounds.top) / bounds.height;
+                        const minutes = START_MIN + Math.floor((ratio * (END_MIN - START_MIN)) / 15) * 15;
+                        const start = parseClinicDateTime(`${column.iso}T${clock(Math.min(minutes, END_MIN - 15))}`);
+                        const end = start ? new Date(start.getTime() + 30 * 60 * 1000) : null;
+                        if (start && end) {
+                          setChosenPatient("");
+                          setNovo({ start: toDateTimeLocal(start), end: toDateTimeLocal(end), professionalId: column.personId || professionals[0]?.id || "" });
+                        }
+                      }}>
+                        {Array.from({ length: slotCount }, (_, index) => <i key={index} className={index % 4 === 0 ? "hour" : "quarter"} style={{ top: index * slotPx }} />)}
+                        {placed.map((event) => {
+                          const top = ((event.startMin - START_MIN) / 15) * slotPx;
+                          const height = Math.max(grade === "simples" ? 18 : slotPx, ((event.endMin - event.startMin) / 15) * slotPx);
+                          const width = 86 / event.cols;
+                          return (
+                            <button
+                              key={event.id}
+                              type="button"
+                              className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""}`}
+                              style={{ ...cardLook(event.status, event.type), top, height, left: `${event.col * width}%`, width: `${width - 1}%` }}
+                              onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}
+                            >
+                              <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} — ${event.code}`}</strong>
+                              {grade === "detalhado" ? <em>{clock(event.startMin).replace(/^0/, "")} a {clock(event.endMin).replace(/^0/, "")} ({event.endMin - event.startMin}min)</em> : null}
+                              {grade === "detalhado" && event.phone && event.type !== "compromisso" ? <em>{event.phone}</em> : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -451,7 +484,7 @@ export function AgendaBoard({
       {hint ? <p className="ag202-note">{hint}</p> : null}
 
       {menu ? (
-        <div className="ag202-menu" style={{ left: Math.min(menu.x, 1100), top: menu.y }} onClick={(event) => event.stopPropagation()}>
+        <div ref={menuRef} className="ag202-menu" style={{ left: Math.min(menu.x, 1100), top: menu.y }} onClick={(event) => event.stopPropagation()}>
           <button type="button" onClick={() => { setEdit(menu.event); setMenu(null); }}>Editar</button>
           <button type="button" disabled={menu.event.status === "confirmado" || menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "confirmado")}>Confirmar</button>
           <button type="button" disabled={menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "cancelado")}>Desmarcar</button>

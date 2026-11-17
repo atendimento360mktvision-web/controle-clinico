@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeCpf } from "../src/lib/rules";
-import { demo } from "./credentials";
+import { admin, demo } from "./credentials";
 
 test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", async ({ page }) => {
   await page.goto("/entrar");
@@ -36,6 +36,13 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
 
   await page.getByTestId("nav-agenda").click();
   await expect(page.getByRole("heading", { name: "Agendamentos" })).toBeVisible({ timeout: 20_000 });
+  await page.locator(".ag202-card").first().click();
+  await expect(page.getByRole("button", { name: "Editar" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Editar" })).toHaveCount(0);
+  await page.locator(".ag202-card").first().click();
+  await page.getByRole("heading", { name: "Agendamentos" }).click();
+  await expect(page.getByRole("button", { name: "Editar" })).toHaveCount(0);
   await page.getByRole("button", { name: "Fila de Espera" }).click();
   await expect(page.getByRole("heading", { name: "Fila de espera" })).toBeVisible();
 
@@ -62,27 +69,33 @@ test("recepção não vê financeiro, estoque nem administração pela URL", asy
   }
 });
 
-test("dez logins seguidos não geram erro de hidratação no início", async ({ browser }) => {
-  test.setTimeout(180_000);
-  for (let attempt = 1; attempt <= 10; attempt += 1) {
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    const errors: string[] = [];
-    page.on("console", (message) => {
-      const text = message.text();
-      if (/hydrat|did not match|Text content does not match|Minified React error #418/i.test(text)) errors.push(text);
-    });
-    page.on("pageerror", (error) => {
-      if (/hydrat|did not match|418/i.test(error.message)) errors.push(error.message);
-    });
-    await page.goto("/entrar");
-    await page.getByTestId("login-email").fill(demo.email);
-    await page.getByTestId("login-password").fill(demo.password);
-    await page.getByTestId("login-submit").click();
-    await page.waitForURL(/\/$/);
-    await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
-    await page.waitForTimeout(400);
-    expect(errors, `tentativa ${attempt}`).toEqual([]);
-    await context.close();
+test("dez logins da recepção não geram erro de hidratação no início", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const rounds = [
+    { user: demo, times: 10, label: "marina recepção" },
+    { user: admin, times: 4, label: "otavio administrador" },
+  ];
+  for (const round of rounds) {
+    for (let attempt = 1; attempt <= round.times; attempt += 1) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("console", (message) => {
+        const text = message.text();
+        if (/hydrat|did not match|Text content does not match|Minified React error #418/i.test(text)) errors.push(text);
+      });
+      page.on("pageerror", (error) => {
+        if (/hydrat|did not match|418/i.test(error.message)) errors.push(error.message);
+      });
+      await page.goto("/entrar");
+      await page.getByTestId("login-email").fill(round.user.email);
+      await page.getByTestId("login-password").fill(round.user.password);
+      await page.getByTestId("login-submit").click();
+      await page.waitForURL(/\/$/, { timeout: 20_000 });
+      await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(errors, `${round.label} tentativa ${attempt}`).toEqual([]);
+      await context.close();
+    }
   }
 });

@@ -27,7 +27,7 @@ export default async function PainelLayout({ children }: { children: React.React
     .select({ id: schema.patients.id, fullName: schema.patients.fullName })
     .from(schema.patients)
     .where(eq(schema.patients.clinicId, ctx.clinic.id))
-    .orderBy(desc(schema.patients.updatedAt))
+    .orderBy(desc(schema.patients.updatedAt), schema.patients.id)
     .limit(4);
   return (
     <AppShell

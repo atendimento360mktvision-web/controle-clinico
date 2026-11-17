@@ -9,6 +9,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { ptBR } from "date-fns/locale";
 import { TIMEZONE } from "@/lib/constants";
 import { formatTime, todayISO } from "@/lib/format";
+import { can } from "@/lib/permissions";
 
 const ROUTINES: { key: string; title: string; codes: AlertCode[] }[] = [
   { key: "equipe", title: "Equipe", codes: ["em_tratamento_sem_agenda", "atendimento_sem_procedimento"] },
@@ -22,7 +23,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (!ctx?.clinic) return null;
   const aba = (await searchParams).aba ?? "rotinas";
   const bundle = await loadBundle(ctx.clinic.id);
-  const sessions = await db.select().from(schema.session).where(eq(schema.session.userId, ctx.user.id)).orderBy(desc(schema.session.createdAt));
+  const sessions = await db
+    .select()
+    .from(schema.session)
+    .where(eq(schema.session.userId, ctx.user.id))
+    .orderBy(desc(schema.session.createdAt), desc(schema.session.id));
   const headerList = await headers();
   const ip = sessions.find((item) => item.ipAddress)?.ipAddress
     || headerList.get("x-forwarded-for")?.split(",")[0]?.trim()
@@ -51,6 +56,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt);
     const list = byDay.get(iso) ?? [];
     list.push(appointment);
+    list.sort((a, b) => a.startAt.getTime() - b.startAt.getTime() || a.id.localeCompare(b.id));
     byDay.set(iso, list);
   }
   const upcomingReturns = bundle.returns.filter((item) => item.dueDate > today && item.dueDate <= weekEnd && item.status !== "resolvido");
@@ -58,8 +64,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const hour = Number(formatInTimeZone(now, TIMEZONE, "H"));
   const hello = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const when = formatInTimeZone(now, TIMEZONE, "EEEE, d 'de' MMMM", { locale: ptBR });
-  const officialAlerts = bundle.alerts.filter((alert) => alert.official);
-  const extraAlerts = bundle.alerts.filter((alert) => !alert.official);
+  const byAlert = (a: (typeof bundle.alerts)[number], b: (typeof bundle.alerts)[number]) =>
+    a.code.localeCompare(b.code) || (a.patientId ?? "").localeCompare(b.patientId ?? "") || a.message.localeCompare(b.message);
+  const officialAlerts = bundle.alerts.filter((alert) => alert.official).sort(byAlert);
+  const extraAlerts = bundle.alerts.filter((alert) => !alert.official).sort(byAlert);
   const openRoutines = ROUTINES.filter((routine) => officialAlerts.some((alert) => routine.codes.includes(alert.code)));
   const done = ROUTINES.length - openRoutines.length;
   const dash = (done / ROUTINES.length) * 97;
@@ -76,7 +84,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <div className="home-chips">
             <span className="chip-count">{officialAlerts.length}</span>
             <span className="chip-warn">{openRoutines.length ? "Rotina pede atenção" : "Rotinas em dia"}</span>
-            <Link href="/admin?aba=equipe" className="chip-person" aria-label="Meu cadastro"><span className="ms">person</span></Link>
+            {ctx.role && can(ctx.role, "auditoria") ? (
+              <Link prefetch={false} href="/admin?aba=equipe" className="chip-person" aria-label="Meu cadastro"><span className="ms">person</span></Link>
+            ) : (
+              <span className="chip-person" aria-label="Meu cadastro"><span className="ms">person</span></span>
+            )}
           </div>
         </div>
         <div className="home-banners">
@@ -110,16 +122,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <section className="home-board">
         <div className="home-tabs">
-          <Link href="/" className={aba === "rotinas" ? "is-on" : ""}>Rotinas da clínica <b>{openRoutines.length}</b></Link>
-          <Link href="/?aba=pendencias" className={aba === "pendencias" ? "is-on" : ""}>Pendências</Link>
-          <Link href="/?aba=aniversariantes" className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
-          <Link href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""}>Últimos eventos</Link>
+          <Link prefetch={false} href="/" className={aba === "rotinas" ? "is-on" : ""}>Rotinas da clínica <b>{openRoutines.length}</b></Link>
+          <Link prefetch={false} href="/?aba=pendencias" className={aba === "pendencias" ? "is-on" : ""}>Pendências</Link>
+          <Link prefetch={false} href="/?aba=aniversariantes" className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
+          <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""}>Últimos eventos</Link>
         </div>
 
         {aba === "aniversariantes" ? (
           <ul className="routine-list">
             {birthdays.length === 0 ? <li className="home-lead">Ninguém faz aniversário neste mês.</li> : birthdays.map((patient) => (
-              <li key={patient.id}><Link href={`/pacientes/${patient.id}`}>{patient.fullName}</Link> · {patient.birthDate?.slice(8, 10)}/{patient.birthDate?.slice(5, 7)}</li>
+              <li key={patient.id}><Link prefetch={false} href={`/pacientes/${patient.id}`}>{patient.fullName}</Link> · {patient.birthDate?.slice(8, 10)}/{patient.birthDate?.slice(5, 7)}</li>
             ))}
           </ul>
         ) : null}
@@ -144,8 +156,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                     <h3>{openRoutines[0]?.title ?? "Equipe"}</h3>
                     <p><strong>{openRoutines.length}</strong> {openRoutines.length === 1 ? "rotina ainda pede ação hoje." : "rotinas ainda pedem ação hoje."}</p>
                     <div className="routine-actions">
-                      <Link href="/agenda" className="co-btn">Abrir a agenda</Link>
-                      <Link href="/fluxo" className="co-btn ghost">Ver o fluxo</Link>
+                      <Link prefetch={false} href="/agenda" className="co-btn">Abrir a agenda</Link>
+                      <Link prefetch={false} href="/fluxo" className="co-btn ghost">Ver o fluxo</Link>
                     </div>
                   </div>
                   <div className="donut-wrap" data-testid="rotina-anel">

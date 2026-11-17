@@ -318,9 +318,26 @@ async function seed() {
     ...["pro_helena", "pro_caio"].flatMap((professionalId, professionalIndex) =>
       Array.from({ length: 10 }, (_, hour) => {
         const clockHour = 8 + hour;
-        const start = at(0, clockHour, 15);
-        const past = start.getTime() < Date.now();
         const patientId = ["pat_ana", "pat_diego", "pat_sofia", "pat_celia", "pat_elisa"][(hour + professionalIndex) % 5];
+        let type = "avaliacao";
+        let status = "confirmado";
+        let notes = "Confirmado no dia";
+        if (professionalId === "pro_helena" && clockHour === 8) {
+          type = "compromisso";
+          notes = "reunião de equipe";
+        } else if (professionalId === "pro_helena" && clockHour === 9) {
+          status = "faltou";
+          notes = "Faltou";
+        } else if (professionalId === "pro_caio" && clockHour === 8) {
+          status = "cancelado";
+          notes = "Desmarcado";
+        } else if (professionalId === "pro_helena" && clockHour === 14) {
+          status = "concluido";
+          notes = "Atendido";
+        } else if (professionalId === "pro_caio" && clockHour === 16) {
+          status = "agendado";
+          notes = "A confirmar";
+        }
         return appt(
           `apt_fill_${professionalId}_${clockHour}`,
           "clinic_centro",
@@ -329,12 +346,12 @@ async function seed() {
           professionalId === "pro_helena" ? "room_1" : "room_2",
           0,
           clockHour,
-          15,
+          type === "compromisso" ? 0 : 15,
           clockHour,
           45,
-          "avaliacao",
-          past ? "concluido" : "confirmado",
-          past ? "Atendimento já realizado" : "Confirmado no dia",
+          type,
+          status,
+          notes,
         );
       }),
     ),

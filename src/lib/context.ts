@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { headers, cookies } from "next/headers";
 import { and, eq, inArray } from "drizzle-orm";
 import { auth } from "./auth";
 import { db, schema } from "@/db";
 import type { Role } from "./constants";
 
-export async function getContext() {
+export const getContext = cache(async function getContext() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
 
@@ -19,6 +20,7 @@ export async function getContext() {
         .from(schema.clinics)
         .where(inArray(schema.clinics.id, memberships.map((membership) => membership.clinicId)))
     : [];
+  clinics.sort((a, b) => a.id.localeCompare(b.id));
 
   const selected = (await cookies()).get("cc_clinic")?.value;
   const clinic = clinics.find((item) => item.id === selected) ?? clinics[0] ?? null;
@@ -41,6 +43,6 @@ export async function getContext() {
     role: (membership?.role as Role | undefined) ?? null,
     professional: professionalRows[0] ?? null,
   };
-}
+});
 
 export type AppContext = NonNullable<Awaited<ReturnType<typeof getContext>>>;

@@ -561,6 +561,7 @@ export function collectUsageAlerts(input: {
   );
 
   for (const appointment of input.appointments) {
+    if (appointment.type === "compromisso") continue;
     if (appointment.status === "concluido") {
       const links = linksByAppointment.get(appointment.id) ?? [];
       const hasBudget = input.budgets.some(
@@ -615,7 +616,7 @@ export function collectUsageAlerts(input: {
       );
     }
     if (
-      appointment.start < input.now &&
+      zonedParts(appointment.start).isoDate < today &&
       ["agendado", "confirmado", "chegou", "em_atendimento"].includes(appointment.status)
     ) {
       push(

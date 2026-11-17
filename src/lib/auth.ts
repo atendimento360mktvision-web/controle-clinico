@@ -16,6 +16,11 @@ export const auth = betterAuth({
     disableSignUp: true,
   },
   secret: process.env.BETTER_AUTH_SECRET,
+  rateLimit: {
+    customRules: {
+      "/sign-in/email": { window: 60, max: 40 },
+    },
+  },
   baseURL,
   trustedOrigins: [baseURL],
   plugins: [nextCookies()],

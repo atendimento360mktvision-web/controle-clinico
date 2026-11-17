@@ -10,10 +10,10 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_SKIP_WEBSERVER
     ? undefined
     : {
-        command: "npm run dev -- --port 3847 --hostname 127.0.0.1",
+        command: "npm run build && npx next start --port 3847 --hostname 127.0.0.1",
         url: `${baseURL}/entrar`,
         reuseExistingServer: true,
-        timeout: 120_000,
+        timeout: 180_000,
       },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

@@ -147,16 +147,16 @@ export function AppShell({
   return (
     <div className="co-shell">
       <aside className="co-rail">
-        <Link href="/" data-testid="nav-inicio" className={pathname === "/" ? "is-on" : ""} aria-label="Início">
+        <Link prefetch={false} href="/" data-testid="nav-inicio" className={pathname === "/" ? "is-on" : ""} aria-label="Início">
           <span className="ms">home</span>
         </Link>
-        <Link href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} aria-label="Agenda">
+        <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} aria-label="Agenda">
           <span className="ms">calendar_month</span>
         </Link>
-        <Link href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} aria-label="Fluxo">
+        <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} aria-label="Fluxo">
           <span className="ms">account_tree</span>
         </Link>
-        <Link href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} aria-label="Pacientes">
+        <Link prefetch={false} href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} aria-label="Pacientes">
           <span className="ms">groups</span>
         </Link>
         <button type="button" className="mt-auto mb-3" aria-label="Abrir menu" onClick={() => setMenuOpen((value) => !value)}>
@@ -208,7 +208,7 @@ export function AppShell({
               );
             }
             return (
-              <Link
+              <Link prefetch={false}
                 key={item.href}
                 href={item.href}
                 data-testid={["nav-inicio", "nav-agenda", "nav-fluxo", "nav-pacientes"].includes(item.testid) ? undefined : item.testid}
@@ -224,7 +224,7 @@ export function AppShell({
         <p className="co-menu-label">Últimos ambientes</p>
         <nav className="co-nav co-recent">
           {recent.length === 0 ? <span className="is-muted">Nenhum prontuário aberto</span> : recent.map((item) => (
-            <Link key={item.href} href={item.href}><span className="ms">folder_open</span>{item.label}</Link>
+            <Link prefetch={false} key={item.href} href={item.href}><span className="ms">folder_open</span>{item.label}</Link>
           ))}
         </nav>
         <div className="co-menu-foot">
@@ -255,11 +255,11 @@ export function AppShell({
             }}
           >
             <span className="ms">search</span>
-            <input name="q" placeholder="Pesquisar Paciente" aria-label="Pesquisar Paciente" />
+            <input name="q" autoComplete="off" placeholder="Pesquisar Paciente" aria-label="Pesquisar Paciente" suppressHydrationWarning />
           </form>
           <div className="co-top-icons">
-            <Link href="/" aria-label="Home"><span className="ms">home</span></Link>
-            <Link href="/lembretes" aria-label="Lembretes"><span className="ms">notifications</span></Link>
+            <Link prefetch={false} href="/" aria-label="Home"><span className="ms">home</span></Link>
+            <Link prefetch={false} href="/lembretes" aria-label="Lembretes"><span className="ms">notifications</span></Link>
             <div className="relative">
               <button type="button" className="co-avatar-btn" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>
                 {initials}
@@ -273,10 +273,10 @@ export function AppShell({
                       <p className="text-xs opacity-80">{ROLE_LABEL[role]} · {clinicName}</p>
                     </div>
                   </div>
-                  <Link href="/admin?aba=equipe" onClick={() => setAvatarOpen(false)}><span className="ms">badge</span> Meu cadastro</Link>
-                  <Link href="/agenda" onClick={() => setAvatarOpen(false)}><span className="ms">calendar_month</span> Agenda pessoal</Link>
-                  <Link href="/lembretes" onClick={() => setAvatarOpen(false)}><span className="ms">notifications</span> Lembretes e mensagens</Link>
-                  <Link href="/admin?aba=auditoria" onClick={() => setAvatarOpen(false)}><span className="ms">history</span> Log de atualizações</Link>
+                  <Link prefetch={false} href="/admin?aba=equipe" onClick={() => setAvatarOpen(false)}><span className="ms">badge</span> Meu cadastro</Link>
+                  <Link prefetch={false} href="/agenda" onClick={() => setAvatarOpen(false)}><span className="ms">calendar_month</span> Agenda pessoal</Link>
+                  <Link prefetch={false} href="/lembretes" onClick={() => setAvatarOpen(false)}><span className="ms">notifications</span> Lembretes e mensagens</Link>
+                  <Link prefetch={false} href="/admin?aba=auditoria" onClick={() => setAvatarOpen(false)}><span className="ms">history</span> Log de atualizações</Link>
                   <button
                     type="button"
                     onClick={() => authClient.signOut({ fetchOptions: { onSuccess: () => { window.location.href = "/entrar"; } } })}
