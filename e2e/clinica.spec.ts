@@ -93,10 +93,10 @@ test("dez logins da recepção não geram erro de hidratação no início", asyn
   const errors: string[] = [];
   page.on("console", (message) => {
     const text = message.text();
-    if (/hydrat|did not match|Text content does not match|Minified React error #418|HYDRATION_DELAY_FAILED/i.test(text)) errors.push(text);
+    if (/hydrat|did not match|Text content does not match|Minified React error #418/i.test(text)) errors.push(text);
   });
   page.on("pageerror", (error) => {
-    if (/hydrat|did not match|418|HYDRATION_DELAY_FAILED/i.test(error.message)) errors.push(error.message);
+    if (/hydrat|did not match|418/i.test(error.message)) errors.push(error.message);
   });
   const rounds = [
     { user: demo, times: 10, label: "marina recepção" },

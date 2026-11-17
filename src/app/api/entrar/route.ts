@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   }));
   if (signIn.status === 429) return back(request, "limite");
   if (!signIn.ok) return back(request, "1");
-  const redirect = NextResponse.redirect(sameOrigin(request, "/"), 303);
+  const redirect = NextResponse.redirect(sameOrigin(request, "/api/pos-entrar"), 303);
   for (const cookie of signIn.headers.getSetCookie()) redirect.headers.append("set-cookie", cookie);
   return redirect;
 }

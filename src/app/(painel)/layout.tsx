@@ -6,6 +6,7 @@ import { getContext } from "@/lib/context";
 import { deniedRoute } from "@/lib/permissions";
 import { AccessDenied } from "@/components/access-denied";
 import { AppShell } from "@/components/app-shell";
+import { ClientBoundary } from "@/components/client-boundary";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export default async function PainelLayout({ children }: { children: React.React
       initialPath={pathname}
       recent={recent.map((patient) => ({ href: `/pacientes/${patient.id}`, label: patient.fullName }))}
     >
-      {denied ? <AccessDenied area={denied} /> : children}
+      <ClientBoundary home={pathname === "/"}>{denied ? <AccessDenied area={denied} /> : children}</ClientBoundary>
     </AppShell>
   );
 }
