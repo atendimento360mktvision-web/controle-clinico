@@ -312,6 +312,29 @@ async function seed() {
     appt("apt_joana", "clinic_estetica", "pat_joana", "pro_livia", "room_estetica", 0, 10, 0, 11, 0, "procedimento", "confirmado", "Limpeza de pele"),
     appt("apt_celia", "clinic_centro", "pat_celia", "pro_helena", "room_1", -1, 16, 0, 16, 30, "avaliacao", "concluido", "Avaliação com orçamento aberto"),
     appt("apt_tiago_pendente", "clinic_centro", "pat_tiago", "pro_caio", "room_2", -2, 11, 0, 11, 30, "avaliacao", "cancelado", "Horário desmarcado"),
+    ...["pro_helena", "pro_caio"].flatMap((professionalId, professionalIndex) =>
+      Array.from({ length: 10 }, (_, hour) => {
+        const clockHour = 8 + hour;
+        const start = at(0, clockHour, 15);
+        const past = start.getTime() < Date.now();
+        const patientId = ["pat_ana", "pat_diego", "pat_sofia", "pat_celia", "pat_elisa"][(hour + professionalIndex) % 5];
+        return appt(
+          `apt_fill_${professionalId}_${clockHour}`,
+          "clinic_centro",
+          patientId,
+          professionalId,
+          professionalId === "pro_helena" ? "room_1" : "room_2",
+          0,
+          clockHour,
+          15,
+          clockHour,
+          45,
+          "avaliacao",
+          past ? "concluido" : "confirmado",
+          past ? "Atendimento já realizado" : "Confirmado no dia",
+        );
+      }),
+    ),
   ]);
 
   await db.insert(schema.appointmentProcedures).values([

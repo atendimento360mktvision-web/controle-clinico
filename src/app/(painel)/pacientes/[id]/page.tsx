@@ -45,7 +45,16 @@ export default async function PatientChartPage({
   const chart = bundle.charts.find((item) => item.patientId === id);
   const initials = patient.fullName.split(" ").filter((part) => part.length > 2).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
+  const others = bundle.patients.filter((item) => item.id !== patient.id).slice(0, 12);
   return (
+    <div className="chart-stage">
+      <div className="chart-under" aria-hidden="true">
+        <p className="co-title">Prontuários</p>
+        {others.map((item) => <p key={item.id}>{item.fullName}</p>)}
+      </div>
+      <div className="chart-dim" />
+      <div className="chart-float" role="dialog" aria-modal="true" aria-label={`Prontuário de ${patient.fullName}`}>
+        <Link href="/pacientes" className="chart-close" aria-label="Fechar prontuário"><span className="ms">close</span></Link>
     <div className="chart">
       <div className="chart-head" style={{ gridColumn: "1 / -1" }}>
         <div className="chart-id">
@@ -148,6 +157,8 @@ export default async function PatientChartPage({
             ))}
           </Panel>
         ) : null}
+      </div>
+    </div>
       </div>
     </div>
   );

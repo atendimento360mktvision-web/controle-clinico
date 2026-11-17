@@ -1,4 +1,5 @@
 import { getContext } from "@/lib/context";
+import { can } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
 import { formatCents, formatDateTime } from "@/lib/format";
 import { receivePayment } from "@/server/actions/admin";
@@ -8,7 +9,7 @@ import { StatusBadge } from "@/components/status-badge";
 
 export default async function FinancePage() {
   const ctx = await getContext();
-  if (!ctx?.clinic) return null;
+  if (!ctx?.clinic || !ctx.role || !can(ctx.role, "financeiro")) return null;
   const bundle = await loadBundle(ctx.clinic.id);
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   const open = bundle.payments.filter((payment) => payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0);

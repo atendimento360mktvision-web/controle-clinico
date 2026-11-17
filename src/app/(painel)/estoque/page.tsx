@@ -1,4 +1,5 @@
 import { getContext } from "@/lib/context";
+import { can } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
 import { adjustStock, createStockItem } from "@/server/actions/admin";
 import { ActionForm } from "@/components/action-form";
@@ -6,7 +7,7 @@ import { Field, PageHeader, Panel, controlClass } from "@/components/fields";
 
 export default async function StockPage() {
   const ctx = await getContext();
-  if (!ctx?.clinic) return null;
+  if (!ctx?.clinic || !ctx.role || !can(ctx.role, "estoque")) return null;
   const bundle = await loadBundle(ctx.clinic.id);
   return (
     <div>

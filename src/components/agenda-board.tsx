@@ -290,7 +290,11 @@ export function AgendaBoard({
                 </div>
                 {columns.map((column) => (
                   <section key={column.key} className="ag-col">
-                    <header>{column.title}</header>
+                    <header>
+                      <strong>{column.title}</strong>
+                      <span>Atendimentos</span>
+                      <span>Bloqueios</span>
+                    </header>
                     <div className="ag-track" style={{ height: ((END_MIN - START_MIN) / 60) * HOUR }} onClick={(event) => {
                       if ((event.target as HTMLElement).closest(".ag-card")) return;
                       const bounds = (event.currentTarget as HTMLDivElement).getBoundingClientRect();

@@ -18,7 +18,7 @@ export function FlowBoard({
   catalog,
   professionals,
 }: {
-  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string; budgetTitle: string; durationMin: number; waitMin: number; late: boolean }[];
+  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string; budgetTitle: string; durationMin: number; waitMin: number; late: boolean; phone: string }[];
   items: { id: string; patientId: string; name: string; regionCode: string | null }[];
   catalog: { id: string; name: string }[];
   professionals: { id: string; name: string }[];
@@ -75,25 +75,29 @@ export function FlowBoard({
       ) : (
         <div className="flow-cols">
           {COLUMNS.map((column) => (
-            <section key={column.title} className="flow-col">
+            <section key={column.title} className={`flow-col ${column.title.startsWith("Aguardando") ? "is-scroll" : ""}`}>
               <h2>{column.title} <span className="text-[#8e909a]">{rows.filter((row) => column.statuses.includes(row.status)).length}</span></h2>
               <div className="grid gap-2">
                 {rows.filter((row) => column.statuses.includes(row.status)).map((row) => (
                   <article key={row.id} className="flow-card text-sm">
-                    {row.status === "confirmado" ? <span className="seal-ok">Confirmado</span> : null}
-                    <p className="font-medium text-[#173942]">{row.time} · {row.patientName}</p>
-                    <p className="text-[#5C6B78]">{row.professionalName} · {row.roomName}</p>
-                    <p className="text-[#2267B8]">{row.budgetTitle}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
+                    <div>
+                      {row.status === "confirmado" ? <span className="seal-ok">Confirmado</span> : null}
+                      <p className="font-medium text-[#173942]">{row.time} · {row.patientName}</p>
+                      <p className="text-[#5C6B78]">{row.professionalName} · {row.roomName}</p>
+                      <p className="text-[#2267B8]">{row.budgetTitle}</p>
+                    </div>
+                    <div className="flow-side">
+                      <a className="round navy" href={row.phone ? `tel:${row.phone}` : "#"} aria-label="Telefone"><span className="ms">call</span></a>
+                      <button type="button" className="round blue" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
                       {column.next ? (
                         <form action={async (formData) => { await moveFlow(formData); }}>
                           <input type="hidden" name="id" value={row.id} />
                           <input type="hidden" name="status" value={column.next} />
-                          <button className="rounded bg-[#E6EEF7] px-2 py-1 text-[#0B244C]" type="submit">{column.nextLabel}</button>
+                          <button className="round green" type="submit" aria-label={column.nextLabel}><span className="ms">arrow_forward</span></button>
                         </form>
                       ) : null}
-                      {row.status !== "concluido" ? (
-                        <button type="button" className="rounded bg-[#0F4A9A] px-2 py-1 text-white" onClick={() => setConcludeId(row.id)}>Concluir</button>
+                      {row.status !== "concluido" && !column.next ? (
+                        <button type="button" className="round teal" aria-label="Concluir" onClick={() => setConcludeId(row.id)}><span className="ms">check</span></button>
                       ) : null}
                     </div>
                   </article>

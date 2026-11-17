@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 
 const SLIDES = [
@@ -21,12 +20,16 @@ const SLIDES = [
 export function LoginShowcase() {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (paused) return;
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready || paused) return;
     const timer = window.setInterval(() => setIndex((value) => (value + 1) % SLIDES.length), 7000);
     return () => window.clearInterval(timer);
-  }, [paused]);
-  const slide = SLIDES[index];
+  }, [paused, ready]);
+  const slide = SLIDES[ready ? index : 0];
 
   return (
     <section className="login-story">
@@ -39,7 +42,8 @@ export function LoginShowcase() {
       <h1>{slide.title}</h1>
       <p className="login-slide-text">{slide.text}</p>
       <div className="login-stage">
-        <Image src={slide.image} alt="Ambiente genérico de clínica, sem marca de terceiros" width={1280} height={720} priority />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={slide.image} alt="Ambiente genérico de clínica, sem marca de terceiros" width={1280} height={720} />
       </div>
       <div className="login-progress">
         {SLIDES.map((item, itemIndex) => (

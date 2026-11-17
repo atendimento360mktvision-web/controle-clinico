@@ -1,7 +1,10 @@
+import { headers } from "next/headers";
 import { desc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
+import { deniedRoute } from "@/lib/permissions";
+import { AccessDenied } from "@/components/access-denied";
 import { AppShell } from "@/components/app-shell";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +21,8 @@ export default async function PainelLayout({ children }: { children: React.React
       </main>
     );
   }
+  const pathname = (await headers()).get("x-pathname") ?? "/";
+  const denied = deniedRoute(pathname, ctx.role);
   const recent = await db
     .select({ id: schema.patients.id, fullName: schema.patients.fullName })
     .from(schema.patients)
@@ -33,7 +38,7 @@ export default async function PainelLayout({ children }: { children: React.React
       clinics={ctx.clinics.map((clinic) => ({ id: clinic.id, name: clinic.name }))}
       recent={recent.map((patient) => ({ href: `/pacientes/${patient.id}`, label: patient.fullName }))}
     >
-      {children}
+      {denied ? <AccessDenied area={denied} /> : children}
     </AppShell>
   );
 }

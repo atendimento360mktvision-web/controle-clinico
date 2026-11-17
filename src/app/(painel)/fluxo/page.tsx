@@ -29,6 +29,7 @@ export default async function FlowPage() {
         durationMin: Math.max(0, Math.round((appointment.endAt.getTime() - appointment.startAt.getTime()) / 60000)),
         waitMin: appointment.status === "chegou" ? Math.max(0, Math.round((Date.now() - appointment.startAt.getTime()) / 60000)) : 0,
         late: appointment.startAt.getTime() < Date.now() && ["agendado", "confirmado"].includes(appointment.status),
+        phone: bundle.patients.find((patient) => patient.id === appointment.patientId)?.phone ?? "",
       };
     });
 

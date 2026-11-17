@@ -43,3 +43,19 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await page.getByRole("button", { name: "Lista" }).click();
   await expect(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
 });
+
+test("recepção não vê financeiro, estoque nem administração pela URL", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByTestId("login-email").fill(demo.email);
+  await page.getByTestId("login-password").fill(demo.password);
+  await page.getByTestId("login-submit").click();
+  await expect(page.getByRole("heading", { name: /Bom dia/ })).toBeVisible();
+
+  for (const path of ["/financeiro", "/estoque", "/admin"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("acesso-negado")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Acesso negado" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Registrar recebimento" })).toHaveCount(0);
+    await expect(page.getByText("A receber")).toHaveCount(0);
+  }
+});

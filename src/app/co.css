@@ -692,7 +692,20 @@ body {
 .home-access { margin-top: 6px; font-size: 15px; }
 .home-access strong { font-size: 22px; }
 .home-sub { color: #7c7f8d; font-size: 13px; }
-.home-chips { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.home-chips { display: flex; align-items: center; gap: 8px; margin-top: 12px; background: #ffe08a; border: 1px solid #f0c14a; border-radius: 12px; padding: 8px 10px; }
+.flow-card { display: flex; justify-content: space-between; gap: 10px; min-height: 128px; padding: 14px; }
+.flow-side { display: grid; gap: 6px; align-content: start; }
+.flow-col.is-scroll { max-height: 680px; overflow: auto; }
+.ag-col header { height: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 8px; font-size: 12px; }
+.ag-col header strong { width: 100%; text-align: center; }
+.chart-stage { position: relative; min-height: 70vh; }
+.chart-under { filter: blur(1px); opacity: .55; padding: 8px; }
+.chart-dim { position: fixed; z-index: 34; top: 64px; right: 265px; bottom: 0; left: 64px; background: rgba(8, 18, 36, .28); }
+.chart-float { position: fixed; z-index: 35; top: 84px; right: 290px; bottom: 24px; left: 88px; overflow: auto; border-radius: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+.chart-close { position: sticky; top: 8px; float: right; z-index: 2; display: grid; width: 36px; height: 36px; place-items: center; border-radius: 999px; background: #041a38; color: white; }
+.access-denied { max-width: 520px; margin: 48px auto; border-radius: 18px; background: white; padding: 32px; text-align: center; box-shadow: var(--shadow-200); }
+.access-denied .ms { font-size: 48px; color: #0f4a9a; }
+.access-denied p { margin: 12px 0 18px; color: #5e6278; }
 .chip-count { display: grid; place-items: center; min-width: 36px; height: 28px; border-radius: 999px; background: #ffb020; color: #1a1a1a; font-weight: 800; }
 .chip-warn { border-radius: 999px; background: #ffe1e6; color: #9d1230; padding: 4px 10px; font-size: 13px; font-weight: 700; }
 .chip-person { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 999px; background: #2267b8; color: white; }

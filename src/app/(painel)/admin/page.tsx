@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
+import { can } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
 import { ROLE_LABEL, ROLES, SPECIALTIES, SPECIALTY_LABEL } from "@/lib/constants";
 import { formatCents, formatDateTime } from "@/lib/format";
@@ -10,7 +11,7 @@ import { Field, PageHeader, Panel, controlClass } from "@/components/fields";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
   const ctx = await getContext();
-  if (!ctx?.clinic) return null;
+  if (!ctx?.clinic || !ctx.role || !can(ctx.role, "auditoria")) return null;
   const { aba = "clinica" } = await searchParams;
   const bundle = await loadBundle(ctx.clinic.id);
   const members = await db
