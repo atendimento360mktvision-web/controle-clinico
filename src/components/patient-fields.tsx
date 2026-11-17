@@ -10,6 +10,7 @@ export function PatientFields({
     cpf: string | null;
     birthDate: string | null;
     phone: string | null;
+    phoneOwner?: string | null;
     email: string | null;
     sex: string | null;
     origin: string | null;
@@ -33,8 +34,14 @@ export function PatientFields({
       <Field label="Nascimento">
         <input name="birthDate" type="date" required defaultValue={patient?.birthDate ?? ""} className={controlClass} />
       </Field>
-      <Field label="Telefone">
-        <input name="phone" required defaultValue={patient?.phone ?? ""} className={controlClass} />
+      <Field label="Telefone do paciente">
+        <input name="phone" required defaultValue={patient?.phone ?? ""} className={controlClass} placeholder="DDD e celular com 11 dígitos" />
+      </Field>
+      <Field label="De quem é este telefone">
+        <select name="phoneOwner" defaultValue={patient?.phoneOwner ?? "paciente"} className={controlClass}>
+          <option value="paciente">Do paciente</option>
+          <option value="familiar">De um familiar</option>
+        </select>
       </Field>
       <Field label="E-mail">
         <input name="email" type="email" defaultValue={patient?.email ?? ""} className={controlClass} />

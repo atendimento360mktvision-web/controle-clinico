@@ -1,6 +1,7 @@
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { AgendaBoard } from "@/components/agenda-board";
+import { todayISO } from "@/lib/format";
 import { PageHeader } from "@/components/fields";
 
 export default async function AgendaPage() {
@@ -44,6 +45,7 @@ export default async function AgendaPage() {
           regionCode: item.regionCode,
         }))}
         catalog={bundle.catalog.filter((item) => item.active).map((item) => ({ id: item.id, name: item.name }))}
+        initialDay={todayISO()}
       />
     </div>
   );

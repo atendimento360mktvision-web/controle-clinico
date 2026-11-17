@@ -47,4 +47,4 @@ Os prints anexados não estavam no disco deste ambiente. O mapa abaixo cruza o M
 - Relatórios de movimentação, APEX e dashboard de metas
 - App do paciente e monitor de sala
 
-A carga inicial deixa de propósito registros antigos inválidos (cadastro incompleto, orçamento parado, procedimento genérico, contrato invertido, falta sem contato, atendimento sem procedimento e procedimento sem baixa) para os alertas aparecerem. Formulários novos recusam repetir esses erros.
+A carga inicial deixa de propósito registros antigos inválidos para os oito alertas oficiais aparecerem, cada um com o responsável na home. A falta sem reagendamento fica num bloco extra, separado da lista. Formulários novos recusam repetir esses erros.

@@ -1,7 +1,5 @@
 export const APP_NAME = "ControleClínico";
 export const TIMEZONE = "America/Sao_Paulo";
-export const STALE_BUDGET_DAYS = 7;
-
 export const ROLES = [
   "administrador",
   "gestor",
@@ -120,27 +118,46 @@ export const OPEN_APPOINTMENT_STATUSES: AppointmentStatus[] = [
 ];
 
 export const USAGE_ERROR_CODES = [
-  "tratamento_sem_proximo_agendamento",
-  "orcamento_parado",
+  "em_tratamento_sem_agenda",
+  "orcamento_vencido_parado",
   "procedimento_sem_baixa",
   "procedimento_generico_ou_sem_regiao",
   "atendimento_sem_procedimento",
+  "telefone_invalido",
   "cadastro_incompleto",
   "contrato_datas",
-  "falta_sem_reagendamento",
 ] as const;
 
 export type UsageErrorCode = (typeof USAGE_ERROR_CODES)[number];
 
-export const USAGE_ERROR_LABEL: Record<UsageErrorCode, string> = {
-  tratamento_sem_proximo_agendamento: "Tratamento sem próximo agendamento",
-  orcamento_parado: "Orçamento parado",
+export const EXTRA_ALERT_CODES = ["falta_sem_reagendamento"] as const;
+
+export type ExtraAlertCode = (typeof EXTRA_ALERT_CODES)[number];
+
+export type AlertCode = UsageErrorCode | ExtraAlertCode;
+
+export const USAGE_ERROR_LABEL: Record<AlertCode, string> = {
+  em_tratamento_sem_agenda: "Em tratamento sem agenda",
+  orcamento_vencido_parado: "Orçamento vencido parado",
   procedimento_sem_baixa: "Procedimento sem baixa",
-  procedimento_generico_ou_sem_regiao: "Procedimento genérico ou sem região",
+  procedimento_generico_ou_sem_regiao: "Nome de procedimento genérico",
   atendimento_sem_procedimento: "Atendimento sem procedimento",
+  telefone_invalido: "Telefone inválido",
   cadastro_incompleto: "Cadastro incompleto",
-  contrato_datas: "Contrato e datas",
+  contrato_datas: "Contrato e datas inconsistentes",
   falta_sem_reagendamento: "Falta sem reagendamento",
+};
+
+export const USAGE_ERROR_OWNER: Record<AlertCode, string> = {
+  em_tratamento_sem_agenda: "Recepção",
+  orcamento_vencido_parado: "Financeiro/comercial",
+  procedimento_sem_baixa: "Profissional",
+  procedimento_generico_ou_sem_regiao: "Profissional",
+  atendimento_sem_procedimento: "Profissional",
+  telefone_invalido: "Recepção",
+  cadastro_incompleto: "Recepção",
+  contrato_datas: "Recepção / financeiro / profissional",
+  falta_sem_reagendamento: "Recepção",
 };
 
 export const DENTAL_REGIONS = [

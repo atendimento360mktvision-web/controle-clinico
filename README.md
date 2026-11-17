@@ -82,17 +82,19 @@ Não há segundo cron. Lembretes reais de WhatsApp não são enviados: a interfa
 
 ## O que o sistema impede
 
-1. Tratamento contratado sem próximo horário, salvo alta registrada.
-2. Orçamento em aberto ou aguardando aprovação sem acompanhamento por 7 dias.
-3. Baixa sem contrato, fora da vigência, ou atendimento concluído com procedimento ainda em aberto.
-4. Procedimento com nome genérico ou, quando a regra pede, sem dente FDI ou região.
-5. Conclusão de atendimento sem procedimento.
-6. Cadastro sem CPF válido, nascimento, telefone válido ou origem. Menor de idade exige responsável.
-7. Contrato com data final anterior à inicial.
-8. Falta sem reagendamento ou sem registro de contato.
+A home mostra o responsável de cada alerta da lista oficial:
+
+1. Em tratamento sem agenda. O paciente não sai da consulta sem o próximo horário. Recepção.
+2. Orçamento vencido parado. Ao vencer, renegocia ou cancela. Ao abrir um plano novo, o antigo não pode continuar aberto. Financeiro/comercial.
+3. Procedimento sem baixa, ou tratamento terminado sem alta. Profissional.
+4. Nome genérico (inclusive listas com `|`, "10 procedimentos clínicos", "Seção 1–18") ou sem dente/região. Profissional e quem cadastra a tabela.
+5. Atendimento de tratamento sem procedimento lançado. Avaliação sem orçamento também conta. Profissional.
+6. Telefone inválido, separado do cadastro: número zerado, 8 dígitos ou telefone de familiar no lugar do paciente. Recepção.
+7. Cadastro incompleto: sem CPF, sem data de nascimento completa ou sem origem/captação. Recepção.
+8. Contrato e datas: contrato não assinado com tratamento em andamento, baixa em data diferente do atendimento, ou agendamento pendente que nunca foi baixado. Recepção, financeiro e profissional.
+
+Falta sem reagendamento ou contato continua como alerta extra do ControleClínico, fora dessa lista.
 
 Há também bloqueio de dois atendimentos no mesmo horário para o mesmo profissional ou consultório, e de horário fora do expediente, exceto encaixe.
-
-O oitavo item foi fechado como falta sem reagendamento. Os arquivos de mapeamento citados no pedido não estavam disponíveis neste ambiente; a lista segue o que foi pedido e o guia público do ControleOdonto.
 
 O checklist de telas está em [docs/checklist-telas.md](docs/checklist-telas.md).

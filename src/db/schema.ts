@@ -140,6 +140,7 @@ export const patients = pgTable("patients", {
   cpf: text("cpf"),
   birthDate: date("birth_date"),
   phone: text("phone"),
+  phoneOwner: text("phone_owner").notNull().default("paciente"),
   email: text("email"),
   sex: text("sex"),
   origin: text("origin"),
@@ -252,6 +253,7 @@ export const contracts = pgTable("contracts", {
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
   totalCents: integer("total_cents").notNull(),
+  signed: boolean("signed").notNull().default(false),
   status: text("status").notNull().default("vigente"),
   createdAt: timestamps.createdAt,
 });

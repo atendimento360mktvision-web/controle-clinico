@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { parseClinicDateTime, toDateTimeLocal } from "@/lib/format";
 import { Calendar, dateFnsLocalizer, type Event } from "react-big-calendar";
 import { format, getDay, parse, startOfWeek } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
-import { parseClinicDateTime, toDateTimeLocal, todayISO } from "@/lib/format";
+import { useEffect, useMemo, useState } from "react";
 import { intervalsOverlap, withinWorkingHours } from "@/lib/rules";
 import { addWaiting, concludeAppointment, markAbsence, saveAppointment } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
@@ -56,6 +56,7 @@ export function AgendaBoard({
   waiting,
   items,
   catalog,
+  initialDay,
 }: {
   professionals: { id: string; name: string; color: string }[];
   rooms: { id: string; name: string }[];
@@ -65,13 +66,19 @@ export function AgendaBoard({
   waiting: { id: string; patientId: string; patientName: string; notes: string | null; preferredDate: string | null; status: string }[];
   items: { id: string; patientId: string; name: string; regionCode: string | null }[];
   catalog: { id: string; name: string }[];
+  initialDay: string;
 }) {
   const [professionalId, setProfessionalId] = useState("todos");
   const [roomId, setRoomId] = useState("todos");
   const [view, setView] = useState<"dia" | "semana" | "mapa">("dia");
-  const [day, setDay] = useState(todayISO());
+  const [day, setDay] = useState(initialDay);
+  const [calendarReady, setCalendarReady] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [mode, setMode] = useState<"editar" | "concluir" | "falta">("editar");
+
+  useEffect(() => {
+    setCalendarReady(true);
+  }, []);
 
   const visible = events.filter((event) => {
     if (professionalId !== "todos" && event.professionalId !== professionalId) return false;
@@ -172,6 +179,8 @@ export function AgendaBoard({
               </tbody>
             </table>
           </div>
+        ) : !calendarReady ? (
+          <div className="h-[720px] rounded-lg bg-[#F7F8FA]" aria-hidden="true" />
         ) : (
           <div className="h-[720px]">
             <Calendar

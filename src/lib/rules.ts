@@ -1,9 +1,10 @@
 import {
   BODY_REGIONS,
   DENTAL_REGIONS,
-  STALE_BUDGET_DAYS,
+  USAGE_ERROR_CODES,
   USAGE_ERROR_LABEL,
-  type UsageErrorCode,
+  USAGE_ERROR_OWNER,
+  type AlertCode,
 } from "./constants";
 import { ageOn, onlyDigits, todayISO, zonedParts } from "./format";
 
@@ -12,6 +13,7 @@ export type PatientInput = {
   cpf: string;
   birthDate: string;
   phone: string;
+  phoneOwner?: string;
   email?: string;
   origin: string;
   originDetail?: string;
@@ -21,7 +23,9 @@ export type PatientInput = {
 };
 
 export type UsageAlert = {
-  code: UsageErrorCode;
+  code: AlertCode;
+  official: boolean;
+  owner: string;
   title: string;
   message: string;
   patientId: string | null;
@@ -105,19 +109,43 @@ export function makeCpf(base9: string) {
 
 export function isValidBrPhone(value: string) {
   const digits = onlyDigits(value);
-  if (digits.length !== 10 && digits.length !== 11) return false;
-  if (/^(\d)\1+$/.test(digits)) return false;
+  if (digits.length !== 11 || digits[2] !== "9") return false;
+  if (/^(\d)\1+$/.test(digits) || /0{5,}/.test(digits)) return false;
   const ddd = Number(digits.slice(0, 2));
-  if (ddd < 11 || ddd > 99) return false;
-  if (digits.length === 11 && digits[2] !== "9") return false;
-  if (digits.length === 10 && digits[2] === "9") return false;
-  return true;
+  return ddd >= 11 && ddd <= 99;
+}
+
+export function phoneIssues(input: { phone: string; phoneOwner?: string; guardianPhone?: string }) {
+  const issues: string[] = [];
+  const digits = onlyDigits(input.phone ?? "");
+  const guardian = onlyDigits(input.guardianPhone ?? "");
+  if (!digits) {
+    issues.push("Telefone do paciente ausente. Confira o celular na recepção.");
+  } else if (/^0+$/.test(digits) || /0{5,}/.test(digits)) {
+    issues.push("Telefone inválido: número zerado. Confira o celular com o paciente.");
+  } else if (digits.length === 8 || digits.length === 10 || digits.length < 11) {
+    issues.push("Telefone inválido: número antigo ou com 8 dígitos. O celular precisa ter 11 dígitos, com o 9.");
+  } else if (!isValidBrPhone(digits)) {
+    issues.push("Telefone inválido. Use DDD e celular com 11 dígitos, começando com 9.");
+  }
+  if (input.phoneOwner === "familiar") {
+    issues.push("Telefone de familiar não pode ficar como telefone do paciente. Lance no responsável.");
+  }
+  if (digits && guardian && digits === guardian) {
+    issues.push("O número informado é o do familiar. Peça o celular do paciente e deixe o do familiar no responsável.");
+  }
+  return issues;
 }
 
 export function isGenericProcedureName(name: string) {
   const normalized = normalizeText(name);
   if (normalized.length < 8) return true;
-  return GENERIC_NAMES.has(normalized);
+  if (GENERIC_NAMES.has(normalized)) return true;
+  if (name.includes("|")) return true;
+  if (/\d+\s+procedimentos/.test(normalized)) return true;
+  if (/secao\s*\d/.test(normalized)) return true;
+  if (/procedimentos clinicos/.test(normalized)) return true;
+  return false;
 }
 
 export function isValidFdi(code: string) {
@@ -161,36 +189,37 @@ export function regionIssues(input: {
   return issues;
 }
 
-export function patientIssues(input: PatientInput, now = new Date()) {
+export function registrationIssues(input: PatientInput, now = new Date()) {
   const issues: string[] = [];
   if (input.fullName.trim().length < 5) issues.push("Informe o nome completo do paciente.");
   if (!cpfDigits(input.cpf)) issues.push("CPF ausente ou inválido.");
-  if (!input.birthDate) {
-    issues.push("Data de nascimento é obrigatória.");
-  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) {
-    issues.push("Data de nascimento inválida.");
+  if (!input.birthDate || !/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) {
+    issues.push("Data de nascimento completa é obrigatória.");
   } else {
-    const today = todayISO(now);
-    if (input.birthDate > today) issues.push("Data de nascimento não pode ser futura.");
-    const age = ageOn(input.birthDate, today);
-    if (age > 120) issues.push("Data de nascimento fora do intervalo esperado.");
-    if (age < 18) {
-      if (!input.guardianName || input.guardianName.trim().length < 5) {
-        issues.push("Paciente menor de idade precisa do nome do responsável.");
-      }
-      if (!input.guardianPhone || !isValidBrPhone(input.guardianPhone)) {
-        issues.push("Paciente menor de idade precisa do telefone válido do responsável.");
+    const [year, month, day] = input.birthDate.split("-").map(Number);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+    const real =
+      parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+    if (!real) issues.push("Data de nascimento incompleta ou inválida.");
+    else {
+      const today = todayISO(now);
+      if (input.birthDate > today) issues.push("Data de nascimento não pode ser futura.");
+      const age = ageOn(input.birthDate, today);
+      if (age > 120) issues.push("Data de nascimento fora do intervalo esperado.");
+      if (age < 18) {
+        if (!input.guardianName || input.guardianName.trim().length < 5) {
+          issues.push("Paciente menor de idade precisa do nome do responsável.");
+        }
+        if (!input.guardianPhone || !isValidBrPhone(input.guardianPhone)) {
+          issues.push("Paciente menor de idade precisa do celular válido do responsável.");
+        }
       }
     }
-  }
-  if (!input.phone) issues.push("Telefone é obrigatório.");
-  else if (!isValidBrPhone(input.phone)) {
-    issues.push("Telefone inválido. Use DDD e número com 10 ou 11 dígitos.");
   }
   if (input.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
     issues.push("E-mail inválido.");
   }
-  if (!input.origin) issues.push("Origem do paciente é obrigatória.");
+  if (!input.origin) issues.push("Origem ou captação do paciente é obrigatória.");
   if (input.origin === "outro" && !input.originDetail?.trim()) {
     issues.push("Descreva a origem quando escolher Outra.");
   }
@@ -198,6 +227,10 @@ export function patientIssues(input: PatientInput, now = new Date()) {
     issues.push("Registre o consentimento de uso dos dados para o atendimento.");
   }
   return issues;
+}
+
+export function patientIssues(input: PatientInput, now = new Date()) {
+  return [...registrationIssues(input, now), ...phoneIssues(input)];
 }
 
 export function contractDateIssues(start: string, end: string) {
@@ -212,14 +245,19 @@ export function contractDateIssues(start: string, end: string) {
 
 export function baixaIssues(input: {
   hasContract: boolean;
+  contractSigned?: boolean | null;
   contractStart: string | null;
   contractEnd: string | null;
   occurredOn: string;
+  appointmentDate?: string | null;
   contractDatesValid: boolean;
 }) {
   const issues: string[] = [];
   if (!input.hasContract) {
     issues.push("Não é possível dar baixa em procedimento sem contrato vigente.");
+  }
+  if (input.hasContract && input.contractSigned === false) {
+    issues.push("Contrato não assinado. Não dê baixa com o tratamento em andamento sem assinatura.");
   }
   if (!input.contractDatesValid) {
     issues.push("Corrija as datas do contrato antes de registrar a baixa.");
@@ -232,23 +270,34 @@ export function baixaIssues(input: {
   ) {
     issues.push("A data da baixa precisa estar dentro da vigência do contrato.");
   }
+  if (input.appointmentDate && input.occurredOn !== input.appointmentDate) {
+    issues.push("A data da baixa precisa ser a data real do atendimento.");
+  }
   return issues;
 }
 
 export function conclusionIssues(input: {
+  appointmentType: string;
   procedureCount: number;
+  hasBudget: boolean;
   openContractedRemaining: number;
   hasNextAppointment: boolean;
   discharge: boolean;
+  contractUnsigned: boolean;
 }) {
   const issues: string[] = [];
-  if (input.procedureCount < 1) {
-    issues.push("Não é possível concluir o atendimento sem vincular um procedimento.");
+  if (input.appointmentType === "avaliacao") {
+    if (!input.hasBudget) {
+      issues.push("Toda avaliação precisa ter o orçamento lançado antes de concluir.");
+    }
+  } else if (input.procedureCount < 1) {
+    issues.push("Não é possível concluir o atendimento sem lançar um procedimento.");
   }
   if (input.openContractedRemaining > 0 && !input.hasNextAppointment && !input.discharge) {
-    issues.push(
-      "Ainda há procedimento contratado sem baixa. Agende o próximo horário ou registre a alta do tratamento.",
-    );
+    issues.push("O paciente não pode sair da consulta sem o próximo horário. Agende agora ou registre a alta.");
+  }
+  if (input.contractUnsigned) {
+    issues.push("Contrato não assinado. Não conclua o atendimento com o tratamento já em andamento.");
   }
   return issues;
 }
@@ -291,6 +340,7 @@ type PatientSnap = {
   cpf: string | null;
   birthDate: string | null;
   phone: string | null;
+  phoneOwner?: string | null;
   origin: string | null;
   originDetail: string | null;
   guardianName: string | null;
@@ -301,7 +351,8 @@ type BudgetSnap = {
   id: string;
   patientId: string;
   status: string;
-  lastFollowUpAt: Date;
+  validUntil: string | null;
+  createdAt: Date;
 };
 
 type ItemSnap = {
@@ -321,6 +372,7 @@ type ContractSnap = {
   patientId: string;
   startDate: string;
   endDate: string;
+  signed: boolean;
 };
 
 type AppointmentSnap = {
@@ -331,11 +383,17 @@ type AppointmentSnap = {
   start: Date;
   end: Date;
   status: string;
+  type: string;
   absenceContact: string | null;
 };
 
 type LinkSnap = { appointmentId: string; budgetItemId: string | null };
-type EventSnap = { budgetItemId: string; occurredOn: string; status: string };
+type EventSnap = {
+  budgetItemId: string;
+  appointmentId: string | null;
+  occurredOn: string;
+  status: string;
+};
 
 export function collectUsageAlerts(input: {
   now: Date;
@@ -349,14 +407,12 @@ export function collectUsageAlerts(input: {
 }): UsageAlert[] {
   const alerts: UsageAlert[] = [];
   const patientName = new Map(input.patients.map((patient) => [patient.id, patient.fullName]));
-  const push = (
-    code: UsageErrorCode,
-    message: string,
-    patientId: string | null,
-    href: string,
-  ) => {
+  const push = (code: AlertCode, message: string, patientId: string | null, href: string) => {
+    const official = (USAGE_ERROR_CODES as readonly string[]).includes(code);
     alerts.push({
       code,
+      official,
+      owner: USAGE_ERROR_OWNER[code],
       title: USAGE_ERROR_LABEL[code],
       message,
       patientId,
@@ -364,9 +420,11 @@ export function collectUsageAlerts(input: {
       href,
     });
   };
+  const today = todayISO(input.now);
+  const openBudget = (status: string) => status === "em_aberto" || status === "aguardando_aprovacao";
 
   for (const patient of input.patients) {
-    const issues = patientIssues({
+    const registration = registrationIssues({
       fullName: patient.fullName,
       cpf: patient.cpf ?? "",
       birthDate: patient.birthDate ?? "",
@@ -376,21 +434,42 @@ export function collectUsageAlerts(input: {
       guardianName: patient.guardianName ?? "",
       guardianPhone: patient.guardianPhone ?? "",
       lgpdConsent: true,
-    }, input.now);
-    if (issues.length) {
-      push("cadastro_incompleto", issues.join(" "), patient.id, `/pacientes/${patient.id}`);
+    }, input.now).filter((issue) => !issue.startsWith("Informe o nome") && !issue.startsWith("E-mail") && !issue.startsWith("Registre o consentimento") && !issue.startsWith("Descreva a origem"));
+    if (registration.length) {
+      push("cadastro_incompleto", registration.join(" "), patient.id, `/pacientes/${patient.id}`);
+    }
+    const phones = phoneIssues({
+      phone: patient.phone ?? "",
+      phoneOwner: patient.phoneOwner ?? "paciente",
+      guardianPhone: patient.guardianPhone ?? "",
+    });
+    if (phones.length) {
+      push("telefone_invalido", phones.join(" "), patient.id, `/pacientes/${patient.id}`);
     }
   }
 
-  const staleBefore = input.now.getTime() - STALE_BUDGET_DAYS * 24 * 60 * 60 * 1000;
   for (const budget of input.budgets) {
-    if (
-      (budget.status === "em_aberto" || budget.status === "aguardando_aprovacao") &&
-      budget.lastFollowUpAt.getTime() < staleBefore
-    ) {
+    if (!openBudget(budget.status)) continue;
+    const newer = input.budgets.some(
+      (other) =>
+        other.patientId === budget.patientId &&
+        other.id !== budget.id &&
+        other.createdAt.getTime() > budget.createdAt.getTime() &&
+        !["recusado", "cancelado"].includes(other.status),
+    );
+    if (budget.validUntil && budget.validUntil < today) {
       push(
-        "orcamento_parado",
-        "Orçamento sem acompanhamento há mais de 7 dias.",
+        "orcamento_vencido_parado",
+        newer
+          ? "Orçamento vencido continuou aberto depois que um plano novo foi criado. Renegocie ou cancele o antigo."
+          : "Orçamento vencido. Renegocie ou cancele.",
+        budget.patientId,
+        `/orcamentos/${budget.id}`,
+      );
+    } else if (newer) {
+      push(
+        "orcamento_vencido_parado",
+        "Há um plano mais novo e este orçamento antigo continuou em aberto. Cancele ou renegocie.",
         budget.patientId,
         `/orcamentos/${budget.id}`,
       );
@@ -418,6 +497,14 @@ export function collectUsageAlerts(input: {
       push(
         "contrato_datas",
         `Procedimento realizado sem contrato: ${item.name}.`,
+        item.patientId,
+        `/orcamentos/${item.budgetId}`,
+      );
+    }
+    if ((item.status === "contratado" || item.status === "realizado") && contract && !contract.signed) {
+      push(
+        "contrato_datas",
+        "Contrato não assinado e o tratamento já está em andamento.",
         item.patientId,
         `/orcamentos/${item.budgetId}`,
       );
@@ -450,6 +537,17 @@ export function collectUsageAlerts(input: {
         `/orcamentos/${item.budgetId}`,
       );
     }
+    if (event.appointmentId) {
+      const appointment = input.appointments.find((candidate) => candidate.id === event.appointmentId);
+      if (appointment && zonedParts(appointment.start).isoDate !== event.occurredOn) {
+        push(
+          "contrato_datas",
+          "A baixa está com data diferente do atendimento real.",
+          item.patientId,
+          `/orcamentos/${item.budgetId}`,
+        );
+      }
+    }
   }
 
   const linksByAppointment = new Map<string, LinkSnap[]>();
@@ -465,10 +563,20 @@ export function collectUsageAlerts(input: {
   for (const appointment of input.appointments) {
     if (appointment.status === "concluido") {
       const links = linksByAppointment.get(appointment.id) ?? [];
-      if (links.length === 0) {
+      const hasBudget = input.budgets.some(
+        (budget) => budget.patientId === appointment.patientId && !["recusado", "cancelado"].includes(budget.status),
+      );
+      if (appointment.type === "avaliacao" && !hasBudget) {
         push(
           "atendimento_sem_procedimento",
-          "Atendimento concluído sem procedimento vinculado.",
+          "Avaliação concluída sem orçamento lançado.",
+          appointment.patientId,
+          `/orcamentos/novo`,
+        );
+      } else if (appointment.type !== "avaliacao" && links.length === 0) {
+        push(
+          "atendimento_sem_procedimento",
+          "Atendimento concluído sem procedimento lançado.",
           appointment.patientId,
           `/agenda?foco=${appointment.id}`,
         );
@@ -480,7 +588,7 @@ export function collectUsageAlerts(input: {
         if (item.status !== "realizado" && !realized.has(item.id)) {
           push(
             "procedimento_sem_baixa",
-            `O atendimento foi concluído e ${item.name} continua sem baixa.`,
+            `O atendimento foi concluído e ${item.name} continua sem baixa. Dê a baixa no dia ou registre a alta.`,
             appointment.patientId,
             `/procedimentos?foco=${item.id}`,
           );
@@ -501,7 +609,18 @@ export function collectUsageAlerts(input: {
     ) {
       push(
         "falta_sem_reagendamento",
-        "Paciente faltou e não houve reagendamento nem registro de contato.",
+        "Paciente faltou e não houve reagendamento nem registro de contato. Alerta extra do ControleClínico, fora da lista oficial.",
+        appointment.patientId,
+        `/agenda?foco=${appointment.id}`,
+      );
+    }
+    if (
+      appointment.start < input.now &&
+      ["agendado", "confirmado", "chegou", "em_atendimento"].includes(appointment.status)
+    ) {
+      push(
+        "contrato_datas",
+        "Agendamento pendente que nunca foi baixado.",
         appointment.patientId,
         `/agenda?foco=${appointment.id}`,
       );
@@ -524,12 +643,23 @@ export function collectUsageAlerts(input: {
   );
   for (const patientId of patientsWithOpen) {
     if (!futureByPatient.has(patientId)) {
+      const concluded = input.appointments.some(
+      (appointment) => appointment.patientId === patientId && appointment.status === "concluido",
+    );
+    if (concluded) {
       push(
-        "tratamento_sem_proximo_agendamento",
-        "Há procedimento contratado e nenhum horário futuro.",
+        "procedimento_sem_baixa",
+        "Tratamento sem alta: ainda há procedimento em aberto e nenhum horário futuro.",
         patientId,
         `/pacientes/${patientId}`,
       );
+    }
+    push(
+      "em_tratamento_sem_agenda",
+      "Paciente em tratamento ou aguardando início saiu sem o próximo horário.",
+      patientId,
+      `/agenda`,
+    );
     }
   }
 

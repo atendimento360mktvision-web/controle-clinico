@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { USAGE_ERROR_LABEL, type UsageErrorCode } from "@/lib/constants";
+import { USAGE_ERROR_LABEL, type AlertCode } from "@/lib/constants";
 import { formatCents, formatLongDay, formatTime, todayISO } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { StatusBadge } from "@/components/status-badge";
@@ -21,8 +21,10 @@ export default async function HomePage() {
   const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
   const name = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   const professional = new Map(bundle.professionals.map((person) => [person.id, person.name]));
-  const grouped = new Map<UsageErrorCode, number>();
-  for (const alert of bundle.alerts) grouped.set(alert.code, (grouped.get(alert.code) ?? 0) + 1);
+  const officialAlerts = bundle.alerts.filter((alert) => alert.official);
+  const extraAlerts = bundle.alerts.filter((alert) => !alert.official);
+  const grouped = new Map<AlertCode, number>();
+  for (const alert of officialAlerts) grouped.set(alert.code, (grouped.get(alert.code) ?? 0) + 1);
 
   return (
     <div>
@@ -35,7 +37,7 @@ export default async function HomePage() {
           ["Atendimentos hoje", String(todays.length)],
           ["Na clínica agora", String(inClinic)],
           ["Orçamentos em aberto", String(openBudgets)],
-          ["Alertas de uso", String(bundle.alerts.length)],
+          ["Alertas de uso", String(officialAlerts.length)],
         ].map(([label, value]) => (
           <Panel key={label}>
             <p className="text-xs uppercase tracking-wide text-[#5C6B78]">{label}</p>
@@ -50,8 +52,8 @@ export default async function HomePage() {
               <h2 className="font-semibold text-[#0B244C]">Erros de uso</h2>
               <Link href="/agenda" className="text-sm text-[#0F4A9A]">Abrir agenda</Link>
             </div>
-            {bundle.alerts.length === 0 ? (
-              <EmptyState title="Nenhum alerta" body="Os oito erros de uso estão sob controle nesta clínica." />
+            {officialAlerts.length === 0 ? (
+              <EmptyState title="Nenhum alerta oficial" body="Os oito erros de uso estão sob controle nesta clínica." />
             ) : (
               <div data-testid="alert-list" className="grid gap-2">
                 <div className="flex flex-wrap gap-2">
@@ -62,17 +64,36 @@ export default async function HomePage() {
                   ))}
                 </div>
                 <ul className="divide-y divide-[#EEF1F4]">
-                  {bundle.alerts.slice(0, 8).map((alert, index) => (
+                  {officialAlerts.map((alert, index) => (
                     <li key={`${alert.code}-${alert.patientId}-${index}`} className="py-2 text-sm">
-                      <Link href={alert.href} className="font-medium text-[#0F4A9A]">
-                        {alert.patientName ?? "Clínica"}
-                      </Link>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Link href={alert.href} className="font-medium text-[#0F4A9A]">
+                          {alert.patientName ?? "Clínica"}
+                        </Link>
+                        <span className="rounded-full bg-[#0B244C] px-2 py-0.5 text-[11px] text-white">{alert.owner}</span>
+                      </div>
                       <p className="text-[#5C6B78]">{alert.title}. {alert.message}</p>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
+            {extraAlerts.length > 0 ? (
+              <div data-testid="alert-extra" className="mt-4 border-t border-[#EEF1F4] pt-3">
+                <h3 className="mb-2 text-sm font-semibold text-[#173942]">Alerta extra do ControleClínico</h3>
+                <ul className="divide-y divide-[#EEF1F4]">
+                  {extraAlerts.map((alert, index) => (
+                    <li key={`${alert.code}-${index}`} className="py-2 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Link href={alert.href} className="font-medium text-[#0F4A9A]">{alert.patientName ?? "Clínica"}</Link>
+                        <span className="rounded-full bg-[#5C6B78] px-2 py-0.5 text-[11px] text-white">{alert.owner}</span>
+                      </div>
+                      <p className="text-[#5C6B78]">{alert.title}. {alert.message}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Panel>
           <Panel>
             <h2 className="mb-3 font-semibold text-[#0B244C]">Agenda de hoje</h2>

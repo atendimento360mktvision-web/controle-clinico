@@ -3,7 +3,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { can } from "@/lib/permissions";
-import { parseClinicDateTime, parseMoneyToCents, todayISO } from "@/lib/format";
+import { parseClinicDateTime, parseMoneyToCents, todayISO, zonedParts } from "@/lib/format";
 import {
   absenceIssues,
   baixaIssues,
@@ -34,6 +34,7 @@ function patientInput(formData: FormData): PatientInput {
     originDetail: str(formData, "originDetail"),
     guardianName: str(formData, "guardianName"),
     guardianPhone: str(formData, "guardianPhone"),
+    phoneOwner: str(formData, "phoneOwner") || "paciente",
     lgpdConsent: formData.get("lgpdConsent") === "on",
   };
 }
@@ -100,6 +101,7 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
     cpf: input.cpf.replace(/\D/g, ""),
     birthDate: input.birthDate,
     phone: input.phone.replace(/\D/g, ""),
+    phoneOwner: input.phoneOwner || "paciente",
     email: input.email || null,
     sex: str(formData, "sex") || null,
     origin: input.origin,
@@ -378,6 +380,7 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
       .limit(1);
     if (!budget) return { ok: false, error: "O procedimento não pertence a este paciente." };
     const [contract] = await db.select().from(schema.contracts).where(eq(schema.contracts.budgetId, budget.id)).limit(1);
+    const occurredOn = zonedParts(appointment.startAt).isoDate;
     const problems = [
       ...regionIssues({
         name: item.name,
@@ -387,9 +390,11 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
       }),
       ...baixaIssues({
         hasContract: Boolean(contract),
+        contractSigned: contract ? contract.signed : null,
         contractStart: contract?.startDate ?? null,
         contractEnd: contract?.endDate ?? null,
-        occurredOn: todayISO(),
+        occurredOn,
+        appointmentDate: occurredOn,
         contractDatesValid: Boolean(contract && contract.endDate >= contract.startDate),
       }),
     ];
@@ -444,11 +449,20 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
     if (slotError) return { ok: false, error: slotError };
     scheduledNext = true;
   }
+  const unsigned = (
+    await db
+      .select()
+      .from(schema.contracts)
+      .where(eq(schema.contracts.patientId, appointment.patientId))
+  ).some((contract) => !contract.signed && patientBudgets.some((budget) => budget.id === contract.budgetId && budget.status === "contratado"));
   const problems = conclusionIssues({
+    appointmentType: appointment.type,
     procedureCount: links.length,
+    hasBudget: patientBudgets.some((budget) => !["recusado", "cancelado"].includes(budget.status)),
     openContractedRemaining: discharge ? 0 : remaining.length,
     hasNextAppointment: hasFuture || scheduledNext,
     discharge,
+    contractUnsigned: appointment.type !== "avaliacao" && unsigned,
   });
   if (problems.length) return { ok: false, error: problems[0] };
   await db.update(schema.appointments).set({ status: "concluido", updatedAt: new Date() }).where(eq(schema.appointments.id, id));
@@ -471,7 +485,7 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
       budgetItemId: link.budgetItemId,
       appointmentId: id,
       professionalId: appointment.professionalId,
-      occurredOn: todayISO(),
+      occurredOn: zonedParts(appointment.startAt).isoDate,
       status: "realizado",
       notes: str(formData, "notes") || null,
     });
@@ -589,6 +603,13 @@ export async function createBudget(formData: FormData): Promise<ActionResult> {
     catalog?.priceCents ||
     0;
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Informe o valor do procedimento." };
+  const previous = await db
+    .select({ status: schema.budgets.status })
+    .from(schema.budgets)
+    .where(and(eq(schema.budgets.clinicId, clinic.id), eq(schema.budgets.patientId, patient.id)));
+  if (previous.some((budget) => budget.status === "em_aberto" || budget.status === "aguardando_aprovacao")) {
+    return { ok: false, error: "Cancele ou renegocie o orçamento antigo antes de abrir outro plano." };
+  }
   const existing = await db.select({ number: schema.budgets.number }).from(schema.budgets).where(eq(schema.budgets.clinicId, clinic.id));
   const number = Math.max(1000, ...existing.map((row) => row.number)) + 1;
   const budgetId = crypto.randomUUID();
@@ -697,7 +718,7 @@ export async function setBudgetStatus(formData: FormData): Promise<ActionResult>
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const id = str(formData, "budgetId");
   const status = str(formData, "status");
-  if (!["em_aberto", "aguardando_aprovacao", "recusado"].includes(status)) {
+  if (!["em_aberto", "aguardando_aprovacao", "recusado", "cancelado"].includes(status)) {
     return { ok: false, error: "Use a aprovação para contratar." };
   }
   const [budget] = await db
@@ -744,6 +765,9 @@ export async function approveBudget(formData: FormData): Promise<ActionResult> {
   const startDate = str(formData, "startDate");
   const endDate = str(formData, "endDate");
   const problems = contractDateIssues(startDate, endDate);
+  if (str(formData, "signed") !== "sim") {
+    problems.push("O contrato precisa estar assinado antes de iniciar o tratamento.");
+  }
   if (problems.length) return { ok: false, error: problems[0] };
   const [budget] = await db
     .select()
@@ -776,6 +800,7 @@ export async function approveBudget(formData: FormData): Promise<ActionResult> {
     startDate,
     endDate,
     totalCents: total,
+    signed: true,
     status: "vigente",
   });
   await db.update(schema.budgets).set({ status: "contratado", updatedAt: now, lastFollowUpAt: now }).where(eq(schema.budgets.id, id));
@@ -823,6 +848,14 @@ export async function writeOffProcedure(formData: FormData): Promise<ActionResul
     .limit(1);
   if (!budget) return { ok: false, error: "Procedimento não encontrado nesta clínica." };
   const [contract] = await db.select().from(schema.contracts).where(eq(schema.contracts.budgetId, budget.id)).limit(1);
+  const appointmentId = str(formData, "appointmentId");
+  const [linkedAppointment] = appointmentId
+    ? await db
+        .select()
+        .from(schema.appointments)
+        .where(and(eq(schema.appointments.id, appointmentId), eq(schema.appointments.clinicId, clinic.id)))
+        .limit(1)
+    : [];
   const problems = [
     ...regionIssues({
       name: item.name,
@@ -832,9 +865,11 @@ export async function writeOffProcedure(formData: FormData): Promise<ActionResul
     }),
     ...baixaIssues({
       hasContract: Boolean(contract),
+      contractSigned: contract ? contract.signed : null,
       contractStart: contract?.startDate ?? null,
       contractEnd: contract?.endDate ?? null,
       occurredOn,
+      appointmentDate: linkedAppointment ? zonedParts(linkedAppointment.startAt).isoDate : null,
       contractDatesValid: Boolean(contract && contract.endDate >= contract.startDate),
     }),
   ];

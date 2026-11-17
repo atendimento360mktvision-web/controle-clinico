@@ -203,6 +203,10 @@ async function seed() {
     miguel: makeCpf("100200307"),
     tiago: makeCpf("100200308"),
     joana: makeCpf("100200309"),
+    nara: makeCpf("100200311"),
+    otavio8: makeCpf("100200312"),
+    familia: makeCpf("100200313"),
+    celia: makeCpf("100200314"),
   };
 
   await db.insert(schema.patients).values([
@@ -220,13 +224,23 @@ async function seed() {
     },
     patient("pat_tiago", "clinic_centro", "Tiago Mendes", cpf.tiago, "1984-09-09", "19991001009", "plano", "Hortolândia"),
     patient("pat_joana", "clinic_estetica", "Joana Pires", cpf.joana, "1993-06-14", "19992002001", "indicacao", "Campinas"),
+    patient("pat_nara", "clinic_centro", "Nara Oliveira", cpf.nara, "1991-04-04", "19000000000", "google", "Campinas"),
+    patient("pat_oito", "clinic_centro", "Otto Lima", cpf.otavio8, "1982-08-08", "32323232", "fachada", "Sumaré"),
+    {
+      ...patient("pat_familia", "clinic_centro", "Fabiana Costa", cpf.familia, "1995-09-09", "19995554444", "indicacao", "Campinas"),
+      guardianName: "Helena Costa",
+      guardianPhone: "19995554444",
+      phoneOwner: "familiar",
+    },
+    patient("pat_celia", "clinic_centro", "Célia Prado", cpf.celia, "1989-12-12", "19991001414", "site", "Campinas"),
     {
       id: "pat_legado",
       clinicId: "clinic_centro",
       fullName: "Paciente Importado Legado",
       cpf: null,
       birthDate: null,
-      phone: null,
+      phone: "19991001110",
+      phoneOwner: "paciente",
       email: null,
       sex: null,
       origin: null,
@@ -269,7 +283,8 @@ async function seed() {
     budget("bud_ana", "clinic_centro", "pat_ana", "pro_helena", 1001, "Restauração do 26", "contratado", addDaysISO(todayISO(), 30), now),
     budget("bud_diego", "clinic_centro", "pat_diego", "pro_helena", 1002, "Canal do 36", "contratado", addDaysISO(todayISO(), 40), now),
     budget("bud_renato", "clinic_centro", "pat_renato", "pro_helena", 1003, "Restauração do 16", "contratado", addDaysISO(todayISO(), 20), now),
-    budget("bud_elisa", "clinic_centro", "pat_elisa", "pro_helena", 1004, "Profilaxia", "aguardando_aprovacao", addDaysISO(todayISO(), -3), stale),
+    budget("bud_elisa", "clinic_centro", "pat_elisa", "pro_helena", 1004, "Profilaxia antiga", "aguardando_aprovacao", addDaysISO(todayISO(), -20), stale),
+    budget("bud_elisa_novo", "clinic_centro", "pat_elisa", "pro_helena", 1007, "Novo plano de profilaxia", "em_aberto", addDaysISO(todayISO(), 20), now),
     budget("bud_sofia", "clinic_centro", "pat_sofia", "pro_caio", 1005, "Avaliação clínica", "em_aberto", addDaysISO(todayISO(), 15), now),
     budget("bud_legado", "clinic_centro", "pat_legado", "pro_helena", 1006, "Importação antiga", "contratado", addDaysISO(todayISO(), 10), now),
     budget("bud_joana", "clinic_estetica", "pat_joana", "pro_livia", 2001, "Limpeza de pele", "contratado", addDaysISO(todayISO(), 20), now),
@@ -280,8 +295,10 @@ async function seed() {
     item("item_diego", "bud_diego", "cat_canal", "Tratamento de canal", "odontologia", true, "36", 90000, "contratado"),
     item("item_renato", "bud_renato", "cat_resina", "Restauração em resina composta", "odontologia", true, "16", 28000, "contratado"),
     item("item_elisa", "bud_elisa", "cat_profilaxia", "Profilaxia", "odontologia", false, null, 18000, "em_aberto"),
+    item("item_elisa_novo", "bud_elisa_novo", "cat_avaliacao", "Consulta de avaliação", "odontologia", false, null, 15000, "em_aberto"),
     item("item_sofia", "bud_sofia", "cat_clinico", "Consulta clínica geral", "clinica_geral", false, null, 22000, "em_aberto"),
-    item("item_generico", "bud_legado", null, "Procedimento", "odontologia", false, null, 10000, "em_aberto"),
+    item("item_generico", "bud_legado", null, "10 procedimentos clínicos", "odontologia", false, null, 10000, "em_aberto"),
+    item("item_lente", "bud_legado", null, "Lente | Faceta | Coroa", "odontologia", true, null, 120000, "em_aberto"),
     item("item_sem_dente", "bud_legado", "cat_resina", "Restauração em resina composta", "odontologia", true, null, 28000, "contratado"),
     item("item_joana", "bud_joana", "cat_pele", "Limpeza de pele profunda", "estetica", true, "face", 25000, "contratado"),
   ]);
@@ -289,8 +306,8 @@ async function seed() {
   await db.insert(schema.contracts).values([
     contract("con_ana", "clinic_centro", "bud_ana", "pat_ana", 501, addDaysISO(todayISO(), -10), addDaysISO(todayISO(), 80), 28000),
     contract("con_diego", "clinic_centro", "bud_diego", "pat_diego", 502, addDaysISO(todayISO(), -15), addDaysISO(todayISO(), 90), 90000),
-    contract("con_renato", "clinic_centro", "bud_renato", "pat_renato", 503, addDaysISO(todayISO(), -20), addDaysISO(todayISO(), 70), 28000),
-    contract("con_legado", "clinic_centro", "bud_legado", "pat_legado", 504, addDaysISO(todayISO(), 5), addDaysISO(todayISO(), -2), 38000),
+    contract("con_renato", "clinic_centro", "bud_renato", "pat_renato", 503, addDaysISO(todayISO(), -20), addDaysISO(todayISO(), 70), 28000, false),
+    contract("con_legado", "clinic_centro", "bud_legado", "pat_legado", 504, addDaysISO(todayISO(), 5), addDaysISO(todayISO(), -2), 38000, false),
     contract("con_joana", "clinic_estetica", "bud_joana", "pat_joana", 601, addDaysISO(todayISO(), -5), addDaysISO(todayISO(), 40), 25000),
   ]);
 
@@ -305,6 +322,8 @@ async function seed() {
     appt("apt_sofia", "clinic_centro", "pat_sofia", "pro_caio", "room_2", 5, 9, 0, 9, 30, "avaliacao", "agendado", null),
     appt("apt_legado", "clinic_centro", "pat_legado", "pro_helena", "room_1", -1, 11, 0, 11, 30, "procedimento", "concluido", "Concluído no sistema antigo sem procedimento"),
     appt("apt_joana", "clinic_estetica", "pat_joana", "pro_livia", "room_estetica", 0, 10, 0, 11, 0, "procedimento", "confirmado", "Limpeza de pele"),
+    appt("apt_celia", "clinic_centro", "pat_celia", "pro_helena", "room_1", -1, 16, 0, 16, 30, "avaliacao", "concluido", "Avaliação sem orçamento"),
+    appt("apt_tiago_pendente", "clinic_centro", "pat_tiago", "pro_caio", "room_2", -2, 11, 0, 11, 30, "avaliacao", "agendado", "Horário que ficou pendente"),
   ]);
 
   await db.insert(schema.appointmentProcedures).values([
@@ -312,6 +331,17 @@ async function seed() {
     { id: "lnk_diego", appointmentId: "apt_diego_ontem", budgetItemId: "item_diego", name: "Tratamento de canal" },
     { id: "lnk_joana", appointmentId: "apt_joana", budgetItemId: "item_joana", name: "Limpeza de pele profunda" },
   ]);
+
+  await db.insert(schema.procedureEvents).values({
+    id: "evt_ana_data",
+    clinicId: "clinic_centro",
+    budgetItemId: "item_ana",
+    appointmentId: "apt_ana_hoje",
+    professionalId: "pro_helena",
+    occurredOn: addDaysISO(todayISO(), -6),
+    status: "realizado",
+    notes: "Baixa lançada em dia diferente do atendimento.",
+  });
 
   await db.insert(schema.waitingEntries).values({
     id: "wait_tiago",
@@ -484,7 +514,7 @@ function budget(
     validUntil,
     notes: null,
     lastFollowUpAt,
-    createdAt: now,
+    createdAt: lastFollowUpAt,
     updatedAt: now,
   };
 }
@@ -512,6 +542,7 @@ function contract(
   startDate: string,
   endDate: string,
   totalCents: number,
+  signed = true,
 ) {
   return {
     id,
@@ -522,6 +553,7 @@ function contract(
     startDate,
     endDate,
     totalCents,
+    signed,
     status: "vigente",
   };
 }

@@ -87,10 +87,15 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
                   <input type="hidden" name="budgetId" value={budget.id} />
                   <Field label="Início do contrato"><input type="date" name="startDate" required className={controlClass} /></Field>
                   <Field label="Fim do contrato"><input type="date" name="endDate" required className={controlClass} /></Field>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="signed" value="sim" /> Contrato assinado antes de iniciar</label>
                 </ActionForm>
                 <ActionForm action={setBudgetStatus} submitLabel="Recusar">
                   <input type="hidden" name="budgetId" value={budget.id} />
                   <input type="hidden" name="status" value="recusado" />
+                </ActionForm>
+                <ActionForm action={setBudgetStatus} submitLabel="Cancelar orçamento parado">
+                  <input type="hidden" name="budgetId" value={budget.id} />
+                  <input type="hidden" name="status" value="cancelado" />
                 </ActionForm>
               </div>
             ) : (
