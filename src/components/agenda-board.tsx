@@ -37,7 +37,7 @@ type Draft = {
 
 const START_MIN = 8 * 60;
 const END_MIN = 19 * 60;
-const HOUR = 72;
+const HOUR = 118;
 const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MONTH = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -135,6 +135,25 @@ export function AgendaBoard({
       if (column.roomId) return event.roomId === column.roomId;
       return event.professionalId === column.personId;
     });
+  }
+
+  function blockRanges(personId: string, iso: string) {
+    if (!personId) return [] as { start: number; end: number }[];
+    const dow = new Date(`${iso}T12:00:00Z`).getUTCDay();
+    const windows = hours
+      .filter((hour) => hour.professionalId === personId && hour.weekday === dow)
+      .map((hour) => ({ start: Math.max(START_MIN, hour.startMin), end: Math.min(END_MIN, hour.endMin) }))
+      .filter((hour) => hour.end > hour.start)
+      .sort((a, b) => a.start - b.start);
+    if (windows.length === 0) return [{ start: START_MIN, end: END_MIN }];
+    const gaps: { start: number; end: number }[] = [];
+    let cursor = START_MIN;
+    for (const window of windows) {
+      if (window.start > cursor) gaps.push({ start: cursor, end: window.start });
+      cursor = Math.max(cursor, window.end);
+    }
+    if (cursor < END_MIN) gaps.push({ start: cursor, end: END_MIN });
+    return gaps;
   }
 
   function initials(name: string) {
@@ -290,11 +309,10 @@ export function AgendaBoard({
                 </div>
                 {columns.map((column) => (
                   <section key={column.key} className="ag-col">
-                    <header>
-                      <strong>{column.title}</strong>
-                      <span>Atendimentos</span>
-                      <span>Bloqueios</span>
-                    </header>
+                    <header><strong>{column.title}</strong></header>
+                    <div className="ag-split">
+                    <div>
+                    <p className="ag-subhead">Atendimentos</p>
                     <div className="ag-track" style={{ height: ((END_MIN - START_MIN) / 60) * HOUR }} onClick={(event) => {
                       if ((event.target as HTMLElement).closest(".ag-card")) return;
                       const bounds = (event.currentTarget as HTMLDivElement).getBoundingClientRect();
@@ -307,7 +325,7 @@ export function AgendaBoard({
                         const start = saoPaulo(event.start);
                         const end = saoPaulo(event.end);
                         const top = ((start.minutes - START_MIN) / 60) * HOUR;
-                        const height = Math.max(42, ((end.minutes - start.minutes) / 60) * HOUR - 4);
+                        const height = Math.max(78, ((end.minutes - start.minutes) / 60) * HOUR - 6);
                         return (
                           <button key={event.id} type="button" className="ag-card" style={{ top, height }} onClick={() => openDraft({
                             id: event.id,
@@ -329,6 +347,22 @@ export function AgendaBoard({
                           </button>
                         );
                       })}
+                    </div>
+                    </div>
+                    <div>
+                      <p className="ag-subhead">Bloqueios</p>
+                      <div className="ag-track ag-blocks" style={{ height: ((END_MIN - START_MIN) / 60) * HOUR }}>
+                        {blockRanges(column.personId, column.iso).map((block) => (
+                          <div
+                            key={`${block.start}-${block.end}`}
+                            className="ag-block"
+                            style={{ top: ((block.start - START_MIN) / 60) * HOUR, height: Math.max(36, ((block.end - block.start) / 60) * HOUR - 4) }}
+                          >
+                            {clock(block.start)}–{clock(block.end)}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                     </div>
                   </section>
                 ))}

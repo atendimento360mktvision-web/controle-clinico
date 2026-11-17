@@ -25,6 +25,8 @@ export function FlowBoard({
 }) {
   const [list, setList] = useState(false);
   const [concludeId, setConcludeId] = useState<string | null>(null);
+  const [waitFilter, setWaitFilter] = useState<"todos" | "pendente" | "atraso">("todos");
+  const [waitQuery, setWaitQuery] = useState("");
   const current = rows.find((row) => row.id === concludeId);
   const busy = rows.filter((row) => ["em_atendimento", "chegou", "concluido"].includes(row.status)).length;
   const waiting = rows.filter((row) => row.status === "chegou");
@@ -77,8 +79,25 @@ export function FlowBoard({
           {COLUMNS.map((column) => (
             <section key={column.title} className={`flow-col ${column.title.startsWith("Aguardando") ? "is-scroll" : ""}`}>
               <h2>{column.title} <span className="text-[#8e909a]">{rows.filter((row) => column.statuses.includes(row.status)).length}</span></h2>
-              <div className="grid gap-2">
-                {rows.filter((row) => column.statuses.includes(row.status)).map((row) => (
+              {column.title.startsWith("Aguardando") ? (
+                <div className="flow-tools">
+                  <input value={waitQuery} onChange={(event) => setWaitQuery(event.target.value)} placeholder="Buscar paciente" aria-label="Buscar na coluna aguardando" />
+                  {(["todos", "pendente", "atraso"] as const).map((option) => (
+                    <button key={option} type="button" className={waitFilter === option ? "is-on" : ""} onClick={() => setWaitFilter(option)}>
+                      {option === "todos" ? "Todos" : option === "pendente" ? "Pendente" : "Atraso"}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="flow-scroll">
+                {rows.filter((row) => {
+                  if (!column.statuses.includes(row.status)) return false;
+                  if (!column.title.startsWith("Aguardando")) return true;
+                  if (waitFilter === "pendente" && row.status !== "agendado") return false;
+                  if (waitFilter === "atraso" && !row.late) return false;
+                  if (waitQuery.trim() && !row.patientName.toLowerCase().includes(waitQuery.trim().toLowerCase())) return false;
+                  return true;
+                }).map((row) => (
                   <article key={row.id} className="flow-card text-sm">
                     <div>
                       {row.status === "confirmado" ? <span className="seal-ok">Confirmado</span> : null}

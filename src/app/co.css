@@ -701,7 +701,20 @@ body {
 .chart-stage { position: relative; min-height: 70vh; }
 .chart-under { filter: blur(1px); opacity: .55; padding: 8px; }
 .chart-dim { position: fixed; z-index: 34; top: 64px; right: 265px; bottom: 0; left: 64px; background: rgba(8, 18, 36, .28); }
-.chart-float { position: fixed; z-index: 35; top: 84px; right: 290px; bottom: 24px; left: 88px; overflow: auto; border-radius: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+.chart-float { position: fixed; z-index: 35; top: 84px; left: 80px; width: min(860px, calc(100vw - 620px)); bottom: 24px; overflow: auto; border-radius: 18px; background: white; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+.chart-dim { background: rgba(8, 18, 36, .38); }
+.ag-split { display: grid; grid-template-columns: minmax(180px, 1.5fr) minmax(120px, .8fr); gap: 8px; }
+.ag-subhead { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: #5e6278; text-align: center; }
+.ag-block { position: absolute; left: 4px; right: 4px; border-radius: 8px; background: repeating-linear-gradient(-45deg, #eef0f3, #eef0f3 6px, #e4e6ea 6px, #e4e6ea 12px); color: #5e6278; font-size: 11px; font-weight: 700; padding: 6px; }
+.ag-card { min-height: 78px; }
+.flow-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.flow-tools input { height: 32px; flex: 1; min-width: 120px; border: 1px solid #d9dadf; border-radius: 8px; padding: 0 8px; }
+.flow-tools button { height: 32px; border-radius: 8px; background: #f0f1f3; padding: 0 8px; font-size: 12px; font-weight: 700; }
+.flow-tools button.is-on { background: #2267b8; color: white; }
+.flow-scroll { max-height: 640px; overflow: auto; display: grid; gap: 8px; align-content: start; }
+.week-day { border-top: 1px solid #eaedef; padding: 10px 0; }
+.week-day h3 { font-size: 14px; font-weight: 800; }
+.week-day li { padding: 4px 0; font-size: 14px; }
 .chart-close { position: sticky; top: 8px; float: right; z-index: 2; display: grid; width: 36px; height: 36px; place-items: center; border-radius: 999px; background: #041a38; color: white; }
 .access-denied { max-width: 520px; margin: 48px auto; border-radius: 18px; background: white; padding: 32px; text-align: center; box-shadow: var(--shadow-200); }
 .access-denied .ms { font-size: 48px; color: #0f4a9a; }

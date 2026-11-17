@@ -33,6 +33,24 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const month = today.slice(5, 7);
   const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
   const name = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
+  const professionalName = new Map(bundle.professionals.map((person) => [person.id, person.name]));
+  const shiftIso = (iso: string, days: number) => {
+    const [year, month, day] = iso.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+  };
+  const weekEnd = shiftIso(today, 7);
+  const upcoming = bundle.appointments.filter((appointment) => {
+    const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt);
+    return iso > today && iso <= weekEnd && appointment.status !== "cancelado";
+  });
+  const byDay = new Map<string, typeof upcoming>();
+  for (const appointment of upcoming) {
+    const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt);
+    const list = byDay.get(iso) ?? [];
+    list.push(appointment);
+    byDay.set(iso, list);
+  }
+  const upcomingReturns = bundle.returns.filter((item) => item.dueDate > today && item.dueDate <= weekEnd && item.status !== "resolvido");
   const officialAlerts = bundle.alerts.filter((alert) => alert.official);
   const extraAlerts = bundle.alerts.filter((alert) => !alert.official);
   const openRoutines = ROUTINES.filter((routine) => officialAlerts.some((alert) => routine.codes.includes(alert.code)));
@@ -152,6 +170,31 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             ))}
           </div>
         ) : <div data-testid="alert-extra" className="sr-only">Nenhum alerta extra</div>}
+      </section>
+
+      <section className="home-board">
+        <h2 className="co-title">Agenda da próxima semana</h2>
+        <p className="home-lead">Horários já marcados de amanhã até daqui a sete dias.</p>
+        {byDay.size === 0 ? <p className="home-lead">Nenhum horário novo nessa janela.</p> : [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([iso, items]) => (
+          <article key={iso} className="week-day">
+            <h3>{iso.split("-").reverse().join("/")}</h3>
+            <ul>
+              {items.map((appointment) => (
+                <li key={appointment.id}>{formatTime(appointment.startAt)} · {name.get(appointment.patientId)} · {professionalName.get(appointment.professionalId)}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </section>
+      <section className="home-board">
+        <h2 className="co-title">Retornos da semana</h2>
+        {upcomingReturns.length === 0 ? <p className="home-lead">Nenhum retorno previsto nessa janela.</p> : (
+          <ul className="routine-list">
+            {upcomingReturns.map((item) => (
+              <li key={item.id}>{item.dueDate.split("-").reverse().join("/")} · {name.get(item.patientId)} · {item.reason}</li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
