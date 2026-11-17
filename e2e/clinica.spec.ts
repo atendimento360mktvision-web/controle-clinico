@@ -70,10 +70,10 @@ test("recepção não vê financeiro, estoque nem administração pela URL", asy
 });
 
 test("dez logins da recepção não geram erro de hidratação no início", async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(180_000);
   const rounds = [
     { user: demo, times: 10, label: "marina recepção" },
-    { user: admin, times: 4, label: "otavio administrador" },
+    { user: admin, times: 10, label: "otavio administrador" },
   ];
   for (const round of rounds) {
     for (let attempt = 1; attempt <= round.times; attempt += 1) {

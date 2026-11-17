@@ -12,14 +12,18 @@ export function ClinicSwitch({
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  if (!ready || clinics.length < 2) return null;
+  if (clinics.length < 2) return null;
   return (
-    <form action={setActiveClinic}>
-      <select name="clinicId" defaultValue={clinicId} aria-label="Clínica ativa" className="h-9 rounded-lg border border-[#d9dadf] bg-white px-2 text-sm">
-        {clinics.map((clinic) => (
-          <option key={clinic.id} value={clinic.id}>{clinic.name}</option>
-        ))}
-      </select>
-    </form>
+    <div className="clinic-switch-slot">
+      {ready ? (
+        <form action={setActiveClinic}>
+          <select name="clinicId" defaultValue={clinicId} aria-label="Clínica ativa" className="h-9 rounded-lg border border-[#d9dadf] bg-white px-2 text-sm">
+            {clinics.map((clinic) => (
+              <option key={clinic.id} value={clinic.id}>{clinic.name}</option>
+            ))}
+          </select>
+        </form>
+      ) : <div className="clinic-switch-placeholder" aria-hidden="true" />}
+    </div>
   );
 }

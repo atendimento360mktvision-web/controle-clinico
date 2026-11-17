@@ -193,9 +193,7 @@ export function AppShell({
                   setMenuOpen(false);
                 }}
               >
-                <span className="ms" style={{ fontVariationSettings: openModule === item.id ? '"FILL" 1, "wght" 500, "opsz" 24' : undefined }}>
-                  {item.icon}
-                </span>
+                <span className="ms">{item.icon}</span>
               </button>
             );
           })}
