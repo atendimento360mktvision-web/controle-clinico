@@ -15,15 +15,22 @@ export default async function FlowPage() {
   const rows = bundle.appointments
     .filter((appointment) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointment.startAt) === today)
     .filter((appointment) => !["cancelado", "faltou"].includes(appointment.status))
-    .map((appointment) => ({
-      id: appointment.id,
-      patientId: appointment.patientId,
-      patientName: names.get(appointment.patientId) ?? "Paciente",
-      professionalName: professionals.get(appointment.professionalId) ?? "",
-      roomName: appointment.roomId ? rooms.get(appointment.roomId) ?? "" : "Sem sala",
-      time: formatTime(appointment.startAt),
-      status: appointment.status,
-    }));
+    .map((appointment) => {
+      const budget = bundle.budgets.find((item) => item.patientId === appointment.patientId && item.status !== "cancelado" && item.status !== "recusado");
+      return {
+        id: appointment.id,
+        patientId: appointment.patientId,
+        patientName: names.get(appointment.patientId) ?? "Paciente",
+        professionalName: professionals.get(appointment.professionalId) ?? "",
+        roomName: appointment.roomId ? rooms.get(appointment.roomId) ?? "" : "Sem sala",
+        time: formatTime(appointment.startAt),
+        status: appointment.status,
+        budgetTitle: budget?.title ?? "Sem orçamento",
+        durationMin: Math.max(0, Math.round((appointment.endAt.getTime() - appointment.startAt.getTime()) / 60000)),
+        waitMin: appointment.status === "chegou" ? Math.max(0, Math.round((Date.now() - appointment.startAt.getTime()) / 60000)) : 0,
+        late: appointment.startAt.getTime() < Date.now() && ["agendado", "confirmado"].includes(appointment.status),
+      };
+    });
 
   return (
     <div>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
-import { formatPhone } from "@/lib/format";
+import { formatCents } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 
@@ -14,7 +14,11 @@ export default async function PatientsPage({
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const params = await searchParams;
-  const letter = (params.letra ?? "").toUpperCase();
+  const letter = params.letra ?? "";
+  const groups = [
+    ["A a B", "AB"], ["C a D", "CD"], ["E a F", "EF"], ["G", "G"], ["H a I", "HI"],
+    ["J a L", "JKL"], ["M", "M"], ["N a Q", "NOPQ"], ["R", "R"], ["S ou T", "ST"], ["U ou V", "UV"], ["W a Z", "WXYZ"],
+  ] as const;
   const bundle = await loadBundle(ctx.clinic.id);
   const query = (params.q ?? "").trim().toLowerCase();
   const future = new Set(
@@ -29,10 +33,20 @@ export default async function PatientsPage({
     if (params.origem && patient.origin !== params.origem) return false;
     if (params.filtro === "sem-agendamento" && future.has(patient.id)) return false;
     if (params.filtro === "alertas" && !alerted.has(patient.id)) return false;
-    if (letter && !patient.fullName.toUpperCase().startsWith(letter)) return false;
+    const group = groups.find(([label]) => label === letter);
+    if (group && !group[1].includes(patient.fullName.trim().charAt(0).toUpperCase())) return false;
     return true;
   });
-  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  const balanceOf = (patientId: string) => bundle.payments.filter((payment) => payment.patientId === patientId && payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0);
+  const pointsOf = (patientId: string) => bundle.appointments.filter((appointment) => appointment.patientId === patientId && appointment.status === "concluido").length * 10;
+  const ageOf = (birth: string | null) => {
+    if (!birth) return null;
+    const [year, month, day] = birth.split("-").map(Number);
+    const now = new Date();
+    let age = now.getFullYear() - year;
+    if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) age -= 1;
+    return age;
+  };
 
   return (
     <div>
@@ -48,8 +62,8 @@ export default async function PatientsPage({
       <div className="screen-split">
       <nav className="letter-nav" aria-label="Letras">
         <Link href="/pacientes" className={letter ? "" : "is-on"}>Todos</Link>
-        {letters.map((item) => (
-          <Link key={item} href={`/pacientes?letra=${item}`} className={letter === item ? "is-on" : ""}>{item}</Link>
+        {groups.map(([label]) => (
+          <Link key={label} href={`/pacientes?letra=${encodeURIComponent(label)}`} className={letter === label ? "is-on" : ""}>{label}</Link>
         ))}
       </nav>
       <div>
@@ -79,9 +93,12 @@ export default async function PatientsPage({
             <div key={patient.id} className="record">
               <div>
                 <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
-                <p className="text-sm text-[#5e6278]">{patient.phone ? formatPhone(patient.phone) : "sem telefone"} · {patient.birthDate?.split("-").reverse().join("/") ?? "sem nascimento"} · {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}</p>
+                <p className="text-sm text-[#5e6278]">{ageOf(patient.birthDate) !== null ? `${ageOf(patient.birthDate)} anos` : "idade não informada"} · {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}</p>
               </div>
-              <span className="ml-auto text-sm">{bundle.alerts.filter((alert) => alert.patientId === patient.id).length || ""}</span>
+              <div className="ml-auto text-right text-sm">
+                <p>Saldo {formatCents(balanceOf(patient.id))}</p>
+                <p className="text-[#7c7f8d]">Pontos {pointsOf(patient.id)}</p>
+              </div>
             </div>
           ))}
         </Panel>

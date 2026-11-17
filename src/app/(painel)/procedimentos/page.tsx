@@ -14,7 +14,7 @@ const FILTERS = [
   ["aguardando_aprovacao", "Aguardando Aprovação"],
 ] as const;
 
-export default async function ProceduresPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function ProceduresPage({ searchParams }: { searchParams: Promise<{ status?: string; nome?: string; paciente?: string; periodo?: string; profissional?: string; especialidade?: string }> }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const params = await searchParams;
@@ -24,8 +24,18 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
   const rows = bundle.items.filter((item) => {
     const budget = bundle.budgets.find((candidate) => candidate.id === item.budgetId);
     if (!budget) return false;
-    if (status === "aguardando_aprovacao" || status === "em_aberto") return budget.status === status;
-    return item.status === status;
+    const matchesStatus = status === "aguardando_aprovacao" || status === "em_aberto" ? budget.status === status : item.status === status;
+    if (!matchesStatus) return false;
+    if (params.nome && !item.name.toLowerCase().includes(params.nome.toLowerCase())) return false;
+    if (params.especialidade && item.specialty !== params.especialidade) return false;
+    if (params.profissional && budget.professionalId !== params.profissional) return false;
+    const patientName = names.get(budget.patientId) ?? "";
+    if (params.paciente && !patientName.toLowerCase().includes(params.paciente.toLowerCase())) return false;
+    if (params.periodo === "hoje") {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+      if (budget.createdAt && new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(budget.createdAt) !== today) return false;
+    }
+    return true;
   });
 
   return (
@@ -38,10 +48,29 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
       </div>
       <Panel className="mb-4">
         <h2 className="mb-3 text-lg font-extrabold">{FILTERS.find(([value]) => value === status)?.[1] ?? "Procedimentos"}</h2>
-        <form className="grid max-w-3xl gap-3">
-          <label className="grid gap-1 text-sm">Período<select className={controlClass} defaultValue="hoje"><option value="hoje">Hoje</option><option>Esta semana</option></select></label>
-          <label className="grid gap-1 text-sm">Nome do procedimento<input className={controlClass} placeholder="Nome do procedimento" /></label>
-          <label className="grid gap-1 text-sm">Nome do paciente<input className={controlClass} placeholder="Pesquisar paciente" /></label>
+        <form className="grid max-w-3xl gap-3" method="get">
+          <input type="hidden" name="status" value={status} />
+          <label className="grid gap-1 text-sm">Período
+            <select name="periodo" className={controlClass} defaultValue={params.periodo ?? ""}>
+              <option value="">Qualquer</option>
+              <option value="hoje">Hoje</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">Especialidade
+            <select name="especialidade" className={controlClass} defaultValue={params.especialidade ?? ""}>
+              <option value="">Todas</option>
+              {Array.from(new Set(bundle.catalog.map((item) => item.specialty))).map((specialty) => <option key={specialty} value={specialty}>{specialty}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">Nome do procedimento<input name="nome" defaultValue={params.nome ?? ""} className={controlClass} placeholder="Nome do procedimento" /></label>
+          <label className="grid gap-1 text-sm">Nome do paciente<input name="paciente" defaultValue={params.paciente ?? ""} className={controlClass} placeholder="Pesquisar paciente" /></label>
+          <label className="grid gap-1 text-sm">Profissional
+            <select name="profissional" className={controlClass} defaultValue={params.profissional ?? ""}>
+              <option value="">Todos</option>
+              {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            </select>
+          </label>
+          <button className="co-btn w-fit" type="submit">Pesquisar</button>
         </form>
       </Panel>
       {rows.length === 0 ? <EmptyState title="Nada nesta situação" body="Troque o filtro ou abra um orçamento." /> : (

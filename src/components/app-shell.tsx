@@ -15,7 +15,7 @@ const MODULES: {
   icon: string;
   label: string;
   permission?: string;
-  items: { href: string; label: string; icon: string; testid: string }[];
+  items: { href: string; label: string; icon: string; testid: string; permission?: string }[];
 }[] = [
   {
     id: "pacientes",
@@ -41,7 +41,7 @@ const MODULES: {
       { href: "/conversas", label: "Conversas", icon: "chat", testid: "nav-conversas" },
       { href: "/retornos", label: "Controle de Retornos", icon: "replay", testid: "nav-retornos" },
       { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
-      { href: "/financeiro", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes" },
+      { href: "/financeiro", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes", permission: "financeiro" },
       { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
       { href: "/em-breve?titulo=Consultas Remuneradas", label: "Consultas Remuneradas", icon: "paid", testid: "nav-remuneracoes" },
       { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
@@ -116,12 +116,14 @@ export function AppShell({
   children,
   clinicId,
   clinics,
+  recent,
 }: {
   userName: string;
   role: Role;
   clinicId: string;
   clinicName: string;
   clinics: { id: string; name: string }[];
+  recent: { href: string; label: string }[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -192,21 +194,41 @@ export function AppShell({
         </div>
         <p className="co-menu-label">{current.label}</p>
         <nav className="co-nav">
-          {current.items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              data-testid={["nav-inicio", "nav-agenda", "nav-fluxo", "nav-pacientes"].includes(item.testid) ? undefined : item.testid}
-              className={isActive(pathname, item.href, search) ? "is-on" : ""}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span className="ms">{item.icon}</span>
-              {item.label}
-            </Link>
+          {current.items.map((item) => {
+            const allowed = !item.permission || can(role, item.permission);
+            if (!allowed) {
+              return (
+                <span key={item.href} className="is-locked" title="Bloqueado neste perfil">
+                  <span className="ms">{item.icon}</span>
+                  {item.label}
+                </span>
+              );
+            }
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                data-testid={["nav-inicio", "nav-agenda", "nav-fluxo", "nav-pacientes"].includes(item.testid) ? undefined : item.testid}
+                className={isActive(pathname, item.href, search) ? "is-on" : ""}
+                onClick={() => setMenuOpen(false)}
+              >
+                <span className="ms">{item.icon}</span>
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <p className="co-menu-label">Últimos ambientes</p>
+        <nav className="co-nav co-recent">
+          {recent.length === 0 ? <span className="is-muted">Nenhum prontuário aberto</span> : recent.map((item) => (
+            <Link key={item.href} href={item.href}><span className="ms">folder_open</span>{item.label}</Link>
           ))}
         </nav>
         <div className="co-menu-foot">
-          <span>{clinicName}</span>
+          <div>
+            <strong>Consumos</strong>
+            <span>sem saldo</span>
+          </div>
           <span className="ms">campaign</span>
         </div>
       </aside>

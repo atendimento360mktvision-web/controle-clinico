@@ -6,20 +6,29 @@ import { ActionForm } from "@/components/action-form";
 import { EmptyState, Field, PageHeader, Panel, controlClass } from "@/components/fields";
 import { StatusBadge } from "@/components/status-badge";
 
-export default async function ReturnsPage() {
+const MONTHS = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+export default async function ReturnsPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
+  const mes = (await searchParams).mes ?? "pendentes";
   const bundle = await loadBundle(ctx.clinic.id);
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   return (
     <div>
       <PageHeader title="Controle de Retornos" description="Retornos pendentes, contactados e vencidos." />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="screen-split">
+        <nav className="month-nav letter-nav">
+          <Link href="/retornos?mes=pendentes" className={mes === "pendentes" ? "is-on" : ""}>Pendentes</Link>
+          {Array.from(new Set(bundle.returns.map((item) => item.dueDate.slice(0, 7)))).sort().map((key) => (
+            <Link key={key} href={`/retornos?mes=${key}`} className={mes === key ? "is-on" : ""}>{MONTHS[Number(key.slice(5, 7))]} {key.slice(0, 4)}</Link>
+          ))}
+        </nav>
         {bundle.returns.length === 0 ? <EmptyState title="Sem retornos" body="Crie um retorno ao planejar a próxima visita." /> : (
           <Panel>
             <h2 className="mb-3 text-xl font-extrabold">Retornos Pendentes</h2>
             <ul>
-              {bundle.returns.map((item) => {
+              {bundle.returns.filter((item) => mes === "pendentes" ? item.status === "pendente" || item.status === "vencido" : item.dueDate.startsWith(mes)).map((item) => {
                 const [year, month, day] = item.dueDate.split("-");
                 const due = new Date(`${item.dueDate}T12:00:00`);
                 const late = Math.max(0, Math.round((Date.now() - due.getTime()) / 86400000));

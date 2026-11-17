@@ -10,7 +10,6 @@ const COLUMNS = [
   { title: "Aguardando para Hoje", statuses: ["agendado", "confirmado"], next: "chegou", nextLabel: "Chegou" },
   { title: "Em Espera", statuses: ["chegou"], next: "em_atendimento", nextLabel: "Chamar" },
   { title: "Em Atendimento", statuses: ["em_atendimento"], next: "", nextLabel: "" },
-  { title: "Concluídos", statuses: ["concluido"], next: "", nextLabel: "" },
 ];
 
 export function FlowBoard({
@@ -19,7 +18,7 @@ export function FlowBoard({
   catalog,
   professionals,
 }: {
-  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string }[];
+  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string; budgetTitle: string; durationMin: number; waitMin: number; late: boolean }[];
   items: { id: string; patientId: string; name: string; regionCode: string | null }[];
   catalog: { id: string; name: string }[];
   professionals: { id: string; name: string }[];
@@ -27,17 +26,22 @@ export function FlowBoard({
   const [list, setList] = useState(false);
   const [concludeId, setConcludeId] = useState<string | null>(null);
   const current = rows.find((row) => row.id === concludeId);
-  const occupied = rows.filter((row) => ["em_atendimento", "chegou"].includes(row.status)).length;
-  const late = rows.filter((row) => row.status === "agendado").length;
+  const busy = rows.filter((row) => ["em_atendimento", "chegou", "concluido"].includes(row.status)).length;
+  const waiting = rows.filter((row) => row.status === "chegou");
+  const waitAvg = waiting.length ? Math.round(waiting.reduce((sum, row) => sum + row.waitMin, 0) / waiting.length) : 0;
+  const consults = rows.filter((row) => row.durationMin > 0);
+  const consultAvg = consults.length ? Math.round(consults.reduce((sum, row) => sum + row.durationMin, 0) / consults.length) : 0;
+  const done = rows.filter((row) => row.status === "concluido").length;
+  const late = rows.filter((row) => row.late).length;
 
   return (
     <div className="grid gap-4">
       <div className="kpi-row">
-        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{rows.length ? Math.round((occupied / rows.length) * 100) : 0}%</b><span>Taxa de ocupação</span></article>
-        <article className="kpi"><b>—</b><span>Tempo médio espera</span></article>
-        <article className="kpi"><b>—</b><span>Tempo médio consulta</span></article>
-        <article className="kpi"><b>—</b><span>Produtividade</span></article>
-        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{late}</b><span>Aguardando</span></article>
+        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{rows.length ? Math.round((busy / rows.length) * 100) : 0}%</b><span>Taxa de ocupação</span></article>
+        <article className="kpi"><b>{waitAvg} min</b><span>Tempo médio espera</span></article>
+        <article className="kpi"><b>{consultAvg} min</b><span>Tempo médio consulta</span></article>
+        <article className="kpi"><b>{rows.length ? Math.round((done / rows.length) * 100) : 0}%</b><span>Produtividade</span></article>
+        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{late}</b><span>Atrasados</span></article>
       </div>
       <div className="flex gap-2">
         <button type="button" className={`h-9 rounded-lg px-3 text-sm ${!list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(false)}>Kanban</button>
@@ -76,8 +80,10 @@ export function FlowBoard({
               <div className="grid gap-2">
                 {rows.filter((row) => column.statuses.includes(row.status)).map((row) => (
                   <article key={row.id} className="flow-card text-sm">
+                    {row.status === "confirmado" ? <span className="seal-ok">Confirmado</span> : null}
                     <p className="font-medium text-[#173942]">{row.time} · {row.patientName}</p>
                     <p className="text-[#5C6B78]">{row.professionalName} · {row.roomName}</p>
+                    <p className="text-[#2267B8]">{row.budgetTitle}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {column.next ? (
                         <form action={async (formData) => { await moveFlow(formData); }}>

@@ -1,4 +1,6 @@
+import { desc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { AppShell } from "@/components/app-shell";
 
@@ -16,6 +18,12 @@ export default async function PainelLayout({ children }: { children: React.React
       </main>
     );
   }
+  const recent = await db
+    .select({ id: schema.patients.id, fullName: schema.patients.fullName })
+    .from(schema.patients)
+    .where(eq(schema.patients.clinicId, ctx.clinic.id))
+    .orderBy(desc(schema.patients.updatedAt))
+    .limit(4);
   return (
     <AppShell
       userName={ctx.user.name}
@@ -23,6 +31,7 @@ export default async function PainelLayout({ children }: { children: React.React
       clinicId={ctx.clinic.id}
       clinicName={ctx.clinic.name}
       clinics={ctx.clinics.map((clinic) => ({ id: clinic.id, name: clinic.name }))}
+      recent={recent.map((patient) => ({ href: `/pacientes/${patient.id}`, label: patient.fullName }))}
     >
       {children}
     </AppShell>

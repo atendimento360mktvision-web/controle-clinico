@@ -88,7 +88,7 @@ export function AgendaBoard({
 }) {
   const [professionalId, setProfessionalId] = useState("todos");
   const [roomId, setRoomId] = useState("todos");
-  const [view, setView] = useState<"dia" | "semana" | "mapa" | "fila">("dia");
+  const [view, setView] = useState<"dia" | "semana" | "mapa" | "fila" | "sala" | "simples">("dia");
   const [day, setDay] = useState(initialDay);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [mode, setMode] = useState<"editar" | "concluir" | "falta">("editar");
@@ -124,11 +124,22 @@ export function AgendaBoard({
   const week = [0, 1, 2, 3, 4].map((offset) => shift(weekStart.iso, offset));
   const people = professionalId === "todos" ? professionals : professionals.filter((person) => person.id === professionalId);
   const columns = view === "semana"
-    ? week.map((item) => ({ key: item.iso, title: `${item.week} ${item.num}`, subtitle: people[0]?.name ?? "", personId: people[0]?.id ?? "", iso: item.iso }))
-    : people.map((person) => ({ key: person.id, title: person.name, subtitle: "", personId: person.id, iso: day }));
+    ? week.map((item) => ({ key: item.iso, title: `${item.week} ${item.num}`, personId: people[0]?.id ?? "", roomId: "", iso: item.iso }))
+    : view === "sala"
+      ? rooms.map((room) => ({ key: room.id, title: room.name, personId: "", roomId: room.id, iso: day }))
+      : people.map((person) => ({ key: person.id, title: person.name, personId: person.id, roomId: "", iso: day }));
 
-  function cardsFor(personId: string, iso: string) {
-    return visible.filter((event) => event.professionalId === personId && saoPaulo(event.start).date === iso);
+  function cardsFor(column: { personId: string; roomId: string; iso: string }) {
+    return visible.filter((event) => {
+      if (saoPaulo(event.start).date !== column.iso) return false;
+      if (column.roomId) return event.roomId === column.roomId;
+      return event.professionalId === column.personId;
+    });
+  }
+
+  function initials(name: string) {
+    const parts = name.split(" ").filter((part) => part.length > 2);
+    return parts.slice(0, 2).map((part) => part[0]).join("").toUpperCase() || name.slice(0, 2).toUpperCase();
   }
 
   const queue = waiting.filter((entry) => entry.status === "aguardando");
@@ -147,8 +158,9 @@ export function AgendaBoard({
       </div>
       <div className="ag-tabs">
         <button type="button" className={view === "dia" || view === "semana" ? "is-on" : ""} onClick={() => setView(professionalId === "todos" ? "dia" : "semana")}>Por Profissional</button>
-        <button type="button" className={roomId !== "todos" ? "is-on" : ""} onClick={() => setFilterOpen(true)}>Por Consultório</button>
+        <button type="button" className={view === "sala" ? "is-on" : ""} onClick={() => setView("sala")}>Por Consultório</button>
         <button type="button" className={view === "fila" ? "is-on" : ""} onClick={() => setView("fila")}>Fila de Espera</button>
+        <button type="button" className={view === "simples" ? "is-on" : ""} onClick={() => setView("simples")}>Simplificado</button>
         <button type="button" onClick={() => setFilterOpen((value) => !value)}>Filtrar</button>
         <button type="button" className="ag-new" onClick={() => openDraft({})}>Novo agendamento</button>
       </div>
@@ -212,6 +224,29 @@ export function AgendaBoard({
                 <Field label="Observação"><input name="notes" className={controlClass} /></Field>
               </ActionForm>
             </section>
+          ) : view === "simples" ? (
+            <div className="ag-simple">
+              <h2>{professionalId === "todos" ? "Todos os Profissionais" : people[0]?.name} · simplificado</h2>
+              {columns.map((column) => (
+                <section key={column.key}>
+                  <header>{column.title}</header>
+                  {cardsFor(column).map((event) => {
+                    const start = saoPaulo(event.start);
+                    const end = saoPaulo(event.end);
+                    return (
+                      <button key={event.id} type="button" className="ag-band" onClick={() => openDraft({
+                        id: event.id, start: toDateTimeLocal(new Date(event.start)), end: toDateTimeLocal(new Date(event.end)),
+                        professionalId: event.professionalId, patientId: event.patientId, roomId: event.roomId ?? "", type: event.type, status: event.status, notes: event.notes ?? "",
+                      })}>
+                        <i>{initials(event.patientName)}</i>
+                        <strong>{clock(start.minutes)}–{clock(end.minutes)}</strong>
+                        <span>{event.patientName}</span>
+                      </button>
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
           ) : view === "mapa" ? (
             <div className="ag-map">
               <h2>Mapa de disponibilidade</h2>
@@ -264,7 +299,7 @@ export function AgendaBoard({
                       const end = start ? new Date(start.getTime() + 30 * 60 * 1000) : null;
                       if (start && end) openDraft({ start: toDateTimeLocal(start), end: toDateTimeLocal(end), professionalId: column.personId });
                     }}>
-                      {cardsFor(column.personId, column.iso).map((event) => {
+                      {cardsFor(column).map((event) => {
                         const start = saoPaulo(event.start);
                         const end = saoPaulo(event.end);
                         const top = ((start.minutes - START_MIN) / 60) * HOUR;
@@ -281,9 +316,12 @@ export function AgendaBoard({
                             status: event.status,
                             notes: event.notes ?? "",
                           })}>
-                            <strong>{clock(start.minutes)} a {clock(end.minutes)}</strong>
-                            <span>{event.patientName}</span>
-                            <em>{APPOINTMENT_TYPE_LABEL[event.type as AppointmentType] ?? "Consulta"}</em>
+                            <i className="ag-avatar">{initials(event.patientName)}</i>
+                            <span className="ag-card-copy">
+                              <strong>{clock(start.minutes)} a {clock(end.minutes)}</strong>
+                              <span>{event.patientName}</span>
+                              <em>{APPOINTMENT_TYPE_LABEL[event.type as AppointmentType] ?? "Consulta"}</em>
+                            </span>
                           </button>
                         );
                       })}
