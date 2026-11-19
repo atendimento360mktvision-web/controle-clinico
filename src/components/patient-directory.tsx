@@ -9,7 +9,7 @@ import { ScreenTools } from "@/components/screen-tools";
 import { PatientSuggest } from "@/components/patient-suggest";
 import { TemplateBoard } from "@/components/template-board";
 import { db, schema } from "@/db";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 function yearsOld(iso: string) {
   const now = clinicParts(new Date());
@@ -103,7 +103,7 @@ export async function PatientDirectory({
   const today = todayISO();
   const monthNames = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
   const shortMonths = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-  const quando = params.quando ?? "hoje";
+  const quando = params.quando ?? "m0";
   const shiftMonth = (delta: number) => {
     const [year, monthPart] = today.split("-").map(Number);
     const date = new Date(Date.UTC(year, monthPart - 1 + delta, 1));
@@ -138,7 +138,7 @@ export async function PatientDirectory({
     ...bundle.items.filter((item) => item.status === "contratado").map((item) => bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId ?? ""),
   ]);
   const forms = bundle.questionnaires;
-  const templates = await db.select().from(schema.questionnaireTemplates).where(eq(schema.questionnaireTemplates.clinicId, ctx.clinic.id));
+  const templates = await db.select().from(schema.questionnaireTemplates).where(eq(schema.questionnaireTemplates.clinicId, ctx.clinic.id)).orderBy(asc(schema.questionnaireTemplates.title), asc(schema.questionnaireTemplates.id));
   const page = Math.max(1, Number(params.pagina ?? "1") || 1);
   const pageSize = 25;
   const birthdayPage = birthdayShown.slice((page - 1) * pageSize, page * pageSize);

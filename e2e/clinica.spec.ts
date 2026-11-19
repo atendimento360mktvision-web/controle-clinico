@@ -12,12 +12,7 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await expect(page.getByRole("link", { name: "Pendências" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Agenda da próxima semana" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Retornos da semana" })).toHaveCount(0);
-  await expect(page.getByTestId("rotina-anel")).toContainText("3/4");
-  await page.getByTestId("rotina-anel").click();
-  await expect(page.getByTestId("alert-list")).toContainText("Em tratamento sem agenda");
-  await expect(page.getByTestId("alert-list")).toContainText("Recepção");
-  await expect(page.getByTestId("alert-extra")).toContainText("Falta sem reagendamento");
-  await expect(page.getByTestId("alert-list")).not.toContainText("Falta sem reagendamento");
+  await expect(page.getByTestId("rotina-anel")).toHaveCount(0);
 
   await page.getByTestId("nav-pacientes").click();
   await page.getByRole("link", { name: "Cadastrar Paciente" }).click();
@@ -68,6 +63,43 @@ test("recepção não vê financeiro, estoque nem administração pela URL", asy
     await expect(page.getByRole("heading", { name: "Acesso negado" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Registrar recebimento" })).toHaveCount(0);
     await expect(page.getByText("A receber")).toHaveCount(0);
+  }
+});
+
+test("arrastar um cartão do fluxo grava o id do elemento arrastado", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByTestId("login-email").fill(demo.email);
+  await page.getByTestId("login-password").fill(demo.password);
+  await page.getByTestId("login-submit").click();
+  await page.getByTestId("nav-fluxo").click();
+  await expect(page.getByRole("heading", { name: "Fluxo na Clínica" })).toBeVisible();
+  const aguardando = page.locator(".flow-col", { has: page.getByRole("heading", { name: /Aguardando/ }) });
+  const espera = page.locator(".flow-col", { has: page.getByRole("heading", { name: /Em Espera/ }) });
+  const cards = aguardando.locator("[data-appointment-id]");
+  await expect(cards.first()).toBeVisible();
+  const total = await cards.count();
+  let index = 0;
+  for (let i = 0; i < total; i += 1) {
+    const text = await cards.nth(i).innerText();
+    if (!/Diego/i.test(text)) {
+      index = i;
+      break;
+    }
+  }
+  const source = cards.nth(index);
+  const id = await source.getAttribute("data-appointment-id");
+  const diego = aguardando.locator("[data-appointment-id]", { hasText: /Diego/ }).filter({ hasText: "09:00" });
+  const diegoId = (await diego.count()) ? await diego.first().getAttribute("data-appointment-id") : null;
+  const from = await source.boundingBox();
+  const to = await espera.boundingBox();
+  if (!from || !to || !id) throw new Error("cartão ou coluna sem posição");
+  await page.mouse.move(from.x + 24, from.y + 24);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + 140, { steps: 16 });
+  await page.mouse.up();
+  await expect(espera.locator(`[data-appointment-id="${id}"]`)).toBeVisible({ timeout: 15_000 });
+  if (diegoId && diegoId !== id) {
+    await expect(aguardando.locator(`[data-appointment-id="${diegoId}"]`)).toBeVisible();
   }
 });
 

@@ -392,8 +392,6 @@ export function AgendaBoard({
             )}
           </div>
         </section>
-      ) : mapa ? (
-        <Mapa day={day} professionals={aba === "consultorio" ? [] : professionals} rooms={aba === "consultorio" ? rooms : []} events={visible} hours={hours} />
       ) : (
         <div className="ag202-body">
           <aside className="ag202-side">
@@ -416,6 +414,9 @@ export function AgendaBoard({
               );
             })}
           </aside>
+          {mapa ? (
+            <Mapa day={day} professionals={aba === "consultorio" ? [] : professionals} rooms={aba === "consultorio" ? rooms : []} events={visible} hours={hours} />
+          ) : (
           <div className="ag202-gridwrap">
             {weekMode || roomWeek ? (
               <div className="ag202-prohead">
@@ -491,7 +492,7 @@ export function AgendaBoard({
                               y: hover.clientY,
                               lines: [
                                 event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName} — ${event.code}`,
-                                event.status === "concluido" ? "Já foi Atendido" : event.status === "faltou" ? "Faltou" : event.status === "cancelado" ? "Foi Desmarcado" : event.status === "confirmado" ? "(CONFIRMADO)" : "(PENDENTE)",
+                                event.type === "compromisso" || event.block ? "Compromisso" : event.status === "concluido" ? "Já foi Atendido" : event.status === "faltou" ? "Faltou" : event.status === "cancelado" ? "Foi Desmarcado" : event.status === "confirmado" ? "(CONFIRMADO)" : "(PENDENTE)",
                                 `${clock(event.startMin).replace(/^0/, "")} a ${clock(event.endMin).replace(/^0/, "")}`,
                                 event.procedure || event.notes || "Sem procedimento",
                               ],
@@ -511,6 +512,7 @@ export function AgendaBoard({
               </div>
             </div>
           </div>
+          )}
         </div>
       )}
 
@@ -695,9 +697,10 @@ function Mapa({
             <th>Horário</th>
             {days.map((item) => (
               <th key={item.iso}>
-                <small>{item.week}</small>
-                <b>{item.num}</b>
-                <small>{item.mon.toUpperCase()}/{item.iso.slice(2, 4)}</small>
+                <span className="ag-map-day">
+                  <small>{item.week}</small>
+                  <b>{item.num} {item.mon.toUpperCase()}/{item.iso.slice(2, 4)}</b>
+                </span>
                 <span className="ag-map-quarters">{quarters.map((quarter) => <em key={quarter}>{String(quarter).padStart(2, "0")}</em>)}</span>
               </th>
             ))}

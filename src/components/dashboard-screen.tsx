@@ -79,7 +79,7 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
         <p className="home-lead">Análise dos últimos 15 dias</p>
         <div className="flow-chart-grid">
           <div className="flow-plot">
-            <ResponsiveContainer width="100%" height={420}>
+            <ResponsiveContainer width="100%" height={640}>
               <LineChart data={data.days} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="#e6e8ee" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />

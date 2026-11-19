@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { concludeAppointment, moveFlow } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
@@ -27,6 +27,7 @@ export function FlowBoard({
   const router = useRouter();
   const [list, setList] = useState(false);
   const [dropColumn, setDropColumn] = useState<string | null>(null);
+  const dragId = useRef("");
   const [concludeId, setConcludeId] = useState<string | null>(null);
   const [professionalFilter, setProfessionalFilter] = useState("todos");
   const [waitQuery, setWaitQuery] = useState("");
@@ -42,14 +43,15 @@ export function FlowBoard({
   const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
   const nowLabel = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`;
   async function dropOn(columnTitle: string, id: string) {
-    const row = rows.find((item) => item.id === id);
+    const dragged = id || dragId.current;
+    const row = rows.find((item) => item.id === dragged);
     const target = columnTitle.startsWith("Aguardando") ? "confirmado" : columnTitle.startsWith("Em Espera") ? "chegou" : "em_atendimento";
     const same = columnTitle.startsWith("Aguardando")
       ? row && ["agendado", "confirmado"].includes(row.status)
       : row?.status === target;
     if (!row || same) return;
     const data = new FormData();
-    data.set("id", id);
+    data.set("id", dragged);
     data.set("status", target);
     await moveFlow(data);
     router.refresh();
@@ -102,7 +104,12 @@ export function FlowBoard({
               className={`flow-col ${column.title.startsWith("Aguardando") ? "is-scroll" : ""} ${dropColumn === column.title ? "is-drop" : ""}`}
               onDragOver={(event) => { event.preventDefault(); setDropColumn(column.title); }}
               onDragLeave={() => setDropColumn((current) => current === column.title ? null : current)}
-              onDrop={(event) => { event.preventDefault(); setDropColumn(null); void dropOn(column.title, event.dataTransfer.getData("text/plain")); }}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDropColumn(null);
+                const fromCard = event.dataTransfer.getData("application/x-appointment-id") || event.dataTransfer.getData("text/plain");
+                void dropOn(column.title, fromCard || dragId.current);
+              }}
             >
               <h2>{column.title} <span className="count-seal">{rows.filter((row) => column.statuses.includes(row.status)).length}</span></h2>
               {column.title.startsWith("Aguardando") ? (
@@ -133,17 +140,30 @@ export function FlowBoard({
                     if (marker) marked = true;
                     return [
                       marker,
-                      <article key={row.id} className="flow-card text-sm" draggable onDragStart={(event) => event.dataTransfer.setData("text/plain", row.id)}>
+                      <article
+                        key={row.id}
+                        className="flow-card text-sm"
+                        data-appointment-id={row.id}
+                        draggable
+                        onDragStart={(event) => {
+                          const id = event.currentTarget.dataset.appointmentId ?? "";
+                          dragId.current = id;
+                          event.dataTransfer.setData("application/x-appointment-id", id);
+                          event.dataTransfer.setData("text/plain", id);
+                          event.dataTransfer.effectAllowed = "move";
+                          event.stopPropagation();
+                        }}
+                      >
                         <div>
                           <p className="font-medium text-[#173942]">{row.time}</p>
                           <p>{row.patientName}</p>
                           <p className="text-[#5C6B78]">{row.professionalName}</p>
                           <p className="text-[#2267B8]">{row.procedureName}</p>
                         </div>
-                        <div className="flow-side flow-outline">
-                          <a className="round" href="/fluxo" aria-label="Entrar"><span className="ms">login</span></a>
-                          <button type="button" className="round" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
-                          <a className="round" href="/conversas" aria-label="Conversas"><span className="ms">chat</span></a>
+                        <div className="flow-side flow-outline" draggable={false}>
+                          <a className="round" href="/fluxo" aria-label="Entrar" draggable={false}><span className="ms">login</span></a>
+                          <button type="button" className="round" aria-label="Imprimir" draggable={false} onClick={() => window.print()}><span className="ms">print</span></button>
+                          <a className="round" href="/conversas" aria-label="Conversas" draggable={false}><span className="ms">chat</span></a>
                           {row.status !== "concluido" && !column.next ? (
                             <button type="button" className="flow-next" onClick={() => setConcludeId(row.id)}>Concluir</button>
                           ) : null}

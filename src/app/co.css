@@ -265,7 +265,7 @@ body {
 .dash-menu { position: absolute; z-index: 20; right: 8px; top: 46px; display: grid; background: #fff; border: 1px solid #e6e8ee; border-radius: 8px; }
 .dash-menu button { text-align: left; padding: 6px 10px; }
 .flow-chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
-.flow-plot { height: 420px; min-width: 0; }
+.flow-plot { height: 640px; min-width: 0; }
 .recharts-legend-item svg,
 .recharts-legend-icon { width: 12px !important; height: 12px !important; display: inline-block !important; }
 .recharts-default-legend { font-family: Inter, sans-serif; font-size: 12px; }
@@ -993,7 +993,7 @@ html.is-window .co-workspace { margin: 0; }
 .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
 .kpi { background: white; border-radius: 12px; padding: 10px 12px; border-top: 3px solid #d9dadf; }
 .kpi b { display: block; font-size: 22px; }
-.flow-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.flow-cols { display: grid; grid-template-columns: repeat(3, minmax(280px, 1fr)); gap: 32px; width: 100%; }
 .seal-ok { display: inline-block; border-radius: 999px; background: #e5f6e8; color: #217a32; font-size: 11px; font-weight: 800; padding: 2px 8px; }
 .co-nav span.is-locked, .co-nav span.is-muted { display: flex; align-items: center; gap: 8px; padding: 8px 10px; color: rgba(255,255,255,.35); font-size: 13px; }
 .co-recent a { font-size: 12px; font-weight: 600; }
@@ -1045,7 +1045,7 @@ html.is-window .co-workspace { margin: 0; }
 .flow-col.is-scroll { max-height: none; overflow: visible; }
 .flow-col h2 { font-size: 15px; font-weight: 800; padding: 6px; }
 .flow-scroll { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 1 1 auto; min-height: 240px; max-height: calc(100vh - 280px); overflow: auto; border: 1px solid #cfd3dc; border-radius: 8px; background: #f4f6f8; padding: 6px; }
-.flow-card { display: flex; flex: 0 0 auto; height: auto; min-height: unset; overflow: visible; justify-content: space-between; gap: 8px; margin: 0; background: white; border-radius: 8px; border-left: 4px solid #3bac4d; padding: 8px 10px; }
+.flow-card { display: flex; flex: 0 0 auto; height: auto; min-height: unset; overflow: visible; justify-content: space-between; gap: 12px; margin: 0 0 14px; background: white; border-radius: 8px; border-left: 4px solid #3bac4d; padding: 12px 14px; }
 .flow-card p { margin: 0; line-height: 1.3; font-size: 13px; white-space: normal; }
 .flow-card .round { width: 28px; height: 28px; }
 .flow-side { gap: 4px; flex: 0 0 auto; }
@@ -1153,6 +1153,10 @@ html.is-window .co-workspace { margin: 0; }
 .ag-bars { display: grid; gap: 6px; margin: 10px 0 14px; }
 .ag-bars div { display: grid; grid-template-columns: 140px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; }
 .ag-bars i { display: block; height: 10px; border-radius: 999px; background: #2267b8; min-width: 0; }
+.ag202-map { width: 100%; min-width: 0; overflow-x: auto; }
+.ag202-map table { width: 100%; table-layout: fixed; }
+.ag-map-day { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; margin-bottom: 4px; }
+.ag-map-day small, .ag-map-day b { display: block; }
 .ag-map-quarters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
 .ag-map-quarters em { display: grid; min-height: 22px; place-items: center; border-radius: 4px; font-style: normal; font-size: 11px; }
 .ag-map-quarters em.free { background: #fff; color: #8e909a; }

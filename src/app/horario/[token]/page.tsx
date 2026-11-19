@@ -59,7 +59,7 @@ export default async function PublicSchedulePage({ params }: { params: Promise<{
       {days.map((iso) => (
         <section key={iso}>
           <h2>{iso.split("-").reverse().join("/")}</h2>
-          {professionals.map((person) => {
+          {professionals.map((person, index) => {
             const windows = allHours.filter((hour) => hour.professionalId === person.id && hour.weekday === weekday(iso));
             const slots: string[] = [];
             for (const window of windows) {
@@ -74,7 +74,7 @@ export default async function PublicSchedulePage({ params }: { params: Promise<{
               }
             }
             return (
-              <article key={person.id}>
+              <article key={`p${index + 1}`}>
                 <h3>{person.name}</h3>
                 {slots.length === 0 ? <p>Nenhum horário livre neste dia.</p> : <ul>{slots.map((slot) => <li key={slot}>{slot}</li>)}</ul>}
               </article>

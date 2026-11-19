@@ -9,7 +9,6 @@ import { ScreenTools } from "./screen-tools";
 export function HomeScreen() {
   const [view, setView] = useState<HomeView | null>(null);
   const [aba, setAba] = useState("aniversariantes");
-  const [pendencias, setPendencias] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -33,7 +32,7 @@ export function HomeScreen() {
     <div className="home">
       <div className="home-welcome-row">
         <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
-        <ScreenTools help="Ambiente 001 Bem vindo. A saudação, os acessos e as abas Aniversariantes e Últimos Eventos saem dos dados da clínica. O anel abre as rotinas." />
+        <ScreenTools help="Ambiente 001 Bem vindo. A saudação, os acessos e as abas Aniversariantes e Últimos Eventos saem dos dados da clínica." />
       </div>
       <section className="home-hello">
         <div>
@@ -68,13 +67,6 @@ export function HomeScreen() {
         <div className="home-tabs">
           <Link prefetch={false} href="/?aba=aniversariantes" className={aba === "aniversariantes" ? "is-on" : ""} onClick={() => setAba("aniversariantes")}>Aniversariantes</Link>
           <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""} onClick={() => setAba("eventos")}>Últimos Eventos</Link>
-          <button type="button" className="donut-wrap is-compact" data-testid="rotina-anel" aria-expanded={pendencias} aria-label="Rotinas da clínica" onClick={() => setPendencias((value) => !value)}>
-            <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${view.dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
-            </svg>
-            <strong>{`${view.done}/${view.total}`}</strong>
-          </button>
         </div>
         {aba === "aniversariantes" ? (
           <article className="birthday-card">
@@ -106,40 +98,6 @@ export function HomeScreen() {
             {view.events.map((item) => <li key={item.id}>{item.label}</li>)}
           </ul>
         )}
-        {pendencias ? (
-          <>
-            <div data-testid="alert-list" className="routine-list">
-              <header>
-                <span>{`${view.total} rotinas, por impacto`}</span>
-                <span>{`${view.done} de ${view.total} rotinas em dia`}</span>
-              </header>
-              {view.official.length === 0 ? <p className="home-lead">Os oito erros de uso estão sob controle nesta clínica.</p> : view.official.map((alert) => (
-                <article key={alert.key}>
-                  <div>
-                    <p className="routine-owner">{alert.owner}</p>
-                    <h3>{alert.title}</h3>
-                    <p>{alert.line}</p>
-                  </div>
-                  <span className="owner-pill">{alert.owner}</span>
-                </article>
-              ))}
-            </div>
-            {view.extra.length > 0 ? (
-              <div data-testid="alert-extra" className="routine-list extra">
-                <header><span>Alerta extra</span><span>Fora dos oito erros oficiais</span></header>
-                {view.extra.map((alert) => (
-                  <article key={alert.key}>
-                    <div>
-                      <h3>{alert.title}</h3>
-                      <p>{alert.line}</p>
-                    </div>
-                    <span className="owner-pill">{alert.owner}</span>
-                  </article>
-                ))}
-              </div>
-            ) : <div data-testid="alert-extra" className="sr-only">Nenhum alerta extra</div>}
-          </>
-        ) : null}
       </section>
     </div>
   );

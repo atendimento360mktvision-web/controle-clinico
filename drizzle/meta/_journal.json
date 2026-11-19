@@ -64,6 +64,13 @@
       "when": 1794960000000,
       "tag": "0008_agenda_publica",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794970000000,
+      "tag": "0009_aniversariantes",
+      "breakpoints": true
     }
   ]
 }
