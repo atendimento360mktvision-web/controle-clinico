@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { clinicParts, todayISO } from "@/lib/format";
+import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
 import { ScreenTools } from "@/components/screen-tools";
+import { FunnelPair, MonthLine, YearBars } from "@/components/gestao-charts";
 
-export default async function GestaoPage({ searchParams }: { searchParams: Promise<{ aba?: string; visao?: string; funil?: string }> }) {
+export default async function GestaoPage({ searchParams }: { searchParams: Promise<{ aba?: string; visao?: string; funil?: string; dias?: string }> }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const params = await searchParams;
@@ -33,21 +34,36 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
   }
   const cityRows = [...cities.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20);
   const maxCity = cityRows[0]?.[1] ?? 1;
-  const scheduled = new Set(bundle.appointments.filter((item) => item.type !== "compromisso").map((item) => item.patientId));
-  const attended = new Set(bundle.appointments.filter((item) => item.status === "concluido").map((item) => item.patientId));
-  const quoted = new Set(bundle.budgets.map((item) => item.patientId));
-  const contracted = new Set(bundle.contracts.map((item) => item.patientId));
-  const paid = new Set(bundle.payments.filter((item) => item.status === "recebido").map((item) => item.patientId));
-  const finance = [
-    ["Novos", patients.length],
-    ["Agendamentos", [...scheduled].length],
-    ["Atendimentos", [...attended].length],
-    ["Orçamentos", [...quoted].length],
-    ["Contratos", [...contracted].length],
-    ["Financeiro", [...paid].length],
-  ] as const;
-  const financeMax = finance[0][1] || 1;
-  const financeRate = patients.length ? Math.round((paid.size / patients.length) * 100) : 0;
+  const dias = [15, 30, 60, 90, 120].includes(Number(params.dias)) ? Number(params.dias) : 30;
+  const since = addDaysISO(today, -(dias - 1));
+  const inWindow = (iso: string) => iso >= since && iso <= today;
+  const windowPatients = patients.filter((patient) => inWindow(clinicParts(patient.createdAt).isoDate));
+  const windowScheduled = new Set(bundle.appointments.filter((item) => item.type !== "compromisso" && inWindow(clinicParts(item.startAt).isoDate)).map((item) => item.patientId));
+  const windowAttended = new Set(bundle.appointments.filter((item) => item.status === "concluido" && inWindow(clinicParts(item.startAt).isoDate)).map((item) => item.patientId));
+  const windowQuoted = new Set(bundle.budgets.filter((item) => inWindow(clinicParts(item.createdAt).isoDate)).map((item) => item.patientId));
+  const windowContracted = new Set(bundle.contracts.filter((item) => inWindow(clinicParts(item.createdAt).isoDate)).map((item) => item.patientId));
+  const windowPaid = new Set(bundle.payments.filter((item) => item.status === "recebido" && inWindow(clinicParts(item.paidAt ?? item.createdAt).isoDate)).map((item) => item.patientId));
+  const financeSteps = [
+    { name: "Novos", value: windowPatients.length },
+    { name: "Agendamentos", value: windowScheduled.size },
+    { name: "Atendimentos", value: windowAttended.size },
+    { name: "Orçamentos", value: windowQuoted.size },
+    { name: "Contratos", value: windowContracted.size },
+    { name: "Financeiro", value: windowPaid.size },
+  ];
+  const businessSteps = [
+    { name: "Possibilidades", value: windowPatients.length },
+    { name: "Em Negociação", value: windowQuoted.size },
+  ];
+  const financeRate = windowPatients.length ? Math.round((windowPaid.size / windowPatients.length) * 100) : 0;
+  const monthLine = Array.from({ length: 30 }, (_, index) => {
+    const iso = addDaysISO(today, index - 29);
+    return { dia: iso.slice(8), novos: patients.filter((patient) => clinicParts(patient.createdAt).isoDate === iso).length };
+  });
+  const yearBars = [0, 1, 2].map((offset) => {
+    const ano = String(Number(today.slice(0, 4)) - offset);
+    return { ano, novos: patients.filter((patient) => clinicParts(patient.createdAt).isoDate.startsWith(ano)).length };
+  });
 
   return (
     <div>
@@ -61,6 +77,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
       </div>
       {aba === "geral" ? (
         <>
+          <h2 className="co-title">Visão Geral</h2>
           <div className="dash-cards gestao-cards">
             <article><b>{active.length}</b><span>pacientes ativos</span><small>{inactive} pacientes inativos · {patients.length ? Math.round((inactive / patients.length) * 100) : 0}%</small></article>
             <article><b>{newcomers.length}</b><span>Novos Pacientes</span><small>{variation < 0 ? "▼" : "▲"} {Math.abs(variation)}%</small></article>
@@ -68,7 +85,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
             <article className="is-warn"><b>{waitingStart.length}</b><span>Aguardando Início</span><small>{patients.length ? Math.round((waitingStart.length / patients.length) * 100) : 0}% aguardando início</small></article>
             <article className="is-warn"><b>{pendingReturns.length}</b><span>Retornos Pendentes</span><small>{active.length ? Math.round((pendingReturns.length / active.length) * 100) : 0}% · {pendingReturns.length}/{active.length}</small></article>
             <article><b>{patients.length ? Math.round((withCity / patients.length) * 100) : 0}%</b><span>Localização</span></article>
-            <article><b>{patients.length ? Math.round((complete / patients.length) * 100) : 0}%</b><span>Situação Cadastral</span></article>
+            <article className="is-danger"><b>{patients.length ? Math.round((complete / patients.length) * 100) : 0}%</b><span>Situação Cadastral</span></article>
           </div>
           <div className="dash-period">
             <Link href="/gestao?visao=cidades" className={visao === "cidades" ? "is-on" : ""}>Outras Cidades</Link>
@@ -87,38 +104,39 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
         </>
       ) : (
         <section className="home-board">
+          <h2 className="co-title">Aquisição & Conversão</h2>
+          <form className="dash-period" action="/gestao">
+            <input type="hidden" name="aba" value="aquisicao" />
+            <label>Período <select name="mes" defaultValue={month}>{Array.from({ length: 12 }, (_, index) => {
+              const [year, monthNumber] = today.split("-").map(Number);
+              const cursor = new Date(Date.UTC(year, monthNumber - 1 - index, 1)).toISOString().slice(0, 7);
+              return <option key={cursor} value={cursor}>{cursor}</option>;
+            })}</select></label>
+            <button type="submit">Download</button>
+          </form>
           <div className="dash-period">
             <Link href="/gestao?aba=aquisicao&funil=funis" className={funil === "funis" ? "is-on" : ""}>Funis</Link>
             <Link href="/gestao?aba=aquisicao&funil=conversoes" className={funil === "conversoes" ? "is-on" : ""}>Conversões</Link>
             <Link href="/gestao?aba=aquisicao&funil=indicacoes" className={funil === "indicacoes" ? "is-on" : ""}>Indicações</Link>
           </div>
           {funil === "funis" ? (
-            <div className="funnel-grid">
-              <article>
-                <h2>Conversão Financeira - {financeRate}%</h2>
-                {finance.map(([label, count]) => (
-                  <div key={label} className="bar-row"><span>{label}</span><i style={{ width: `${Math.max(8, Math.round((count / financeMax) * 100))}%` }} /><b>{count}</b></div>
+            <>
+              <h2>Conversão Financeira - {financeRate}%</h2>
+              <div className="dash-period">
+                {[15, 30, 60, 90, 120].map((value) => (
+                  <Link key={value} href={`/gestao?aba=aquisicao&dias=${value}`} className={dias === value ? "is-on" : ""}>{value}</Link>
                 ))}
-                <p className="home-lead">Janelas de 15, 30, 60, 90 e 120 dias usam a mesma base nesta versão. O padrão exibido é 30 dias.</p>
-              </article>
-              <article>
-                <h2>Conversão de Negócios – Análise dos Últimos 12 Meses</h2>
-                <p className="home-lead">{patients.length ? Math.round((contracted.size / patients.length) * 100) : 0}% DE POSSIBILIDADES CONVERTIDAS</p>
-                <div className="bar-row"><span>Possibilidades</span><i style={{ width: "100%" }} /><b>{patients.length}</b></div>
-                <div className="bar-row"><span>Em Negociação</span><i style={{ width: `${patients.length ? Math.max(8, Math.round((quoted.size / patients.length) * 100)) : 8}%` }} /><b>{quoted.size}</b></div>
-              </article>
-            </div>
+              </div>
+              <FunnelPair finance={financeSteps} business={businessSteps} />
+              <p className="home-lead">{financeRate}% de possibilidades convertidas na janela de {dias} dias.</p>
+            </>
           ) : null}
           {funil === "conversoes" ? (
             <>
               <h2 className="co-title">Análise dos Últimos 30 Dias</h2>
-              <p className="home-lead">Novos Pacientes: {patients.filter((patient) => clinicParts(patient.createdAt).isoDate >= today.slice(0, 8) + String(Math.max(1, Number(today.slice(8)) - 29)).padStart(2, "0")).length}</p>
+              <MonthLine points={monthLine} />
               <h2 className="co-title">Conversões das Campanhas · últimos 3 anos — NOVOS CLIENTES CADASTRADOS</h2>
-              {["0", "1", "2"].map((offset) => {
-                const year = String(Number(today.slice(0, 4)) - Number(offset));
-                const count = patients.filter((patient) => clinicParts(patient.createdAt).isoDate.startsWith(year)).length;
-                return <div key={year} className="bar-row"><span>{year}</span><i style={{ width: `${Math.max(8, count)}%` }} /><b>{count}</b></div>;
-              })}
+              <YearBars rows={yearBars} />
             </>
           ) : null}
           {funil === "indicacoes" ? <p className="home-lead">Nenhuma Indicação</p> : null}

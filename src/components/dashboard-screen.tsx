@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { formatCents } from "@/lib/format";
 import { ScreenTools } from "./screen-tools";
 import type { DashPeriod, DashboardView } from "@/server/dashboard-data";
@@ -15,10 +16,10 @@ const OPTIONS: [DashPeriod, string][] = [
 ];
 
 const CARDS = [
-  ["ticket", "Ticket Médio", "monitoring"],
-  ["novos", "Novos Negócios", "trending_up"],
-  ["vencidos", "Negócios Vencidos", "warning"],
-  ["abertos", "Negócios Em Aberto", "pending_actions"],
+  ["ticket", "Ticket Médio", "monitoring", "is-blue"],
+  ["novos", "Novos Negócios", "trending_up", "is-olive"],
+  ["vencidos", "Negócios Vencidos", "warning", "is-red"],
+  ["abertos", "Negócios Em Aberto", "pending_actions", "is-blue"],
 ] as const;
 
 export function DashboardScreen({ data }: { data: DashboardView }) {
@@ -29,12 +30,6 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
     abertos: "dias30",
   });
   const [open, setOpen] = useState<string | null>(null);
-  const max = Math.max(1, ...data.days.flatMap((day) => [day.agendados, day.faltas, day.atendidos, day.orto]));
-  const line = (key: "agendados" | "faltas" | "atendidos" | "orto") => data.days.map((day, index) => {
-    const x = data.days.length === 1 ? 0 : (index / (data.days.length - 1)) * 100;
-    const y = 100 - (day[key] / max) * 100;
-    return `${x},${y}`;
-  }).join(" ");
 
   return (
     <div>
@@ -43,10 +38,11 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
         <ScreenTools help="Ambiente 200. Cada cartão tem o próprio período. O fluxo mostra os últimos 15 dias úteis." />
       </div>
       <div className="dash-cards">
-        {CARDS.map(([key, title, icon]) => {
+        {CARDS.map(([key, title, icon, tone]) => {
           const card = data.cards[period[key]][key];
+          const label = OPTIONS.find(([value]) => value === period[key])?.[1];
           return (
-            <article key={key}>
+            <article key={key} className={tone}>
               <header>
                 <span className="ms">{icon}</span>
                 <strong>{title}</strong>
@@ -54,13 +50,13 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
               </header>
               {open === key ? (
                 <div className="dash-menu">
-                  {OPTIONS.map(([value, label]) => (
-                    <button key={value} type="button" onClick={() => { setPeriod((current) => ({ ...current, [key]: value })); setOpen(null); }}>{label}</button>
+                  {OPTIONS.map(([value, name]) => (
+                    <button key={value} type="button" onClick={() => { setPeriod((current) => ({ ...current, [key]: value })); setOpen(null); }}>{name}</button>
                   ))}
                 </div>
               ) : null}
               <b>{formatCents(card.valueCents)}</b>
-              <em>{OPTIONS.find(([value]) => value === period[key])?.[1]}</em>
+              <em>{label}</em>
               <span>{card.countLabel}</span>
             </article>
           );
@@ -70,21 +66,27 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
         <h2 className="co-title">Fluxo de Atendimentos</h2>
         <p className="home-lead">Análise dos últimos 15 dias</p>
         <div className="flow-chart-grid">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Fluxo de atendimentos">
-            <polyline points={line("agendados")} fill="none" stroke="#3BAC4D" strokeWidth="1.5" />
-            <polyline points={line("faltas")} fill="none" stroke="#CC1233" strokeWidth="1.5" />
-            <polyline points={line("atendidos")} fill="none" stroke="#2267B8" strokeWidth="1.5" />
-            <polyline points={line("orto")} fill="none" stroke="#191A1E" strokeWidth="1.5" />
-          </svg>
+          <div className="flow-plot">
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={data.days} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="#e6e8ee" />
+                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} width={28} tick={{ fontSize: 11 }} />
+                <Legend />
+                <Line type="monotone" dataKey="agendados" name="Agendados" stroke="#3BAC4D" strokeWidth={1.5} dot={false} />
+                <Line type="monotone" dataKey="faltas" name="Faltas" stroke="#CC1233" strokeWidth={1.5} dot={false} />
+                <Line type="monotone" dataKey="atendidos" name="Atendidos" stroke="#2267B8" strokeWidth={1.5} dot={false} />
+                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={1.5} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
           <div className="flow-side">
-            <article className="is-green"><b>{data.boxes.agendamentos}</b><span>Agendamentos</span></article>
-            <article className="is-red"><b>{data.boxes.cancelados}</b><span>Agendamentos Cancelados</span></article>
-            <article className="is-blue"><b>{data.boxes.atendidos}</b><span>Agendamentos Atendidos</span></article>
-            <article className="is-black"><b>{data.boxes.orto}</b><span>Procedimentos Ortodônticos</span></article>
+            <article className="is-green"><span>Agendamentos</span><b>{data.boxes.agendamentos}</b></article>
+            <article className="is-red"><span>Agendamentos Cancelados</span><b>{data.boxes.cancelados}</b></article>
+            <article className="is-blue"><span>Agendamentos Atendidos</span><b>{data.boxes.atendidos}</b></article>
+            <article className="is-black"><span>Procedimentos Ortodônticos</span><b>{data.boxes.orto}</b></article>
           </div>
         </div>
-        <p className="chart-legend"><i className="is-green" /> Agendados <i className="is-red" /> Faltas <i className="is-blue" /> Atendidos <i className="is-black" /> Manutenção Orto</p>
-        <p className="home-lead">{data.days.map((day) => day.label).join(" · ")}</p>
       </section>
     </div>
   );

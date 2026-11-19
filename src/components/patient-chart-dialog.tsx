@@ -129,18 +129,32 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
     <>
       <div className="chart-dim" />
       <div className="chart-float" role="dialog" aria-modal="true" aria-label={`Prontuário de ${patient.fullName}`}>
-        <Link href="/pacientes" className="chart-close" aria-label="Fechar prontuário"><span className="ms">close</span></Link>
+        <div className="chart-windowbar">
+          <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`} aria-label="Atualizar"><span className="ms">refresh</span></Link>
+          <Link href={`/pacientes/${id}`} aria-label="Mover pra área principal"><span className="ms">open_in_full</span></Link>
+          <Link href="/pacientes" aria-label="Fechar"><span className="ms">close</span></Link>
+        </div>
         <div className="chart">
-          <div className="chart-head" style={{ gridColumn: "1 / -1" }}>
+          <div className="chart-head chart-idcard" style={{ gridColumn: "1 / -1" }}>
             <div className="chart-id">
               <i>{initials}</i>
               <div>
-                <p className="text-sm text-[#7c7f8d]">Prontuário</p>
                 <h1 className="co-title">{patient.fullName}</h1>
+                <p>{patient.chartNumber ?? "000000"} {patient.nickname ? `· ${patient.nickname}` : ""}</p>
+                <p>{patient.birthDate ?? "—"}</p>
+                <p className="finance-seal">Responsável Financeiro: {patient.guardianName || patient.fullName}</p>
               </div>
+            </div>
+            <div className="chart-round">
+              <Link href="/agenda" className="round blue" aria-label="Links"><span className="ms">link</span></Link>
+              <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`} className="round blue" aria-label="Imprimir"><span className="ms">print</span></Link>
+              <Link href={href("historico", "visitas")} className="round blue" aria-label="Histórico"><span className="ms">history</span></Link>
+              <Link href="/agenda" className="round blue" aria-label="Agenda"><span className="ms">calendar_month</span></Link>
+              <Link href="/conversas" className="round green" aria-label="Conversas"><span className="ms">chat</span></Link>
             </div>
             <ChartActions patientId={patient.id} />
           </div>
+          <p className="chart-last">Último Atendimento: {visits[0] ? `${formatDateTime(visits[0].startAt)} · ${professional.get(visits[0].professionalId) ?? ""}` : "—"} <Link href={href("historico", "visitas")}>Acessar</Link> <Link href="/agenda">+</Link></p>
           <div className="chart-tabs">
             {TABS.filter(([key]) => key !== "financeiro" || finance).map(([key, label]) => (
               <Link key={key} href={href(key, MENUS[key][0][0])} className={aba === key ? "is-on" : ""}>{label}</Link>
@@ -292,6 +306,12 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
             {sec === "visitas" || sec === "agenda" ? (
               <Panel>
                 <h2 className="mb-3 font-semibold">Atendimentos</h2>
+                <div className="dash-cards">
+                  <article className="is-red"><b>{visits.filter((visit) => visit.startAt < new Date() && ["agendado", "confirmado"].includes(visit.status)).length}</b><span>Atraso médio</span></article>
+                  <article className="is-red"><b>{visits.filter((visit) => visit.status === "chegou").length}</b><span>Sala de espera</span></article>
+                  <article className="is-olive"><b>{visits.length ? Math.round(visits.reduce((sum, visit) => sum + (visit.endAt.getTime() - visit.startAt.getTime()) / 60000, 0) / visits.length) : 0}</b><span>Duração média</span></article>
+                  <article className="is-warn"><b>{visits.filter((visit) => visit.status === "concluido").length}</b><span>APEX</span></article>
+                </div>
                 {visits.length === 0 ? <EmptyState title="Sem horários" body="Este paciente ainda não passou pela agenda." /> : visits.map((visit) => (
                   <p key={visit.id} className="mb-2 flex justify-between text-sm"><span>{formatDateTime(visit.startAt)} · {professional.get(visit.professionalId)}</span><StatusBadge value={visit.status} /></p>
                 ))}
@@ -350,7 +370,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
               <Panel>
                 <h2 className="mb-2 font-semibold">{menu.find(([key]) => key === sec)?.[1]}</h2>
                 <p className="text-sm text-[#5e6278]">—</p>
-                <p className="text-sm text-[#5e6278]">Estrutura desta subaba está no prontuário. O preenchimento detalhado continua no cadastro principal quando o campo já existe.</p>
+                <ReadRows rows={[["Registro", "—"], ["Observação", "—"]]} />
               </Panel>
             ) : null}
           </div>

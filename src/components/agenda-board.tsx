@@ -409,14 +409,13 @@ export function AgendaBoard({
               </div>
             )}
             <div className="ag202-scroll">
-              {!weekMode && !roomWeek ? <p className="ag202-dayband">{selected.num}-{selected.mon} ({selected.weekLong})</p> : null}
               <div className="ag202-cols" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(180px, 1fr))` }}>
                 <div className="ag202-corner" />
                 {columns.map((column) => {
                   const when = shift(column.iso, 0);
                   return (
                     <header key={`${column.key}-h`} className={weekMode || roomWeek ? "is-day" : "is-person"}>
-                      {weekMode || roomWeek ? <><em>{when.weekUp}</em><b>{when.num}</b><small>{when.mon.toUpperCase()}/{when.iso.slice(2, 4)}</small></> : column.title}
+                      {weekMode || roomWeek ? <><em>{when.weekUp}</em><b>{when.num}</b><small>{when.mon.toUpperCase()}/{when.iso.slice(2, 4)}</small></> : <><b>{column.title}</b><small>{selected.num}-{selected.mon} ({selected.weekLong})</small></>}
                     </header>
                   );
                 })}

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
-import { clinicParts, formatCents, formatPhone } from "@/lib/format";
+import { ORIGIN_LABEL } from "@/lib/constants";
+import { clinicParts, formatCents } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { ScreenTools } from "@/components/screen-tools";
@@ -36,6 +36,7 @@ export async function PatientDirectory({
   for (const appointment of [...bundle.appointments].sort((a, b) => b.startAt.getTime() - a.startAt.getTime())) {
     if (!lastProfessional.has(appointment.patientId)) lastProfessional.set(appointment.patientId, appointment.professionalId);
   }
+  const balanceOf = (patientId: string) => bundle.payments.filter((payment) => payment.patientId === patientId && payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0);
   const rows = bundle.patients.filter((patient) => {
     const haystack = `${patient.fullName} ${patient.cpf ?? ""} ${patient.phone ?? ""} ${patient.email ?? ""}`.toLowerCase();
     if (query && !haystack.includes(query)) return false;
@@ -76,11 +77,14 @@ export async function PatientDirectory({
     if (params.cadastral === "ativos" && patient.active === false) return false;
     if (params.cadastral === "inativos" && patient.active !== false) return false;
     if (params.orto === "sim" && !patient.orthoMaintenance) return false;
+    const balance = balanceOf(patient.id);
+    if (params.balanca === "negativa" && balance <= 0) return false;
+    if (params.balanca === "zerada" && balance !== 0) return false;
+    if (params.balanca === "positiva" && balance >= 0) return false;
     if (params.cadDe && clinicParts(patient.createdAt).isoDate < params.cadDe) return false;
     if (params.cadAte && clinicParts(patient.createdAt).isoDate > params.cadAte) return false;
     return true;
   });
-  const balanceOf = (patientId: string) => bundle.payments.filter((payment) => payment.patientId === patientId && payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0);
   const month = new Date().toISOString().slice(5, 7);
   const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
   const forms = bundle.questionnaires;
@@ -99,16 +103,17 @@ export async function PatientDirectory({
   return (
     <div>
       <PageHeader title="Prontuários" description="Pesquisa simples ou avançada, letras e cartões da unidade.">
-        <ScreenTools help="A pesquisa simples usa nome, CPF, telefone ou e-mail. A avançada acrescenta sexo, origem, cidade, nascimento, LGPD, alertas e profissional do último horário." />
-        <Button render={<Link href="/pacientes/novo" />} className="h-9 bg-[#0F4A9A] hover:bg-[#0B244C]">
-          Cadastrar Paciente
-        </Button>
+        <ScreenTools help="Ambiente 301. A coluna à esquerda escolhe a pesquisa simples, a avançada ou a letra." />
       </PageHeader>
+      <Button render={<Link href="/pacientes/novo" />} className="mb-3 h-9 border border-[#d9dadf] bg-white text-[#0B244C] hover:bg-white">
+        Cadastrar Paciente
+      </Button>
       <div className="co-tabs">
         <Link href={href({ aba: null })} className={aba === "pesquisar" ? "is-on" : ""}>Pesquisar</Link>
         <Link href={href({ aba: "aniversariantes" })} className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
         <Link href={href({ aba: "lgpd" })} className={aba === "lgpd" ? "is-on" : ""}>LGPD</Link>
         <Link href={href({ aba: "questionarios" })} className={aba === "questionarios" ? "is-on" : ""}>Questionários</Link>
+        <span className={ctx.role === "administrador" ? "" : "is-locked"} title="Somente Usuário Administrador">Integrações</span>
       </div>
       {aba === "aniversariantes" ? (
         <Panel>
@@ -149,7 +154,6 @@ export async function PatientDirectory({
       {aba === "pesquisar" ? (
         <div className="screen-split">
           <nav className="letter-nav" aria-label="Letras">
-            <Link href={href({ letra: null })} className={letter ? "" : "is-on"}>Todos</Link>
             {GROUPS.map(([label]) => (
               <Link key={label} href={href({ letra: label })} className={letter === label ? "is-on" : ""}>{label}</Link>
             ))}
@@ -187,9 +191,13 @@ export async function PatientDirectory({
                       <input name="campanha" defaultValue={params.campanha ?? ""} placeholder="Eventos da Campanha" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                       <input name="empresa" defaultValue={params.empresa ?? ""} placeholder="Empresa Conveniada" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                       <select name="nps" defaultValue={params.nps ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Pacientes por NPS</option><option value="promotor">Promotor</option><option value="neutro">Neutro</option><option value="detrator">Detrator</option></select>
-                      <select name="agendamentos" defaultValue={params.agendamentos ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Agendamentos: Qualquer</option><option value="nenhum">Sem Nenhum</option><option value="sem-futuro">Sem Futuro</option></select>
-                      <select name="retornos" defaultValue={params.retornos ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Retornos: Qualquer</option><option value="nenhum">Sem Nenhum</option><option value="sem-futuro">Sem Futuro</option></select>
-                      <select name="atendimentos" defaultValue={params.atendimentos ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Atendimentos: Qualquer</option><option value="sem">Sem Atendimento</option><option value="sem-avaliacao">Sem Avaliação</option><option value="sem-orcamento">Sem Orçamento</option><option value="aguardando">Aguardando Aprovar Orçamento</option></select>
+                      <fieldset className="segmented"><legend>Agendamentos</legend>{[["", "Qualquer"], ["nenhum", "Sem Nenhum"], ["sem-futuro", "Sem Futuro"]].map(([value, label]) => <label key={label}><input type="radio" name="agendamentos" value={value} defaultChecked={(params.agendamentos ?? "") === value} />{label}</label>)}</fieldset>
+                      <fieldset className="segmented"><legend>Retornos</legend>{[["", "Qualquer"], ["nenhum", "Sem Nenhum"], ["sem-futuro", "Sem Futuro"]].map(([value, label]) => <label key={label}><input type="radio" name="retornos" value={value} defaultChecked={(params.retornos ?? "") === value} />{label}</label>)}</fieldset>
+                      <fieldset className="segmented"><legend>Atendimentos</legend>{[["", "Qualquer"], ["sem", "Sem Atendimento"], ["sem-avaliacao", "Sem Avaliação"], ["sem-orcamento", "Sem Orçamento"], ["aguardando", "Aguardando Aprovar"]].map(([value, label]) => <label key={label}><input type="radio" name="atendimentos" value={value} defaultChecked={(params.atendimentos ?? "") === value} />{label}</label>)}</fieldset>
+                      <fieldset className="segmented"><legend>Situação Clínica</legend>{[["", "Nenhum"], ["tratamento", "Em Tratamento"], ["inicio", "Aguardando Início"]].map(([value, label]) => <label key={label}><input type="radio" name="situacaoClinica" value={value} defaultChecked={(params.situacaoClinica ?? "") === value} />{label}</label>)}</fieldset>
+                      <fieldset className="segmented"><legend>Sexo</legend>{[["", "★"], ["masculino", "Masculino"], ["feminino", "Feminino"]].map(([value, label]) => <label key={label}><input type="radio" name="sexo" value={value} defaultChecked={(params.sexo ?? "") === value} />{label}</label>)}</fieldset>
+                      <fieldset className="segmented"><legend>Situação Cadastral</legend>{[["", "★"], ["ativos", "Ativos"], ["inativos", "Inativos"]].map(([value, label]) => <label key={label}><input type="radio" name="cadastral" value={value} defaultChecked={(params.cadastral ?? "") === value} />{label}</label>)}</fieldset>
+                      <fieldset className="segmented"><legend>Balança Financeira</legend>{[["", "★"], ["negativa", "Negativa"], ["zerada", "Zerada"], ["positiva", "Positiva"]].map(([value, label]) => <label key={label}><input type="radio" name="balanca" value={value} defaultChecked={(params.balanca ?? "") === value} />{label}</label>)}</fieldset>
                       <input name="telefone" defaultValue={params.telefone ?? ""} placeholder="Telefone" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                       <select name="situacaoClinica" defaultValue={params.situacaoClinica ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Situação Clínica</option><option value="tratamento">Em Tratamento</option><option value="inicio">Aguardando Início</option></select>
                       <select name="cadastral" defaultValue={params.cadastral ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Situação Cadastral</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select>
@@ -220,22 +228,29 @@ export async function PatientDirectory({
                 </div>
               </form>
             </Panel>
-            <h2 className="mb-2 text-lg font-extrabold">{letter ? `Letra ${letter}` : "Pacientes"} <span className="text-sm text-[#7c7f8d]">{rows.length}</span></h2>
+            <div className="home-welcome-row">
+              <h2 className="mb-2 text-lg font-extrabold">{letter ? `Pacientes com letra ${letter}` : "Pacientes"} <span className="count-seal">{rows.length}</span></h2>
+              <ScreenTools help="Imprimir, maximizar e recarregar a lista." />
+            </div>
             {rows.length === 0 ? (
               <EmptyState title="Nenhum paciente encontrado" body="Ajuste a letra, a pesquisa ou cadastre um novo prontuário." />
             ) : (
               <div className="patient-cards">
                 {rows.map((patient) => (
-                  <article key={patient.id} className="patient-card">
+                  <article key={patient.id} className="patient-card is-green">
                     <i>{patient.fullName.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</i>
                     <div>
                       <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
-                      <p className="text-sm text-[#5e6278]">{patient.phone ? formatPhone(patient.phone) : "sem telefone"} · {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}{patient.city ? ` · ${patient.city}` : ""}</p>
+                      <p><span className="count-seal">{patient.chartNumber ?? "000000"}</span> {patient.nickname ?? ""}</p>
+                      <p className="text-sm">{patient.cpf ?? "sem CPF"} · {patient.birthDate ? patient.birthDate.split("-").reverse().join("/") : "sem aniversário"}</p>
+                      <p className="text-sm italic text-[#8e909a]">{patient.birthDate ? `há ${new Date().getUTCFullYear() - Number(patient.birthDate.slice(0, 4))} anos` : ""}</p>
+                      <p className="text-sm italic text-[#c47b12]">{lastProfessional.get(patient.id) ? "último atendimento registrado" : "sem atendimento"}</p>
                     </div>
-                    <div className="ml-auto text-right text-sm">
-                      <p>Saldo {formatCents(balanceOf(patient.id))}</p>
-                      <p className="text-[#7c7f8d]">{patient.lgpdConsent ? "LGPD ok" : "LGPD pendente"}</p>
+                    <div className="patient-actions">
+                      <Link href={`/pacientes/${patient.id}`}>Prontuário</Link>
+                      {patient.email ? <a href={`mailto:${patient.email}`}>e-mail</a> : null}
                     </div>
+                    <div className="ml-auto text-right text-sm font-bold text-[#3BAC4D]">SALDO {formatCents(balanceOf(patient.id))}</div>
                   </article>
                 ))}
               </div>

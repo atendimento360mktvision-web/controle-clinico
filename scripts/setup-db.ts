@@ -672,7 +672,6 @@ function appt(
 
 async function seedSeries() {
   const names = [
-    ["pat_serie_01", "Helena Duarte", "feminino", "indicacao"],
     ["pat_serie_02", "Igor Santana", "masculino", "google"],
     ["pat_serie_03", "Julia Campos", "feminino", "instagram"],
     ["pat_serie_04", "Kaique Rocha", "masculino", "fachada"],
@@ -735,7 +734,7 @@ async function seedSeries() {
   await db.insert(schema.questionnaires).values({
     id: "q_serie_01",
     clinicId: "clinic_centro",
-    patientId: "pat_serie_01",
+    patientId: "pat_serie_02",
     kind: "anamnese",
     answers: { queixa: "Sensibilidade ao frio", alergia: "Não" },
     authorUserId: "usr_helena",
@@ -750,33 +749,26 @@ async function ensureLuiz() {
     return;
   }
   const email = "luizfellipe@horizonte.exemplo";
+  const existing = await db.select().from(schema.user).where(eq(schema.user.email, email));
+  if (existing[0]) return;
   const now = new Date();
   const password = await hashPassword(secret);
-  const existing = await db.select().from(schema.user).where(eq(schema.user.email, email));
-  const id = existing[0]?.id ?? "usr_luiz";
-  if (!existing[0]) {
-    await db.insert(schema.user).values({ id, name: "Luiz Fellipe", email, emailVerified: true, createdAt: now, updatedAt: now });
-    await db.insert(schema.account).values({
-      id: "acc_usr_luiz",
-      accountId: id,
-      providerId: "credential",
-      userId: id,
-      password,
-      createdAt: now,
-      updatedAt: now,
-    });
-  } else {
-    await db.update(schema.account).set({ password, updatedAt: now }).where(eq(schema.account.userId, id));
-  }
-  for (const [memId, clinicId] of [["mem_luiz_c", "clinic_centro"], ["mem_luiz_e", "clinic_estetica"]] as const) {
-    const rows = await db.select().from(schema.clinicMembers).where(and(eq(schema.clinicMembers.userId, id), eq(schema.clinicMembers.clinicId, clinicId)));
-    if (!rows[0]) {
-      await db.insert(schema.clinicMembers).values({ id: memId, clinicId, userId: id, role: "administrador", active: true });
-    } else {
-      await db.update(schema.clinicMembers).set({ role: "administrador", active: true }).where(eq(schema.clinicMembers.id, rows[0].id));
-    }
-  }
-  console.log("Conta luizfellipe@horizonte.exemplo garantida como administrador nas duas clínicas.");
+  const id = "usr_luiz";
+  await db.insert(schema.user).values({ id, name: "Luiz Fellipe", email, emailVerified: true, createdAt: now, updatedAt: now });
+  await db.insert(schema.account).values({
+    id: "acc_usr_luiz",
+    accountId: id,
+    providerId: "credential",
+    userId: id,
+    password,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await db.insert(schema.clinicMembers).values([
+    { id: "mem_luiz_c", clinicId: "clinic_centro", userId: id, role: "administrador", active: true },
+    { id: "mem_luiz_e", clinicId: "clinic_estetica", userId: id, role: "administrador", active: true },
+  ]);
+  console.log("Conta luizfellipe@horizonte.exemplo criada como administrador nas duas clínicas.");
 }
 
 async function main() {

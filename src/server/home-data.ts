@@ -38,6 +38,8 @@ export type HomeView = {
   returns: { id: string; label: string }[];
   periods: Record<"hoje" | "semana" | "mes" | "ano", { agendados: number; confirmados: number; atendidos: number; faltas: number }>;
   fluxo: { aguardando: number; espera: number; atendimento: number };
+  profilePercent: number;
+  missingFields: string[];
 };
 
 export async function loadHomeView(): Promise<HomeView | null> {
@@ -72,7 +74,13 @@ export async function loadHomeView(): Promise<HomeView | null> {
   const now = new Date();
   const hour = clinicParts(now).hour;
   const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-  const official = bundle.alerts.filter((alert) => alert.official).sort((a, b) => textOrder(a.code, b.code) || textOrder(a.patientId ?? "", b.patientId ?? "") || textOrder(a.message, b.message));
+  const seenAlert = new Set<string>();
+  const official = bundle.alerts.filter((alert) => alert.official).sort((a, b) => textOrder(a.code, b.code) || textOrder(a.patientId ?? "", b.patientId ?? "") || textOrder(a.message, b.message)).filter((alert) => {
+    const key = `${alert.code}:${alert.patientId ?? ""}`;
+    if (seenAlert.has(key)) return false;
+    seenAlert.add(key);
+    return true;
+  });
   const extra = bundle.alerts.filter((alert) => !alert.official).sort((a, b) => textOrder(a.code, b.code) || textOrder(a.message, b.message));
   const openRoutines = ROUTINES.filter((routine) => official.some((alert) => routine.codes.includes(alert.code)));
   const done = ROUTINES.length - openRoutines.length;
@@ -114,7 +122,19 @@ export async function loadHomeView(): Promise<HomeView | null> {
       espera: todays.filter((item) => item.status === "chegou").length,
       atendimento: todays.filter((item) => item.status === "em_atendimento").length,
     },
+    ...profileOf(ctx.user.name, ctx.user.email, bundle.professionals.some((person) => person.userId === ctx.user.id)),
   };
+}
+
+function profileOf(name: string, email: string, hasProfessional: boolean) {
+  const fields: [string, boolean][] = [
+    ["nome", name.trim().split(/\s+/).length > 1],
+    ["e-mail", email.includes("@")],
+    ["foto", false],
+    ["vínculo profissional", hasProfessional],
+  ];
+  const missingFields = fields.filter(([, filled]) => !filled).map(([label]) => label);
+  return { missingFields, profilePercent: Math.round(((fields.length - missingFields.length) / fields.length) * 100) };
 }
 
 function countPeriods(

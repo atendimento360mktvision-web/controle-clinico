@@ -15,10 +15,10 @@ export function NewPatientWizard() {
   const [matches, setMatches] = useState<Match[] | null>(null);
 
   return (
-    <div>
+    <div className="cadastro-modal" role="dialog" aria-modal="true" aria-label="Cadastrar Paciente">
       <PageHeader
         title="Novo paciente"
-        description={step === 1 ? "Primeiro a pesquisa anti-duplicidade. Se ninguém coincidir, o cadastro curto abre no passo seguinte." : "CPF, nascimento completo e origem são obrigatórios. O celular do paciente tem 11 dígitos."}
+        description={step === 1 ? "Pesquise antes de cadastrar para evitar duplicidade." : undefined}
       />
       {step === 1 ? (
         <Panel>

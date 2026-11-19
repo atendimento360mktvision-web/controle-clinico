@@ -9,6 +9,7 @@ import { ScreenTools } from "./screen-tools";
 export function HomeScreen() {
   const [view, setView] = useState<HomeView | null>(null);
   const [aba, setAba] = useState("pendencias");
+  const [profileOpen, setProfileOpen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setAba(params.get("aba") ?? "pendencias");
@@ -38,7 +39,13 @@ export function HomeScreen() {
           <h1 className="co-title home-hi">{`${view.hello}, ${view.firstName}`}</h1>
           <p className="home-access"><strong>{view.accessCount}</strong> {accessLabel}</p>
           <p className="home-sub">{`O último foi nesta sessão (de um outro ip ${view.ip}).`}</p>
-          <div className="profile-bar" aria-label="Percentual de cadastro"><span style={{ width: "100%" }} /> 100%</div>
+          <div className="profile-bar" aria-label="Percentual de cadastro"><span style={{ width: `${view.profilePercent}%` }} />{view.profilePercent}%</div>
+          {view.missingFields.length > 0 ? (
+            <button type="button" className="profile-warn" onClick={() => setProfileOpen((value) => !value)}>
+              Seu cadastro está incompleto ▾
+              {profileOpen ? <small>Faltando: {view.missingFields.join(", ")}</small> : null}
+            </button>
+          ) : null}
           <div className="home-chips">
             <span className="chip-count">{view.alertCount}</span>
             <span className="chip-warn">{view.routineWarn ? "Rotina pede atenção" : "Rotinas em dia"}</span>
@@ -50,9 +57,7 @@ export function HomeScreen() {
           </div>
         </div>
         <div className="home-banners">
-          <article className="home-banner is-recepcao"><p>Recepção</p><strong>{`${view.todayCount} atendimentos na agenda de hoje.`}</strong></article>
-          <article className="home-banner is-consulta"><p>Agenda</p><strong>Os horários do dia ficam por profissional.</strong></article>
-          <article className="home-banner is-aviso"><p>Aviso da clínica</p><strong>{view.bannerNote}</strong></article>
+          <article className="home-banner is-aviso"><p>publicado</p><strong>{view.bannerNote}</strong></article>
         </div>
       </section>
       <section className="home-board">

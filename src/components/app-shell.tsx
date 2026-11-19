@@ -88,7 +88,7 @@ const MODULES: {
 ];
 
 function moduleFor(pathname: string): ModuleId {
-  if (pathname.startsWith("/pacientes") || pathname.startsWith("/gestao")) return "pacientes";
+  if (pathname === "/" || pathname.startsWith("/pacientes") || pathname.startsWith("/gestao")) return "pacientes";
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/fluxo") || pathname.startsWith("/agenda") || pathname.startsWith("/conversas")) return "atendimentos";
   if (pathname.startsWith("/admin")) return "admin";
   if (pathname.startsWith("/estoque")) return "estoque";
@@ -195,7 +195,6 @@ export function AppShell({
             );
           })}
         </div>
-        <p className="co-menu-label">{current.label}</p>
         <nav className="co-nav">
           {current.items.map((item) => {
             const allowed = !item.permission || can(role, item.permission);
@@ -221,12 +220,16 @@ export function AppShell({
             );
           })}
         </nav>
-        <p className="co-menu-label">ÚLTIMOS AMBIENTES</p>
-        <nav className="co-nav co-recent">
-          {recent.length === 0 ? <span className="is-muted">Nenhum prontuário aberto</span> : recent.map((item) => (
-            <Link prefetch={false} key={item.href} href={item.href}><span className="ms">folder_open</span>{item.label}</Link>
-          ))}
-        </nav>
+        {/^\/pacientes\/[^/]+$/.test(pathname) ? (
+          <>
+            <p className="co-menu-label">ÚLTIMOS AMBIENTES</p>
+            <nav className="co-nav co-recent">
+              {recent.length === 0 ? <span className="is-muted">Nenhum prontuário aberto</span> : recent.map((item) => (
+                <Link prefetch={false} key={item.href} href={item.href}><span className="ms">folder_open</span>{item.label}</Link>
+              ))}
+            </nav>
+          </>
+        ) : null}
         <div className="co-menu-foot">
           <div>
             <strong>Consumos</strong>

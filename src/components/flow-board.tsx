@@ -25,7 +25,7 @@ export function FlowBoard({
 }) {
   const [list, setList] = useState(false);
   const [concludeId, setConcludeId] = useState<string | null>(null);
-  const [waitFilter, setWaitFilter] = useState<"todos" | "pendente" | "atraso">("todos");
+  const [professionalFilter, setProfessionalFilter] = useState("todos");
   const [waitQuery, setWaitQuery] = useState("");
   const current = rows.find((row) => row.id === concludeId);
   const busy = rows.filter((row) => ["em_atendimento", "chegou", "concluido"].includes(row.status)).length;
@@ -38,12 +38,13 @@ export function FlowBoard({
 
   return (
     <div className="grid gap-4">
+      <button type="button" className="flow-menu" aria-label="Menu do fluxo"><span className="ms">menu</span></button>
       <div className="kpi-row">
-        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{rows.length ? Math.round((busy / rows.length) * 100) : 0}%</b><span>Taxa de ocupação</span></article>
-        <article className="kpi"><b>{waitAvg} min</b><span>Tempo médio espera</span></article>
-        <article className="kpi"><b>{consultAvg} min</b><span>Tempo médio consulta</span></article>
-        <article className="kpi"><b>{rows.length ? Math.round((done / rows.length) * 100) : 0}%</b><span>Produtividade</span></article>
-        <article className="kpi" style={{ borderColor: "#f3b4c0" }}><b>{late}</b><span>Atrasados</span></article>
+        <article className="kpi" style={{ borderColor: (rows.length ? Math.round((busy / rows.length) * 100) : 0) < 50 ? "#cc1233" : "#3bac4d" }}><span className="ms">percent</span><b>{rows.length ? Math.round((busy / rows.length) * 100) : 0}%</b><span>Taxa de ocupação</span></article>
+        <article className="kpi"><span className="ms">hourglass_empty</span><b>{waitAvg} min</b><span>Tempo médio espera</span></article>
+        <article className="kpi"><span className="ms">stethoscope</span><b>{consultAvg} min</b><span>Tempo médio consulta</span></article>
+        <article className="kpi"><span className="ms">speed</span><b>{rows.length ? Math.round((done / rows.length) * 100) : 0}%</b><span>Produtividade</span></article>
+        <article className="kpi" style={{ borderColor: "#cc1233" }}><span className="ms">priority_high</span><b>{late}</b><span>Atrasados</span></article>
       </div>
       <div className="flex gap-2">
         <button type="button" className={`h-9 rounded-lg px-3 text-sm ${!list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(false)}>Kanban</button>
@@ -78,26 +79,24 @@ export function FlowBoard({
         <div className="flow-cols">
           {COLUMNS.map((column) => (
             <section key={column.title} className={`flow-col ${column.title.startsWith("Aguardando") ? "is-scroll" : ""}`}>
-              <h2>{column.title} <span className="text-[#8e909a]">{rows.filter((row) => column.statuses.includes(row.status)).length}</span></h2>
+              <h2>{column.title} <span className="count-seal">{rows.filter((row) => column.statuses.includes(row.status)).length}</span></h2>
               {column.title.startsWith("Aguardando") ? (
                 <div className="flow-tools">
                   <input value={waitQuery} onChange={(event) => setWaitQuery(event.target.value)} placeholder="Buscar paciente" aria-label="Buscar na coluna aguardando" />
-                  {(["todos", "pendente", "atraso"] as const).map((option) => (
-                    <button key={option} type="button" className={waitFilter === option ? "is-on" : ""} onClick={() => setWaitFilter(option)}>
-                      {option === "todos" ? "Todos" : option === "pendente" ? "Pendente" : "Atraso"}
-                    </button>
+                  <button type="button" className={professionalFilter === "todos" ? "is-on" : ""} onClick={() => setProfessionalFilter("todos")}>Todos</button>
+                  {professionals.map((person) => (
+                    <button key={person.id} type="button" className={professionalFilter === person.name ? "is-on" : ""} onClick={() => setProfessionalFilter(person.name)}>{person.name}</button>
                   ))}
                 </div>
               ) : null}
               <div className="flow-scroll">
                 {rows.filter((row) => {
                   if (!column.statuses.includes(row.status)) return false;
+                  if (professionalFilter !== "todos" && row.professionalName !== professionalFilter) return false;
                   if (!column.title.startsWith("Aguardando")) return true;
-                  if (waitFilter === "pendente" && row.status !== "agendado") return false;
-                  if (waitFilter === "atraso" && !row.late) return false;
                   if (waitQuery.trim() && !row.patientName.toLowerCase().includes(waitQuery.trim().toLowerCase())) return false;
                   return true;
-                }).map((row) => (
+                }).filter((row, index, list) => !column.title.startsWith("Aguardando") || list.findIndex((item) => item.patientId === row.patientId && item.time === row.time) === index).map((row) => (
                   <article key={row.id} className="flow-card text-sm">
                     <div>
                       {row.status === "confirmado" ? <span className="seal-ok">Confirmado</span> : null}
@@ -107,7 +106,9 @@ export function FlowBoard({
                       <p className="text-[#5e6278]">{row.budgetTitle}</p>
                     </div>
                     <div className="flow-side">
-                      <a className="round navy" href={row.phone ? `tel:${row.phone}` : "#"} aria-label="Telefone"><span className="ms">call</span></a>
+                      <a className="round blue" href="/fluxo" aria-label="Entrar"><span className="ms">login</span></a>
+                      <a className="round blue" href="/conversas" aria-label="Conversas"><span className="ms">chat</span></a>
+                      <a className="round blue" href={row.phone ? `tel:${row.phone}` : "#"} aria-label="Faltou"><span className="ms">event_busy</span></a>
                       <button type="button" className="round blue" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
                       {column.next ? (
                         <form action={async (formData) => { await moveFlow(formData); }}>
