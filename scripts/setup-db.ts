@@ -742,6 +742,27 @@ async function seedSeries() {
   });
 }
 
+async function seedFluxos() {
+  const now = new Date();
+  await db.insert(schema.deals).values([
+    { id: "deal_igor", clinicId: "clinic_centro", patientId: "pat_serie_02", contactName: "Igor Santana", phone: "19998880001", stage: "abordagem", valueCents: 180000, ownerName: "Marina Duarte", createdAt: now, updatedAt: now },
+    { id: "deal_julia", clinicId: "clinic_centro", patientId: "pat_serie_03", contactName: "Julia Campos", phone: "19998880002", stage: "sondagem", valueCents: 240000, ownerName: "Marina Duarte", createdAt: now, updatedAt: now },
+    { id: "deal_lara", clinicId: "clinic_centro", patientId: "pat_serie_05", contactName: "Lara Benites", phone: "19998880004", stage: "negociacao", valueCents: 96000, ownerName: "Otávio Lemos", createdAt: now, updatedAt: now },
+    { id: "deal_ana", clinicId: "clinic_centro", patientId: "pat_ana", contactName: "Ana Beatriz Souza", phone: "19991001001", stage: "fechado", valueCents: 420000, ownerName: "Helena Martins", createdAt: now, updatedAt: now },
+  ]).onConflictDoNothing();
+  await db.insert(schema.staffReminders).values({
+    id: "lem_equipe_01",
+    clinicId: "clinic_centro",
+    authorName: "Marina Duarte",
+    body: "Confirmar os retornos da semana na recepção.",
+    createdAt: now,
+  }).onConflictDoNothing();
+  await db.insert(schema.internalMessages).values([
+    { id: "chat_adm_01", clinicId: "clinic_centro", room: "administrativo", authorName: "Marina Duarte", body: "A sala 1 fica para avaliação até as 11h.", createdAt: now },
+    { id: "chat_cli_01", clinicId: "clinic_centro", room: "corpo_clinico", authorName: "Helena Martins", body: "O canal da Camila continua na próxima sessão.", createdAt: now },
+  ]).onConflictDoNothing();
+}
+
 async function ensureLuiz() {
   const secret = process.env.LUIZ_PASSWORD;
   if (!secret) {
@@ -785,6 +806,7 @@ async function main() {
   } else {
     console.log("Schema aplicado. Seed ignorado porque já existe organização. Use --reset para recarregar a demonstração.");
   }
+  await seedFluxos();
   await ensureLuiz();
   await sql.end();
 }

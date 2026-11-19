@@ -16,7 +16,11 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   return (
     <div>
-      <PageHeader title="Controle de Retornos" description="Retornos pendentes, contactados e vencidos." />
+      <PageHeader title="Controle de Retornos" description="Para resolver, resolvidos e os próximos meses." />
+      <div className="co-tabs">
+        <Link href="/retornos?mes=pendentes" className={mes !== "resolvidos" ? "is-on" : ""}>Retornos Para Resolver</Link>
+        <Link href="/retornos?mes=resolvidos" className={mes === "resolvidos" ? "is-on" : ""}>Resolvidos</Link>
+      </div>
       <div className="screen-split">
         <nav className="month-nav letter-nav">
           <Link href="/retornos?mes=pendentes" className={mes === "pendentes" ? "is-on" : ""}>Pendentes</Link>
@@ -28,7 +32,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
           <Panel>
             <h2 className="mb-3 text-xl font-extrabold">Retornos Pendentes</h2>
             <ul>
-              {bundle.returns.filter((item) => mes === "pendentes" ? item.status === "pendente" || item.status === "vencido" : item.dueDate.startsWith(mes)).map((item) => {
+              {bundle.returns.filter((item) => mes === "resolvidos" ? item.status === "resolvido" : mes === "pendentes" ? item.status !== "resolvido" : item.dueDate.startsWith(mes)).map((item) => {
                 const [year, month, day] = item.dueDate.split("-");
                 const due = new Date(`${item.dueDate}T12:00:00`);
                 const late = Math.max(0, Math.round((Date.now() - due.getTime()) / 86400000));

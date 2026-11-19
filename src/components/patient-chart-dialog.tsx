@@ -13,6 +13,7 @@ import { PatientFields } from "@/components/patient-fields";
 import { OdontogramPanel } from "@/components/odontogram-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { saveNote, savePatient, saveQuestionnaire } from "@/server/actions/clinical";
+import { markProcedure } from "@/server/actions/flows";
 
 const TABS = [
   ["cadastrais", "Dados cadastrais"],
@@ -366,7 +367,20 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
                 </Panel>
               ) : <p className="text-sm">Financeiro bloqueado neste perfil.</p>
             ) : null}
-            {["caracteristicas", "confidenciais", "albuns", "correspondencias", "consentimentos", "indicacoes", "seo", "captacao", "sms", "whatsapp", "desenvolvimento", "guias", "procedimentos", "proteses", "exames", "prescricoes", "atestados", "recebimentos", "faturar", "notas", "excluidos", "contas", "serasa", "credito", "lgpd"].includes(sec) ? (
+            {sec === "procedimentos" ? (
+              <Panel>
+                <h2 className="mb-3 font-semibold">Procedimentos</h2>
+                {budgets.flatMap((budget) => bundle.items.filter((item) => item.budgetId === budget.id)).map((item) => (
+                  <form key={item.id} action={markProcedure} className="mb-2 flex items-center gap-2 text-sm">
+                    <input type="hidden" name="itemId" value={item.id} />
+                    <input type="checkbox" name="done" defaultChecked={item.status === "realizado"} />
+                    <span>{item.name}{item.regionCode ? ` · ${item.regionCode}` : ""} · {item.status}</span>
+                    <button className="co-btn ghost" type="submit">Salvar</button>
+                  </form>
+                ))}
+              </Panel>
+            ) : null}
+            {["caracteristicas", "confidenciais", "albuns", "correspondencias", "consentimentos", "indicacoes", "seo", "captacao", "sms", "whatsapp", "desenvolvimento", "guias", "proteses", "exames", "prescricoes", "atestados", "recebimentos", "faturar", "notas", "excluidos", "contas", "serasa", "credito", "lgpd"].includes(sec) ? (
               <Panel>
                 <h2 className="mb-2 font-semibold">{menu.find(([key]) => key === sec)?.[1]}</h2>
                 <p className="text-sm text-[#5e6278]">—</p>

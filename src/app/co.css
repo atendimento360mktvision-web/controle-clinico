@@ -255,7 +255,10 @@ body {
 .profile-warn small { color: #8d2340; }
 .home-banners { grid-template-columns: 1fr; }
 .top-score { color: #8e909a; font-size: 13px; }
-.co-search { display: flex; align-items: center; gap: 8px; }
+.co-search { position: relative; display: flex; align-items: center; gap: 8px; }
+.search-hits { position: absolute; z-index: 20; top: 42px; left: 0; right: 0; display: grid; background: #fff; border-radius: 12px; box-shadow: var(--shadow-200); }
+.search-hits a { display: grid; padding: 8px 10px; }
+.search-hits strong { color: #0b244c; }
 .rail-pin { margin-top: auto; }
 .rail-flag, .rail-avatar { margin-bottom: 8px; }
 .dash-cards article { position: relative; }

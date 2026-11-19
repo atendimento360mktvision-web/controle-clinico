@@ -3,6 +3,7 @@ import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { formatDateTime } from "@/lib/format";
 import { generateReminders } from "@/server/actions/admin";
+import { saveStaffReminder } from "@/server/actions/flows";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader, Panel } from "@/components/fields";
 import { StatusBadge } from "@/components/status-badge";
@@ -29,6 +30,12 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
         <Link href="/lembretes?filtro=resolvidos" className={filtro === "resolvidos" ? "is-on" : ""}>Resolvidos recentemente</Link>
       </aside>
       <div>
+      <Panel className="mb-4">
+        <h2 className="mb-2 font-semibold">Novo lembrete</h2>
+        <ActionForm action={saveStaffReminder} submitLabel="+ Novo Lembrete">
+          <input name="body" required placeholder="Lembrete interno da equipe" className="h-9 w-full rounded-lg border px-2" />
+        </ActionForm>
+      </Panel>
       <Panel className="mb-4">
         <ActionForm action={generateReminders} submitLabel="Gerar lembretes de amanhã">
           <p className="text-sm text-[#5C6B78]">Também marca retornos pendentes vencidos. A rotina diária faz o mesmo uma vez por dia.</p>

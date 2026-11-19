@@ -12,6 +12,8 @@ const FILTERS = [
   ["realizado", "Realizados"],
   ["em_aberto", "Em Aberto"],
   ["aguardando_aprovacao", "Aguardando Aprovação"],
+  ["manutencao", "Manutenções/Sessões"],
+  ["diagnostico", "Diagnósticos"],
 ] as const;
 
 export default async function ProceduresPage({ searchParams }: { searchParams: Promise<{ status?: string; nome?: string; paciente?: string; periodo?: string; profissional?: string; especialidade?: string }> }) {
@@ -24,7 +26,10 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
   const rows = bundle.items.filter((item) => {
     const budget = bundle.budgets.find((candidate) => candidate.id === item.budgetId);
     if (!budget) return false;
-    const matchesStatus = status === "aguardando_aprovacao" || status === "em_aberto" ? budget.status === status : item.status === status;
+    const matchesStatus = status === "manutencao" ? /manuten|sess[aã]o/i.test(item.name)
+      : status === "diagnostico" ? /diagn|avalia/i.test(item.name)
+      : status === "aguardando_aprovacao" || status === "em_aberto" ? budget.status === status
+      : item.status === status;
     if (!matchesStatus) return false;
     if (params.nome && !item.name.toLowerCase().includes(params.nome.toLowerCase())) return false;
     if (params.especialidade && item.specialty !== params.especialidade) return false;

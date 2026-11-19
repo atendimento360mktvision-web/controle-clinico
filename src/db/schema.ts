@@ -238,6 +238,42 @@ export const budgetItems = pgTable("budget_items", {
   status: text("status").notNull(),
 });
 
+export const deals = pgTable("deals", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  patientId: text("patient_id").references(() => patients.id, { onDelete: "set null" }),
+  contactName: text("contact_name").notNull(),
+  phone: text("phone"),
+  stage: text("stage").notNull(),
+  valueCents: integer("value_cents").notNull().default(0),
+  ownerName: text("owner_name"),
+  createdAt: timestamps.createdAt,
+  updatedAt: timestamps.updatedAt,
+});
+
+export const staffReminders = pgTable("staff_reminders", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  authorName: text("author_name").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamps.createdAt,
+});
+
+export const internalMessages = pgTable("internal_messages", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  room: text("room").notNull(),
+  authorName: text("author_name").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamps.createdAt,
+});
+
 export const budgetFollowups = pgTable("budget_followups", {
   id: text("id").primaryKey(),
   budgetId: text("budget_id")

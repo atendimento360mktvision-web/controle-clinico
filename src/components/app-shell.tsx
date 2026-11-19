@@ -40,7 +40,7 @@ const MODULES: {
       { href: "/gestao", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel" },
       { href: "/pacientes", label: "Prontuários", icon: "folder_shared", testid: "nav-prontuarios" },
       { href: "/em-breve?titulo=Mala Direta", label: "Mala Direta", icon: "forward_to_inbox", testid: "nav-mala" },
-      { href: "/em-breve?titulo=Gestão de Negócios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
+      { href: "/negocios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
       { href: "/em-breve?titulo=Gestão de Contratos", label: "Gestão de Contratos", icon: "contract", testid: "nav-contratos" },
     ],
   },
@@ -55,7 +55,7 @@ const MODULES: {
       { href: "/conversas", label: "Conversas ZaiONe", icon: "chat", testid: "nav-conversas" },
       { href: "/retornos", label: "Controle de Retornos", icon: "replay", testid: "nav-retornos" },
       { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
-      { href: "/financeiro", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes", permission: "financeiro" },
+      { href: "/movimentacoes", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes" },
       { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
       { href: "/em-breve?titulo=Consultar Remunerações", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes", permission: "somente_admin" },
       { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
@@ -88,8 +88,8 @@ const MODULES: {
 ];
 
 function moduleFor(pathname: string): ModuleId {
-  if (pathname === "/" || pathname.startsWith("/pacientes") || pathname.startsWith("/gestao")) return "pacientes";
-  if (pathname.startsWith("/dashboard") || pathname.startsWith("/fluxo") || pathname.startsWith("/agenda") || pathname.startsWith("/conversas")) return "atendimentos";
+  if (pathname === "/" || pathname.startsWith("/pacientes") || pathname.startsWith("/gestao") || pathname.startsWith("/negocios")) return "pacientes";
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/fluxo") || pathname.startsWith("/agenda") || pathname.startsWith("/conversas") || pathname.startsWith("/movimentacoes")) return "atendimentos";
   if (pathname.startsWith("/admin")) return "admin";
   if (pathname.startsWith("/estoque")) return "estoque";
   if (pathname.startsWith("/financeiro")) return "financeiro";
@@ -143,6 +143,7 @@ export function AppShell({
   useEffect(() => { setOpenModule(moduleFor(pathname)); }, [pathname]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [hits, setHits] = useState<{ id: string; fullName: string; chartNumber: string | null; nickname: string | null; cpf: string | null }[]>([]);
   const current = MODULES.find((item) => item.id === openModule) ?? MODULES[1];
   const initials = userName
     .split(" ")
@@ -253,7 +254,22 @@ export function AppShell({
             }}
           >
             <span className="ms">search</span>
-            <input name="q" autoComplete="off" placeholder="Pesquisar Paciente" aria-label="Pesquisar Paciente" suppressHydrationWarning />
+            <input name="q" autoComplete="off" placeholder="Pesquisar Paciente" aria-label="Pesquisar Paciente" suppressHydrationWarning onChange={async (event) => {
+              const q = event.target.value.trim();
+              if (q.length < 2) { setHits([]); return; }
+              const response = await fetch(`/api/busca?q=${encodeURIComponent(q)}`);
+              setHits(response.ok ? await response.json() : []);
+            }} />
+            {hits.length > 0 ? (
+              <div className="search-hits">
+                {hits.map((hit) => (
+                  <Link key={hit.id} prefetch={false} href={`/pacientes/${hit.id}`} onClick={() => setHits([])}>
+                    <strong>{hit.nickname || hit.fullName}</strong>
+                    <span>{hit.chartNumber ?? "000000"} · {hit.fullName} · {hit.cpf ?? "sem CPF"}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
             <Link prefetch={false} href="/pacientes/novo" className="co-btn" aria-label="Cadastrar paciente">Cadastrar</Link>
           </form>
           <div className="co-top-icons">
