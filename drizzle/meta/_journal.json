@@ -71,6 +71,20 @@
       "when": 1794970000000,
       "tag": "0009_aniversariantes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794980000000,
+      "tag": "0010_sexo_aniversariantes",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794990000000,
+      "tag": "0011_curva_dashboard",
+      "breakpoints": true
     }
   ]
 }

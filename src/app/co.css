@@ -1045,7 +1045,10 @@ html.is-window .co-workspace { margin: 0; }
 .flow-col.is-scroll { max-height: none; overflow: visible; }
 .flow-col h2 { font-size: 15px; font-weight: 800; padding: 6px; }
 .flow-scroll { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 1 1 auto; min-height: 240px; max-height: calc(100vh - 280px); overflow: auto; border: 1px solid #cfd3dc; border-radius: 8px; background: #f4f6f8; padding: 6px; }
-.flow-card { display: flex; flex: 0 0 auto; height: auto; min-height: unset; overflow: visible; justify-content: space-between; gap: 12px; margin: 0 0 14px; background: white; border-radius: 8px; border-left: 4px solid #3bac4d; padding: 12px 14px; }
+.flow-card { display: flex; flex: 0 0 auto; height: auto; min-height: unset; overflow: visible; justify-content: space-between; gap: 8px; margin: 0 0 8px; background: white; border-radius: 8px; border-left: 4px solid #3bac4d; padding: 6px 8px; }
+.flow-card .seal-ok, .flow-card .seal-wait, .flow-card .seal-bad { display: inline-block; margin-bottom: 2px; }
+.seal-wait { display: inline-block; border-radius: 999px; background: #fff6e8; color: #9a5b12; font-size: 11px; font-weight: 800; padding: 1px 8px; }
+.seal-bad { display: inline-block; border-radius: 999px; background: #fde8ef; color: #c4234a; font-size: 11px; font-weight: 800; padding: 1px 8px; }
 .flow-card p { margin: 0; line-height: 1.3; font-size: 13px; white-space: normal; }
 .flow-card .round { width: 28px; height: 28px; }
 .flow-side { gap: 4px; flex: 0 0 auto; }
@@ -1155,10 +1158,11 @@ html.is-window .co-workspace { margin: 0; }
 .ag-bars i { display: block; height: 10px; border-radius: 999px; background: #2267b8; min-width: 0; }
 .ag202-map { width: 100%; min-width: 0; overflow-x: auto; }
 .ag202-map table { width: 100%; table-layout: fixed; }
+.ag202-map td, .ag202-map th { padding: 1px 2px; vertical-align: middle; }
 .ag-map-day { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.15; margin-bottom: 4px; }
 .ag-map-day small, .ag-map-day b { display: block; }
 .ag-map-quarters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
-.ag-map-quarters em { display: grid; min-height: 22px; place-items: center; border-radius: 4px; font-style: normal; font-size: 11px; }
+.ag-map-quarters em { display: grid; height: 14px; min-height: 0; place-items: center; border-radius: 3px; font-style: normal; font-size: 9px; line-height: 1; }
 .ag-map-quarters em.free { background: #fff; color: #8e909a; }
 .ag-map-quarters em.busy { background: #0f4a9a; color: #fff; }
 .ag202-tip { position: fixed; z-index: 80; width: 220px; transform: translate(-20px, -110%); border-radius: 8px; background: #f4f5f7; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.16); pointer-events: none; }
@@ -1181,7 +1185,7 @@ html.is-window .co-workspace { margin: 0; }
 @media (max-width: 800px) { .lgpd-cards { grid-template-columns: 1fr 1fr; } }
 .dash-menu button.is-on { background: #e8f0fb; color: #0f4a9a; }
 .birthday-card { border-radius: 12px; background: #f4f7fb; padding: 12px; }
-.birthday-card ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.birthday-card ul { display: grid; gap: 8px; max-height: 280px; margin: 8px 0 0; padding: 0 4px 0 0; overflow-y: auto; list-style: none; }
 .birthday-card li { display: flex; align-items: center; gap: 10px; }
 .birthday-card li span { display: grid; width: 42px; text-align: center; color: #0f4a9a; }
 .birthday-card li strong { font-size: 18px; line-height: 1; }

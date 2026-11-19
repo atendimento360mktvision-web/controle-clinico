@@ -155,6 +155,7 @@ export function FlowBoard({
                         }}
                       >
                         <div>
+                          <span className={row.status === "confirmado" ? "seal-ok" : row.status === "faltou" || row.status === "cancelado" ? "seal-bad" : "seal-wait"}>{row.status === "confirmado" ? "Confirmado" : row.status === "agendado" ? "Agendado" : row.status === "chegou" ? "Em espera" : row.status === "em_atendimento" ? "Em atendimento" : row.status === "concluido" ? "Atendido" : row.status === "faltou" ? "Faltou" : "Desmarcado"}</span>
                           <p className="font-medium text-[#173942]">{row.time}</p>
                           <p>{row.patientName}</p>
                           <p className="text-[#5C6B78]">{row.professionalName}</p>
