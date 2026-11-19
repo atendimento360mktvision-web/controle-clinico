@@ -87,9 +87,11 @@ test("arrastar um cartão do fluxo grava o id do elemento arrastado", async ({ p
     }
   }
   const source = cards.nth(index);
+  await source.scrollIntoViewIfNeeded();
   const id = await source.getAttribute("data-appointment-id");
   const diego = aguardando.locator("[data-appointment-id]", { hasText: /Diego/ }).filter({ hasText: "09:00" });
   const diegoId = (await diego.count()) ? await diego.first().getAttribute("data-appointment-id") : null;
+  await espera.scrollIntoViewIfNeeded();
   const from = await source.boundingBox();
   const to = await espera.boundingBox();
   if (!from || !to || !id) throw new Error("cartão ou coluna sem posição");

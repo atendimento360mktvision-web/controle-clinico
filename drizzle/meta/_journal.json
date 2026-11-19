@@ -85,6 +85,13 @@
       "when": 1794990000000,
       "tag": "0011_curva_dashboard",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795000000000,
+      "tag": "0012_curva_futuro",
+      "breakpoints": true
     }
   ]
 }

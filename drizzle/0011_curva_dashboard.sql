@@ -8,9 +8,16 @@ SELECT
   (slot.day + make_time(slot.hour, 0, 0)) AT TIME ZONE 'America/Sao_Paulo',
   (slot.day + make_time(slot.hour, 30, 0)) AT TIME ZONE 'America/Sao_Paulo',
   'procedimento',
-  CASE WHEN slot.kind = 'falta' THEN 'faltou' ELSE 'concluido' END,
+  CASE
+    WHEN slot.day >= (now() AT TIME ZONE 'America/Sao_Paulo')::date THEN 'agendado'
+    WHEN slot.kind = 'falta' THEN 'faltou'
+    ELSE 'concluido'
+  END,
   CASE WHEN slot.kind = 'orto' THEN 'manutenção orto' ELSE 'consulta de rotina' END,
-  CASE WHEN slot.kind = 'falta' THEN 'Contato fictício registrado.' ELSE NULL END
+  CASE
+    WHEN slot.kind = 'falta' AND slot.day < (now() AT TIME ZONE 'America/Sao_Paulo')::date THEN 'Contato fictício registrado.'
+    ELSE NULL
+  END
 FROM (
   SELECT
     days.n,

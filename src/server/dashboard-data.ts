@@ -67,7 +67,7 @@ export async function loadDashboard(): Promise<DashboardView | null> {
     const orto = rows.filter((item) => isOrto(item)).length;
     days.push({
       label: cursor.slice(8, 10),
-      agendados: rows.filter((item) => item.status === "agendado" || item.status === "confirmado").length,
+      agendados: rows.filter((item) => item.status !== "cancelado").length,
       faltas: rows.filter((item) => item.status === "faltou").length,
       atendidos: rows.filter((item) => item.status === "concluido").length,
       orto,
