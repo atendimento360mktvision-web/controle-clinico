@@ -36,6 +36,12 @@ test("produção e aquisição mostram números e o csv", async ({ page }) => {
     })));
     const widest = Math.max(...metrics.map((item) => item.width));
     const narrowest = Math.min(...metrics.map((item) => item.width));
+    const firstRatio = await finance.locator(".funnel-row").first().evaluate((row) => {
+      const track = row.querySelector(".funnel-track")!.getBoundingClientRect().width;
+      const band = row.querySelector(".funnel-band")!.getBoundingClientRect().width;
+      return track ? band / track : 0;
+    });
+    expect(firstRatio).toBeGreaterThan(0.99);
     expect(widest).toBeGreaterThan(0);
     expect(new Set(metrics.map((item) => Math.round(item.width))).size).toBeGreaterThan(1);
     expect(narrowest / widest).toBeGreaterThan(0.05);

@@ -15,6 +15,16 @@ test("a página cabe na tela em 1280, 768 e 390", async ({ page }) => {
     for (const route of routes) {
       await page.goto(route);
       await expect(page.locator(".co-top")).toBeVisible();
+      if (width > 1100) await expect(page.locator(".top-more")).toBeHidden();
+      else await expect(page.locator(".top-more")).toBeVisible();
+      const ligatures = await page.locator(".co-top .ms").evaluateAll((nodes) => nodes.filter((node) => {
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden") return false;
+        const box = node.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return false;
+        return box.width > 32;
+      }).map((node) => `${(node.textContent ?? "").trim()} ${Math.round(node.getBoundingClientRect().width)}px`));
+      expect(ligatures, `${route} em ${width}px`).toEqual([]);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `${route} em ${width}px`).toBeLessThanOrEqual(0);
     }

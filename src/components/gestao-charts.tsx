@@ -36,8 +36,8 @@ function FunnelList({ title, steps }: { title: string; steps: FunnelStep[] }) {
                   style={{ width: `${width}%`, background: FUNNEL_COLORS[index % FUNNEL_COLORS.length] }}
                   onClick={() => setOpen(shown ? null : step.name)}
                 />
-                <span className="funnel-guide" aria-hidden="true" />
               </div>
+              <span className="funnel-guide" aria-hidden="true" />
               <a className="funnel-label" href={step.href} data-count={step.count} data-prev={step.prev}>
                 <span className="funnel-name">{step.name}</span>
                 <strong>{quantity}{value ? ` · ${value}` : ""}</strong>

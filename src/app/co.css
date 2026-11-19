@@ -3,7 +3,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: block;
-  src: url("/fonts/material-symbols-outlined.65bf7d52d4.woff2") format("woff2");
+  src: url("/fonts/material-symbols-outlined.a9e6454516.woff2") format("woff2");
 }
 
 @font-face {
@@ -770,7 +770,7 @@ html.is-window .co-workspace { margin: 0; }
 .co-search { height: 40px; min-width: 0; border-radius: 10px; }
 .top-tools { display: flex; align-items: center; gap: 4px; }
 .top-tool-label { display: none; }
-.top-more { display: none; width: 34px; height: 34px; place-items: center; border-radius: 999px; color: var(--blue-700); }
+.co-top-icons .top-more { display: none; width: 34px; height: 34px; place-items: center; border-radius: 999px; color: var(--blue-700); }
 .clinic-switch-slot { min-width: 0; max-width: 220px; }
 .clinic-switch-slot select { max-width: 100%; }
 .clinic-switch-placeholder { width: 100%; max-width: 140px; }
@@ -791,7 +791,7 @@ html.is-window .co-workspace { margin: 0; }
 }
 
 @media (max-width: 1100px) {
-  .top-more { display: grid; }
+  .co-top-icons .top-more { display: grid; }
   .top-score { display: none; }
   .top-tools {
     display: none;
@@ -1145,10 +1145,10 @@ html.is-window .co-workspace { margin: 0; }
 .funnel-card { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: 16px; }
 .funnel-card h3 { margin: 0; font-size: 16px; color: #0b244c; }
 .funnel-bands { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }
-.funnel-row { position: relative; display: grid; grid-template-columns: minmax(72px, 1fr) minmax(0, 48%); align-items: center; gap: 8px; min-width: 0; }
-.funnel-track { display: flex; align-items: center; min-width: 0; }
-.funnel-band { display: block; height: 28px; min-width: 10%; max-width: calc(100% - 14px); border: 0; border-radius: 8px; padding: 0; cursor: pointer; transition: width .45s ease; }
-.funnel-guide { flex: 1 1 14px; min-width: 14px; border-top: 1px solid #b7c0cc; }
+.funnel-row { position: relative; display: grid; grid-template-columns: minmax(72px, 1fr) 14px minmax(0, 48%); align-items: center; gap: 8px; min-width: 0; }
+.funnel-track { min-width: 0; }
+.funnel-band { display: block; height: 28px; min-width: 10%; max-width: 100%; border: 0; border-radius: 8px; padding: 0; cursor: pointer; transition: width .45s ease; }
+.funnel-guide { align-self: center; border-top: 1px solid #b7c0cc; }
 .funnel-label { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; min-width: 0; max-width: 100%; color: #1d2433; font-weight: 700; text-decoration: none; white-space: normal; overflow: visible; }
 .funnel-name, .funnel-label strong { min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-overflow: clip; }
 .funnel-tip { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; width: max-content; max-width: 100%; padding: 8px 10px; border-radius: 8px; background: #0b244c; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: normal; opacity: 0; visibility: hidden; pointer-events: none; }
