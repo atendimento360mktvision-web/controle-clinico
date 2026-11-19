@@ -73,12 +73,12 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
           </form>
           <p className="home-lead">{data.since.split("-").reverse().join("/")} a {data.until.split("-").reverse().join("/")}</p>
           <div className="dash-cards gestao-cards">
-            <article><b>{data.summary.attended}</b><span>Atendidos</span></article>
+            <article><b>{new Intl.NumberFormat("pt-BR").format(data.summary.attended)}</b><span>Atendidos</span></article>
             <article><b>{formatCents(data.summary.producedCents)}</b><span>Produzido</span></article>
             <article className="is-olive"><b>{formatCents(data.summary.receivedCents)}</b><span>Recebido</span></article>
             <article><b>{formatCents(data.summary.commissionCents)}</b><span>Comissão</span></article>
             <article><b>{formatCents(data.summary.ticketCents)}</b><span>Ticket médio</span></article>
-            <article><b>{data.summary.occupancy}%</b><span>Taxa de ocupação</span></article>
+            <article><b>{new Intl.NumberFormat("pt-BR").format(data.summary.occupancy)}%</b><span>Taxa de ocupação</span></article>
           </div>
           <div className="gestao-sort">
             {[["produzido", "Produzido"], ["recebido", "Recebido"], ["comissao", "Comissão"], ["atendidos", "Atendidos"], ["faltas", "Faltas"], ["nome", "Nome"]].map(([key, label]) => (
@@ -93,8 +93,8 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
               {data.rows.map((row) => (
                 <tr key={row.id}>
                   <td><i className="gestao-avatar" style={{ background: row.color }}>{row.name.replace(/^(Dr\.|Dra\.)\s*/i, "").slice(0, 1)}</i>{row.name}</td>
-                  <td>{row.attended}</td>
-                  <td>{row.absences}</td>
+                  <td>{new Intl.NumberFormat("pt-BR").format(row.attended)}</td>
+                  <td>{new Intl.NumberFormat("pt-BR").format(row.absences)}</td>
                   <td>{formatCents(row.producedCents)}</td>
                   <td>{formatCents(row.receivedCents)}</td>
                   <td>{formatCents(row.commissionCents)} <small>{row.percent}% {row.basis}</small></td>
@@ -113,7 +113,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
           <ul className="occ-list">
             {data.occupancy.map((room) => (
               <li key={room.id}>
-                <div><b>{room.name}</b><span>{room.hours} h de {room.capacity} h · {room.percent}%</span></div>
+                <div><b>{room.name}</b><span>{new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(room.hours)} h de {new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(room.capacity)} h · {new Intl.NumberFormat("pt-BR").format(room.percent)}%</span></div>
                 <i><em style={{ width: `${Math.min(100, room.percent)}%`, background: room.color }} /></i>
               </li>
             ))}
@@ -189,11 +189,14 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
             </>
           ) : null}
           {filters.funil === "indicacoes" ? (
-            data.ranking.length === 0 ? <p className="home-lead">Nenhuma indicação neste período.</p> : (
-              <ol className="gestao-rank">
-                {data.ranking.map((row, index) => <li key={row.name}><b>{index + 1}. {row.name}</b><span>{row.count} paciente{row.count === 1 ? "" : "s"}</span></li>)}
-              </ol>
-            )
+            <>
+              {data.unnamedReferrals > 0 ? <p className="home-lead">{new Intl.NumberFormat("pt-BR").format(data.unnamedReferrals)} sem origem informada</p> : null}
+              {data.ranking.length === 0 ? <p className="home-lead">Nenhuma indicação com origem neste período.</p> : (
+                <ol className="gestao-rank">
+                  {data.ranking.map((row, index) => <li key={row.name}><b>{index + 1}. {row.name}</b><span>{new Intl.NumberFormat("pt-BR").format(row.count)} paciente{row.count === 1 ? "" : "s"}</span></li>)}
+                </ol>
+              )}
+            </>
           ) : null}
         </section>
       ) : null}

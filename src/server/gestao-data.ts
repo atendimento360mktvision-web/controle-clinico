@@ -178,20 +178,23 @@ export async function loadGestao(params: Record<string, string | undefined>) {
 
   const patients = bundle.patients;
   const windowPatients = patients.filter((patient) => inRange(clinicParts(patient.createdAt).isoDate));
-  const scheduled = new Set(bundle.appointments.filter((item) => item.type !== "compromisso" && inRange(clinicParts(item.startAt).isoDate)).map((item) => item.patientId));
-  const attended = new Set(bundle.appointments.filter((item) => item.status === "concluido" && inRange(clinicParts(item.startAt).isoDate)).map((item) => item.patientId));
-  const quoted = new Set(bundle.budgets.filter((item) => inRange(clinicParts(item.createdAt).isoDate) && item.status !== "cancelado").map((item) => item.patientId));
-  const negotiating = bundle.budgets.filter((item) => ["em_aberto", "aguardando_aprovacao"].includes(item.status) && inRange(clinicParts(item.createdAt).isoDate));
-  const contracted = new Set(bundle.contracts.filter((item) => inRange(clinicParts(item.createdAt).isoDate)).map((item) => item.patientId));
-  const paid = new Set(bundle.payments.filter((item) => item.status === "recebido" && inRange(clinicParts(item.paidAt ?? item.createdAt).isoDate)).map((item) => item.patientId));
-  const moneyOf = (ids: string[]) => bundle.items.filter((item) => ids.includes(bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId ?? "") && item.status !== "cancelado").reduce((sum, item) => sum + item.priceCents, 0);
+  const cohort = new Set(windowPatients.map((patient) => patient.id));
+  const visitInWindow = (patientId: string, status?: string) => bundle.appointments.some((item) => item.patientId === patientId && item.type !== "compromisso" && inRange(clinicParts(item.startAt).isoDate) && (!status || item.status === status));
+  const scheduledIds = [...cohort].filter((id) => visitInWindow(id));
+  const attendedIds = scheduledIds.filter((id) => visitInWindow(id, "concluido"));
+  const quotedIds = attendedIds.filter((id) => bundle.budgets.some((item) => item.patientId === id && item.status !== "cancelado" && inRange(clinicParts(item.createdAt).isoDate)));
+  const contractedIds = quotedIds.filter((id) => bundle.contracts.some((item) => item.patientId === id && inRange(clinicParts(item.createdAt).isoDate)));
+  const paidIds = contractedIds.filter((id) => bundle.payments.some((item) => item.patientId === id && item.status === "recebido" && inRange(clinicParts(item.paidAt ?? item.createdAt).isoDate)));
+  const visitValue = (ids: string[], onlyDone: boolean) => bundle.appointments.filter((item) => ids.includes(item.patientId) && item.type !== "compromisso" && inRange(clinicParts(item.startAt).isoDate) && (!onlyDone || item.status === "concluido")).reduce((sum, visit) => sum + bundle.links.filter((link) => link.appointmentId === visit.id).reduce((inner, link) => inner + (bundle.items.find((item) => item.id === link.budgetItemId)?.priceCents ?? 0), 0), 0);
+  const budgetValue = (ids: string[]) => bundle.budgets.filter((budget) => ids.includes(budget.patientId) && budget.status !== "cancelado" && inRange(clinicParts(budget.createdAt).isoDate)).reduce((sum, budget) => sum + bundle.items.filter((item) => item.budgetId === budget.id && item.status !== "cancelado").reduce((inner, item) => inner + item.priceCents, 0), 0);
+  const negotiating = bundle.budgets.filter((item) => cohort.has(item.patientId) && ["em_aberto", "aguardando_aprovacao"].includes(item.status) && inRange(clinicParts(item.createdAt).isoDate));
   const rawSteps = [
-    { name: "Novos", ids: windowPatients.map((patient) => patient.id), cents: moneyOf(windowPatients.map((patient) => patient.id)) },
-    { name: "Agendamentos", ids: [...scheduled], cents: 0 },
-    { name: "Atendimentos", ids: [...attended], cents: 0 },
-    { name: "Orçamentos", ids: [...quoted], cents: moneyOf([...quoted]) },
-    { name: "Contratos", ids: [...contracted], cents: bundle.contracts.filter((item) => contracted.has(item.patientId) && inRange(clinicParts(item.createdAt).isoDate)).reduce((sum, item) => sum + item.totalCents, 0) },
-    { name: "Financeiro", ids: [...paid], cents: bundle.payments.filter((item) => item.status === "recebido" && paid.has(item.patientId) && inRange(clinicParts(item.paidAt ?? item.createdAt).isoDate)).reduce((sum, item) => sum + item.amountCents, 0) },
+    { name: "Novos", ids: [...cohort], cents: budgetValue([...cohort]) },
+    { name: "Agendamentos", ids: scheduledIds, cents: visitValue(scheduledIds, false) },
+    { name: "Atendimentos", ids: attendedIds, cents: visitValue(attendedIds, true) },
+    { name: "Orçamentos", ids: quotedIds, cents: budgetValue(quotedIds) },
+    { name: "Contratos", ids: contractedIds, cents: bundle.contracts.filter((item) => contractedIds.includes(item.patientId) && inRange(clinicParts(item.createdAt).isoDate)).reduce((sum, item) => sum + item.totalCents, 0) },
+    { name: "Financeiro", ids: paidIds, cents: bundle.payments.filter((item) => item.status === "recebido" && paidIds.includes(item.patientId) && inRange(clinicParts(item.paidAt ?? item.createdAt).isoDate)).reduce((sum, item) => sum + item.amountCents, 0) },
   ];
   const first = rawSteps[0]?.ids.length ?? 0;
   const steps: Step[] = rawSteps.map((step, index) => {
@@ -200,7 +203,7 @@ export async function loadGestao(params: Record<string, string | undefined>) {
       name: step.name,
       count: step.ids.length,
       cents: step.cents,
-      prev: previous ? Math.round((step.ids.length / previous) * 100) : 0,
+      prev: previous ? Math.min(100, Math.round((step.ids.length / previous) * 100)) : 0,
       total: first ? Math.round((step.ids.length / first) * 100) : 0,
       ids: step.ids,
     };
@@ -221,18 +224,23 @@ export async function loadGestao(params: Record<string, string | undefined>) {
   const origins = (Object.keys(ORIGIN_LABEL) as Origin[]).map((origin) => {
     const group = windowPatients.filter((patient) => patient.origin === origin);
     const ids = group.map((patient) => patient.id);
-    const done = ids.filter((id) => attended.has(id)).length;
-    const signed = ids.filter((id) => contracted.has(id)).length;
+    const done = ids.filter((id) => attendedIds.includes(id)).length;
+    const signed = ids.filter((id) => contractedIds.includes(id)).length;
     return { origin, label: ORIGIN_LABEL[origin], count: ids.length, attended: done, contracted: signed, rate: ids.length ? Math.round((signed / ids.length) * 100) : 0, ids };
   }).filter((row) => row.count > 0);
   const byProfessional = people.map((person) => {
     const ids = [...new Set(bundle.appointments.filter((item) => item.professionalId === person.id && item.status === "concluido" && inRange(clinicParts(item.startAt).isoDate)).map((item) => item.patientId))];
-    const signed = ids.filter((id) => contracted.has(id)).length;
+    const signed = ids.filter((id) => contractedIds.includes(id)).length;
     return { id: person.id, name: person.name, count: ids.length, contracted: signed, rate: ids.length ? Math.round((signed / ids.length) * 100) : 0, ids };
   }).filter((row) => row.count > 0);
   const referrals = new Map<string, string[]>();
+  let unnamedReferrals = 0;
   for (const patient of patients.filter((item) => item.origin === "indicacao" && inRange(clinicParts(item.createdAt).isoDate))) {
-    const name = patient.originDetail?.trim() || "Não informado";
+    const name = patient.originDetail?.trim() ?? "";
+    if (!name) {
+      unnamedReferrals += 1;
+      continue;
+    }
     referrals.set(name, [...(referrals.get(name) ?? []), patient.id]);
   }
   const ranking = [...referrals.entries()].map(([name, ids]) => ({ name, count: ids.length, ids })).sort((a, b) => b.count - a.count);
@@ -254,6 +262,7 @@ export async function loadGestao(params: Record<string, string | undefined>) {
     origins,
     byProfessional,
     ranking,
+    unnamedReferrals,
     names: new Map(patients.map((patient) => [patient.id, patient.fullName])),
   };
 }

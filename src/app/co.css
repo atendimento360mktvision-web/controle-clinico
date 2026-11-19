@@ -1103,8 +1103,12 @@ html.is-window .co-workspace { margin: 0; }
 .day-pills a.is-on { background: #2267b8; color: #fff; }
 .funnel-card { display: grid; grid-template-columns: minmax(0, 280px) minmax(120px, 1fr); align-items: center; background: #f4f5f7; border: 0; border-radius: 12px; }
 .funnel-card ul { margin: 0; padding: 8px 12px; list-style: none; }
-.funnel-card li { margin: 4px 0; font-weight: 700; color: #1d2433; }
-.funnel-card li small { display: block; font-weight: 500; color: #5c6b78; }
+.funnel-card li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; margin: 8px 0; font-weight: 700; color: #1d2433; }
+.funnel-card li a { min-width: 0; }
+.funnel-card li b { white-space: nowrap; text-align: right; }
+.funnel-card li small { grid-column: 1 / -1; display: block; font-weight: 500; color: #5c6b78; }
+.prod-bars .bar-row { grid-template-columns: minmax(88px, 150px) minmax(0, 1fr) max-content; }
+.prod-bars .bar-row b { white-space: nowrap; padding-left: 8px; }
 .gestao-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; }
 .gestao-filters label { display: grid; gap: 4px; font-size: 13px; color: #173942; }
 .gestao-filters select, .gestao-filters button, .gestao-download { height: 36px; border: 1px solid #c9d0d6; border-radius: 8px; background: #fff; padding: 0 10px; }

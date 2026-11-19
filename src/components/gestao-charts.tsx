@@ -24,9 +24,13 @@ function FunnelList({ title, steps, money }: { title: string; steps: FunnelStep[
       <ul>
         {steps.map((step) => (
           <li key={step.name}>
-            <a href={step.href}>{step.name}</a>
-            <b>{step.count}{money ? ` · ${(step.cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}</b>
-            <small>{step.prev}% da anterior · {step.total}% do total</small>
+            <a href={step.href} data-count={step.count}>{step.name}</a>
+            {" "}
+            <b>
+              {new Intl.NumberFormat("pt-BR").format(step.count)}
+              {money && step.cents > 0 ? ` · ${new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(step.cents / 100)}` : ""}
+            </b>
+            <small data-prev={step.prev}>{new Intl.NumberFormat("pt-BR").format(step.prev)}% da anterior · {new Intl.NumberFormat("pt-BR").format(step.total)}% do total</small>
           </li>
         ))}
       </ul>
@@ -43,16 +47,26 @@ export function FunnelPair({ finance, business }: { finance: FunnelStep[]; busin
   );
 }
 
+function moneyTick(reais: number) {
+  if (Math.abs(reais) >= 1000) {
+    const mil = reais / 1000;
+    const digits = Math.abs(mil) >= 10 ? 0 : 1;
+    return `R$ ${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(mil)} mil`;
+  }
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(reais);
+}
+
 export function ProductionBars({ rows }: { rows: { name: string; cents: number; color: string }[] }) {
+  const data = rows.map((row) => ({ ...row, reais: row.cents / 100 }));
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={rows}>
+      <BarChart data={data} margin={{ left: 8, right: 8 }}>
         <CartesianGrid stroke="#e6e8ee" />
         <XAxis dataKey="name" />
-        <YAxis width={48} />
-        <Tooltip />
-        <Bar dataKey="cents" name="Produzido (centavos)">
-          {rows.map((row) => <Cell key={row.name} fill={row.color} />)}
+        <YAxis width={84} tickFormatter={moneyTick} />
+        <Tooltip formatter={(value) => moneyTick(Number(value))} />
+        <Bar dataKey="reais" name="Produzido">
+          {data.map((row) => <Cell key={row.name} fill={row.color} />)}
         </Bar>
       </BarChart>
     </ResponsiveContainer>
