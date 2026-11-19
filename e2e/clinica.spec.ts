@@ -1,6 +1,28 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { todayISO } from "../src/lib/format";
 import { makeCpf } from "../src/lib/rules";
 import { admin, demo } from "./credentials";
+
+async function login(page: Page) {
+  await page.goto("/entrar");
+  await page.getByTestId("login-email").fill(demo.email);
+  await page.getByTestId("login-password").fill(demo.password);
+  await page.getByTestId("login-submit").click();
+}
+
+async function bookOnFlowDay(page: Page, start: string, end: string) {
+  await page.getByTestId("nav-agenda").click();
+  await page.getByRole("button", { name: "Novo Agendamento" }).click();
+  await page.getByTestId("ag-search").fill("Ana Beatriz");
+  await page.getByRole("button", { name: /Ana Beatriz/ }).click();
+  await page.getByLabel("Data").fill(todayISO());
+  await page.getByLabel("Início").fill(start);
+  await page.getByLabel("Fim").fill(end);
+  await page.getByTestId("ag-room").selectOption({ label: "Consultório 1" });
+  await page.getByTestId("ag-skip").check();
+  await page.getByTestId("ag-save").click();
+  await expect(page.getByRole("heading", { name: "Novo Agendamento" })).toHaveCount(0);
+}
 
 test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", async ({ page }) => {
   await page.goto("/entrar");
@@ -32,6 +54,10 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
 
   await page.getByTestId("nav-agenda").click();
   await expect(page.getByRole("heading", { name: "Agendamentos" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Novo Agendamento" }).click();
+  await expect(page.getByPlaceholder("Nome, código ou telefone...")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar Compromisso" })).toBeVisible();
+  await page.getByRole("button", { name: "Fechar" }).click();
   const card = page.locator(".ag202-card", { hasText: "ANA BEATRIZ" }).first();
   await card.click();
   await expect(page.getByRole("button", { name: "Editar" })).toBeVisible();
@@ -67,26 +93,14 @@ test("recepção não vê financeiro, estoque nem administração pela URL", asy
 });
 
 test("arrastar um cartão do fluxo grava o id do elemento arrastado", async ({ page }) => {
-  await page.goto("/entrar");
-  await page.getByTestId("login-email").fill(demo.email);
-  await page.getByTestId("login-password").fill(demo.password);
-  await page.getByTestId("login-submit").click();
+  await login(page);
+  await bookOnFlowDay(page, "21:00", "21:15");
   await page.getByTestId("nav-fluxo").click();
   await expect(page.getByRole("heading", { name: "Fluxo na Clínica" })).toBeVisible();
   const aguardando = page.locator(".flow-col", { has: page.getByRole("heading", { name: /Aguardando/ }) });
   const espera = page.locator(".flow-col", { has: page.getByRole("heading", { name: /Em Espera/ }) });
-  const cards = aguardando.locator("[data-appointment-id]");
-  await expect(cards.first()).toBeVisible();
-  const total = await cards.count();
-  let index = 0;
-  for (let i = 0; i < total; i += 1) {
-    const text = await cards.nth(i).innerText();
-    if (!/Diego/i.test(text)) {
-      index = i;
-      break;
-    }
-  }
-  const source = cards.nth(index);
+  const source = aguardando.locator("[data-appointment-id]", { hasText: "21:00" }).first();
+  await expect(source).toBeVisible();
   await source.scrollIntoViewIfNeeded();
   const id = await source.getAttribute("data-appointment-id");
   const diego = aguardando.locator("[data-appointment-id]", { hasText: /Diego/ }).filter({ hasText: "09:00" });
@@ -103,6 +117,23 @@ test("arrastar um cartão do fluxo grava o id do elemento arrastado", async ({ p
   if (diegoId && diegoId !== id) {
     await expect(aguardando.locator(`[data-appointment-id="${diegoId}"]`)).toBeVisible();
   }
+});
+
+test("dica do compromisso diz Compromisso", async ({ page }) => {
+  await login(page);
+  await page.getByTestId("nav-agenda").click();
+  await page.getByRole("button", { name: "Novo Agendamento" }).click();
+  await page.getByRole("button", { name: "Criar Compromisso" }).click();
+  await page.getByTestId("ag-title").fill("Dica de compromisso");
+  await page.getByLabel("Data").fill(todayISO());
+  await page.getByLabel("Início").fill("21:30");
+  await page.getByLabel("Fim").fill("21:45");
+  await page.getByTestId("ag-save-block").click();
+  const card = page.locator(".ag202-card", { hasText: "Dica de compromisso" }).first();
+  await card.scrollIntoViewIfNeeded();
+  await card.hover();
+  await expect(page.locator(".ag202-tip")).toContainText("Compromisso");
+  await expect(page.locator(".ag202-tip")).not.toContainText("(CONFIRMADO)");
 });
 
 test("senha errada volta para a entrada com o aviso", async ({ page }) => {

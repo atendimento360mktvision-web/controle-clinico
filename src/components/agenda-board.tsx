@@ -617,8 +617,9 @@ export function AgendaBoard({
           block={Boolean(compromisso || edit?.block)}
           onClose={() => { setNovo(null); setEdit(null); setCompromisso(null); }}
           onPatient={(patient) => setLocalPatients((current) => current.some((item) => item.id === patient.id) ? current : [patient, ...current])}
-          onSaved={(saved) => {
+          onSaved={(saved, notice) => {
             setLocalEvents((current) => [...current.filter((item) => item.id !== saved.id), saved]);
+            setHint(notice ?? null);
             setNovo(null);
             setEdit(null);
             setCompromisso(null);

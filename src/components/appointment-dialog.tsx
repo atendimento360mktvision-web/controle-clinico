@@ -16,6 +16,7 @@ export type AgendaPatient = {
   insurance: string;
   active: boolean;
   phoneAlert: string;
+  incomplete?: boolean;
 };
 
 export type AgendaEvent = {
@@ -139,7 +140,7 @@ export function AppointmentDialog({
   block?: boolean;
   onClose: () => void;
   onPatient: (patient: AgendaPatient) => void;
-  onSaved: (event: AgendaEvent) => void;
+  onSaved: (event: AgendaEvent, notice?: string) => void;
   onMany: (events: AgendaEvent[]) => void;
 }) {
   const initialPatient = patients.find((patient) => patient.id === (patientId || event?.patientId));
@@ -187,6 +188,7 @@ export function AppointmentDialog({
   const [blockNotes, setBlockNotes] = useState(event?.block ? "" : "");
   const [until, setUntil] = useState(addMonth(when.date));
   const [days, setDays] = useState<number[]>([weekdayOf(when.date)]);
+  const [repeat, setRepeat] = useState(false);
   const [quickName, setQuickName] = useState("");
   const [quickPhone, setQuickPhone] = useState("");
   const [quickBirth, setQuickBirth] = useState("");
@@ -252,6 +254,7 @@ export function AppointmentDialog({
       insurance: quickPlan,
       active: true,
       phoneAlert: "avisar",
+      incomplete: true,
     };
     onPatient(created);
     setQuick(true);
@@ -319,7 +322,7 @@ export function AppointmentDialog({
       procedure,
       block: false,
       visitKind,
-    });
+    }, result.message);
   }
 
   async function saveBlock() {
@@ -331,7 +334,8 @@ export function AppointmentDialog({
     data.set("professionalId", person);
     data.set("notes", blockNotes);
     data.set("allDay", allDay ? "1" : "0");
-    const occurrences = (event?.block ? [date] : dates).map((day) => {
+    data.set("repeat", repeat && !event?.block ? "1" : "0");
+    const occurrences = (repeat && !event?.block ? dates : [date]).map((day) => {
       const from = allDay ? "08:00" : startTime;
       const to = allDay ? "23:00" : endTime;
       return `${joinLocal(day, from)}|${joinLocal(day, to)}`;
@@ -429,6 +433,7 @@ export function AppointmentDialog({
               <a className="ag-avatar" href={`/pacientes/${patient.id}`}>{patient.name.split(" ").slice(0, 2).map((part) => part[0]).join("")}</a>
               <div>
                 <span className="seal-ok">{patient.active ? "Paciente ativo" : "Inativo"}</span>
+                {patient.incomplete ? <p className="ag202-note" role="status">Cadastro incompleto. Falta CPF, origem ou consentimento. Dá para agendar e editar; complete a ficha depois.</p> : null}
                 <strong>{patient.name}</strong>
                 <p>{patient.code} · {birth ? formatIsoDate(birth) : "sem nascimento"} · {phone}</p>
               </div>
@@ -583,14 +588,15 @@ export function AppointmentDialog({
             ) : null}
             {blockTab === "recorrencia" ? (
               <div className="ag-form">
+                <label className="ag-check"><input data-testid="ag-repeat" type="checkbox" checked={repeat} onChange={(input) => setRepeat(input.target.checked)} /> Repetir nos dias marcados</label>
                 <div className="ag-chips">
                   {WEEK.map(([value, label]) => (
                     <button type="button" key={label} className={days.includes(value) ? "is-on" : ""} onClick={() => setDays((current) => current.includes(value) ? current.filter((day) => day !== value) : [...current, value])}>{label}</button>
                   ))}
                 </div>
                 <label>Até<input type="date" value={until} onChange={(input) => setUntil(input.target.value)} /></label>
-                <p data-testid="ag-count">{dates.length} compromissos</p>
-                <p>Ao salvar, o compromisso será criado para cada dia selecionado no período.</p>
+                <p data-testid="ag-count">{repeat ? dates.length : 1} compromissos</p>
+                <p>{repeat ? "Ao salvar, o compromisso será criado para cada dia selecionado no período." : "Sem repetir, fica só o dia escolhido."}</p>
               </div>
             ) : null}
             {blockTab === "obs" ? (

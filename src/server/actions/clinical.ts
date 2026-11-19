@@ -287,21 +287,21 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
   const clinic = access.ctx.clinic;
   const patient = await patientInClinic(clinic.id, str(formData, "patientId"));
   if (!patient) return { ok: false, error: "Escolha um paciente desta clínica." };
-  const quick = formData.get("agendaRapida") === "1";
-  if (!quick) {
-    const issues = patientIssues({
-      fullName: patient.fullName,
-      cpf: patient.cpf ?? "",
-      birthDate: patient.birthDate ?? "",
-      phone: patient.phone ?? "",
-      origin: patient.origin ?? "",
-      originDetail: patient.originDetail ?? "",
-      guardianName: patient.guardianName ?? "",
-      guardianPhone: patient.guardianPhone ?? "",
-      lgpdConsent: patient.lgpdConsent,
-    });
-    if (issues.length) return { ok: false, error: `Cadastro incompleto. ${issues[0]}` };
-  }
+  const issues = patientIssues({
+    fullName: patient.fullName,
+    cpf: patient.cpf ?? "",
+    birthDate: patient.birthDate ?? "",
+    phone: patient.phone ?? "",
+    origin: patient.origin ?? "",
+    originDetail: patient.originDetail ?? "",
+    guardianName: patient.guardianName ?? "",
+    guardianPhone: patient.guardianPhone ?? "",
+    lgpdConsent: patient.lgpdConsent,
+  });
+  const soft = /CPF|Origem|origem|consentimento/i;
+  const blocking = issues.filter((issue) => !soft.test(issue));
+  const pendingRecord = issues.filter((issue) => soft.test(issue));
+  if (blocking.length) return { ok: false, error: `Cadastro incompleto. ${blocking[0]}` };
   const start = parseClinicDateTime(str(formData, "start"));
   const end = parseClinicDateTime(str(formData, "end"));
   if (!start || !end) return { ok: false, error: "Informe data e hora de início e fim." };
@@ -471,7 +471,10 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
     summary: `${id ? "Alterado" : "Agendado"} ${patient.fullName} com ${professional.name}.`,
   });
   refresh();
-  return { ok: true, id: saved };
+  const notice = pendingRecord.length
+    ? `Cadastro incompleto. ${pendingRecord[0]} O agendamento foi salvo. Complete a ficha do paciente.`
+    : undefined;
+  return { ok: true, id: saved, message: notice };
 }
 
 export async function createQuickPatient(formData: FormData): Promise<ActionResult> {
@@ -525,8 +528,9 @@ export async function saveAgendaBlock(formData: FormData): Promise<ActionResult>
   const notes = str(formData, "notes") || null;
   const existingId = str(formData, "id");
   const lines = str(formData, "occurrences").split("\n").map((line) => line.trim()).filter(Boolean);
+  const repeat = formData.get("repeat") === "1" && !existingId;
   const pairs = (lines.length ? lines : [`${str(formData, "start")}|${str(formData, "end")}`]).slice(0, 60);
-  const parsed = pairs.map((pair) => {
+  const parsed = (repeat ? pairs : pairs.slice(0, 1)).map((pair) => {
     const [startRaw, endRaw] = pair.split("|");
     return { startRaw, endRaw, start: parseClinicDateTime(startRaw ?? ""), end: parseClinicDateTime(endRaw ?? "") };
   });

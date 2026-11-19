@@ -35,6 +35,7 @@ export default async function AgendaPage() {
         insurance: patient.insurance ?? "",
         active: patient.active,
         phoneAlert: patient.phoneOwner,
+        incomplete: !patient.cpf || !patient.origin || !patient.lgpdConsent,
       }))}
       hours={bundle.hours.map((hour) => ({ professionalId: hour.professionalId, weekday: hour.weekday, startMin: hour.startMin, endMin: hour.endMin }))}
       events={bundle.appointments.map((appointment) => {
