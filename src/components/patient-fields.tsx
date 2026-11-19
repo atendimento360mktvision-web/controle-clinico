@@ -3,7 +3,9 @@ import { Field, controlClass } from "./fields";
 
 export function PatientFields({
   patient,
+  short = false,
 }: {
+  short?: boolean;
   patient?: {
     id: string;
     fullName: string;
@@ -28,12 +30,28 @@ export function PatientFields({
       <Field label="Nome completo">
         <input name="fullName" required defaultValue={patient?.fullName} className={controlClass} />
       </Field>
+      {short ? (
+        <>
+          <Field label="Nome Social"><input name="socialName" className={controlClass} /></Field>
+          <Field label="Apelido"><input name="nickname" className={controlClass} /></Field>
+        </>
+      ) : null}
       <Field label="CPF">
         <input name="cpf" required defaultValue={patient?.cpf ?? ""} inputMode="numeric" className={controlClass} />
       </Field>
       <Field label="Nascimento">
         <input name="birthDate" type="date" required defaultValue={patient?.birthDate ?? ""} className={controlClass} />
       </Field>
+      <Field label="Sexo">
+        <select name="sex" defaultValue={patient?.sex ?? (short ? "masculino" : "")} className={controlClass}>
+          <option value="">Não informado</option>
+          <option value="feminino">Feminino</option>
+          <option value="masculino">Masculino</option>
+          <option value="outro">Outro</option>
+        </select>
+      </Field>
+      {short ? null : (
+        <>
       <Field label="Telefone do paciente">
         <input name="phone" required defaultValue={patient?.phone ?? ""} className={controlClass} placeholder="DDD e celular com 11 dígitos" />
       </Field>
@@ -45,14 +63,6 @@ export function PatientFields({
       </Field>
       <Field label="E-mail">
         <input name="email" type="email" defaultValue={patient?.email ?? ""} className={controlClass} />
-      </Field>
-      <Field label="Sexo">
-        <select name="sex" defaultValue={patient?.sex ?? ""} className={controlClass}>
-          <option value="">Não informado</option>
-          <option value="feminino">Feminino</option>
-          <option value="masculino">Masculino</option>
-          <option value="outro">Outro</option>
-        </select>
       </Field>
       <Field label="Origem">
         <select name="origin" required defaultValue={patient?.origin ?? ""} className={controlClass}>
@@ -81,6 +91,8 @@ export function PatientFields({
       <Field label="Observações">
         <textarea name="notes" defaultValue={patient?.notes ?? ""} className={`${controlClass} h-20 py-2`} />
       </Field>
+        </>
+      )}
     </div>
   );
 }

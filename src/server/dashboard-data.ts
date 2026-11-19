@@ -1,0 +1,89 @@
+import { getContext } from "@/lib/context";
+import { loadBundle } from "@/server/queries";
+import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
+
+export type DashPeriod = "hoje" | "ontem" | "semana" | "mes" | "mesAnterior" | "dias30";
+
+export type DashCard = { valueCents: number; countLabel: string };
+
+export type DashboardView = {
+  cards: Record<DashPeriod, { ticket: DashCard; novos: DashCard; vencidos: DashCard; abertos: DashCard }>;
+  days: { label: string; agendados: number; faltas: number; atendidos: number; orto: number }[];
+  boxes: { agendamentos: number; cancelados: number; atendidos: number; orto: number };
+};
+
+const PERIODS: DashPeriod[] = ["hoje", "ontem", "semana", "mes", "mesAnterior", "dias30"];
+
+function range(period: DashPeriod, today: string): [string, string] {
+  if (period === "hoje") return [today, today];
+  if (period === "ontem") {
+    const day = addDaysISO(today, -1);
+    return [day, day];
+  }
+  if (period === "semana") return [addDaysISO(today, -6), today];
+  if (period === "mes") return [`${today.slice(0, 7)}-01`, today];
+  if (period === "dias30") return [addDaysISO(today, -29), today];
+  const [year, month] = today.split("-").map(Number);
+  const previous = new Date(Date.UTC(year, month - 2, 1));
+  const start = previous.toISOString().slice(0, 10);
+  const end = addDaysISO(`${today.slice(0, 7)}-01`, -1);
+  return [start, end];
+}
+
+function inside(iso: string, start: string, end: string) {
+  return iso >= start && iso <= end;
+}
+
+export async function loadDashboard(): Promise<DashboardView | null> {
+  const ctx = await getContext();
+  if (!ctx?.clinic) return null;
+  const bundle = await loadBundle(ctx.clinic.id);
+  const today = todayISO();
+  const moneyOf = (budgetId: string) => bundle.items.filter((item) => item.budgetId === budgetId && item.status !== "cancelado").reduce((sum, item) => sum + item.priceCents, 0);
+  const cards = {} as DashboardView["cards"];
+  for (const period of PERIODS) {
+    const [start, end] = range(period, today);
+    const received = bundle.payments.filter((payment) => payment.status === "recebido" && inside(clinicParts(payment.paidAt ?? payment.createdAt).isoDate, start, end));
+    const patients = new Set(received.map((payment) => payment.patientId));
+    const receivedSum = received.reduce((sum, payment) => sum + payment.amountCents, 0);
+    const contracts = bundle.contracts.filter((contract) => inside(clinicParts(contract.createdAt).isoDate, start, end));
+    const vencidos = bundle.budgets.filter((budget) => ["em_aberto", "aguardando_aprovacao"].includes(budget.status) && !!budget.validUntil && budget.validUntil < today && inside(budget.validUntil, start, end));
+    const abertos = bundle.budgets.filter((budget) => ["em_aberto", "aguardando_aprovacao"].includes(budget.status) && inside(clinicParts(budget.createdAt).isoDate, start, end));
+    cards[period] = {
+      ticket: { valueCents: patients.size ? Math.round(receivedSum / patients.size) : 0, countLabel: `${patients.size} Pacientes` },
+      novos: { valueCents: contracts.reduce((sum, contract) => sum + contract.totalCents, 0), countLabel: `${contracts.length} Contratos` },
+      vencidos: { valueCents: vencidos.reduce((sum, budget) => sum + moneyOf(budget.id), 0), countLabel: vencidos.length ? String(vencidos.length) : "Nenhum" },
+      abertos: { valueCents: abertos.reduce((sum, budget) => sum + moneyOf(budget.id), 0), countLabel: `${abertos.length} Orcamentos` },
+    };
+  }
+  const days: DashboardView["days"] = [];
+  for (let cursor = today; days.length < 15; cursor = addDaysISO(cursor, -1)) {
+    const weekday = new Date(`${cursor}T12:00:00Z`).getUTCDay();
+    if (weekday === 0 || weekday === 6) continue;
+    const rows = bundle.appointments.filter((item) => clinicParts(item.startAt).isoDate === cursor && item.type !== "compromisso");
+    const orto = rows.filter((item) => /orto/i.test(item.notes ?? "")).length;
+    days.push({
+      label: cursor.slice(8, 10),
+      agendados: rows.filter((item) => item.status === "agendado" || item.status === "confirmado").length,
+      faltas: rows.filter((item) => item.status === "faltou").length,
+      atendidos: rows.filter((item) => item.status === "concluido").length,
+      orto,
+    });
+  }
+  days.reverse();
+  const windowStart = days[0] ? addDaysISO(today, -21) : today;
+  const span = bundle.appointments.filter((item) => {
+    const iso = clinicParts(item.startAt).isoDate;
+    return iso >= windowStart && iso <= today && item.type !== "compromisso";
+  });
+  return {
+    cards,
+    days,
+    boxes: {
+      agendamentos: span.length,
+      cancelados: span.filter((item) => item.status === "cancelado").length,
+      atendidos: span.filter((item) => item.status === "concluido").length,
+      orto: span.filter((item) => /orto/i.test(item.notes ?? "")).length,
+    },
+  };
+}

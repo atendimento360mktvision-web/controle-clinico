@@ -37,27 +37,52 @@ const MENUS: Record<string, [string, string][]> = {
     ["adicionais", "Dados adicionais"],
     ["prontuario", "Dados do prontuário"],
     ["situacao", "Situação do cadastro"],
+    ["lgpd", "LGPD"],
   ],
   clinicos: [
-    ["evolucao", "Evolução"],
-    ["anamnese", "Anamnese"],
-    ["questionario", "Questionário"],
-    ["odontograma", "Odontograma"],
-    ["exames", "Exames"],
-    ["arquivos", "Arquivos"],
+    ["caracteristicas", "Características"],
+    ["anotacoes", "Anotações"],
+    ["anamnese", "Anamnese Padrão"],
+    ["anamnese-propria", "Anamnese Própria"],
+    ["odontograma", "Situação Bucal"],
+    ["arquivos", "Arquivos e Documentos"],
+    ["confidenciais", "Documentos Confidenciais"],
+    ["albuns", "Álbuns de Fotografias"],
   ],
   crm: [
+    ["negocios", "Pastas de Negócios"],
     ["orcamentos", "Orçamentos"],
-    ["negocios", "Pastas de negócios"],
     ["contratos", "Contratos"],
+    ["correspondencias", "Correspondências"],
+    ["consentimentos", "Consentimentos"],
+    ["indicacoes", "Indicações"],
+    ["seo", "Integrações SEO"],
+    ["captacao", "Dados Captação"],
+    ["sms", "SMS"],
+    ["whatsapp", "WhatsApp"],
   ],
   historico: [
     ["visitas", "Atendimentos"],
+    ["desenvolvimento", "Desenvolvimento Clínico"],
+    ["guias", "Guias Convênios"],
+    ["procedimentos", "Procedimentos"],
+    ["proteses", "Solicitações de Próteses"],
+    ["exames", "Solicitações de Exames"],
+    ["prescricoes", "Prescrições"],
+    ["atestados", "Atestados"],
     ["retornos", "Retornos"],
+    ["agenda", "Agendamentos"],
   ],
   financeiro: [
-    ["titulos", "Títulos"],
-    ["recibos", "Recibos"],
+    ["titulos", "Em Aberto"],
+    ["recebimentos", "Recebimentos"],
+    ["faturar", "A Faturar"],
+    ["notas", "Notas Fiscais"],
+    ["excluidos", "Títulos Excluídos"],
+    ["recibos", "Recibos Emitidos"],
+    ["contas", "Contas Bancárias"],
+    ["serasa", "Consultas Serasa"],
+    ["credito", "Análise de Crédito"],
   ],
 };
 
@@ -212,7 +237,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
                 <ReadRows rows={[["Consentimento", patient.lgpdConsent ? "Registrado" : "Pendente"], ["Origem", patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : ""], ["Alertas", String(alerts.length)]]} />
               </ChartEditor>
             ) : null}
-            {sec === "evolucao" ? (
+            {sec === "anotacoes" || sec === "evolucao" ? (
               <ChartEditor title="Evolução" form={(
                 <ActionForm action={saveNote} submitLabel="Registrar evolução">
                   <input type="hidden" name="patientId" value={patient.id} />
@@ -224,7 +249,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
                 ))}
               </ChartEditor>
             ) : null}
-            {sec === "questionario" ? (
+            {sec === "anamnese" || sec === "anamnese-propria" || sec === "questionario" ? (
               <ChartEditor title="Questionário" form={(
                 <ActionForm action={saveQuestionnaire} submitLabel="Salvar questionário">
                   <input type="hidden" name="patientId" value={patient.id} />
@@ -264,7 +289,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
                 ))}
               </Panel>
             ) : null}
-            {sec === "visitas" ? (
+            {sec === "visitas" || sec === "agenda" ? (
               <Panel>
                 <h2 className="mb-3 font-semibold">Atendimentos</h2>
                 {visits.length === 0 ? <EmptyState title="Sem horários" body="Este paciente ainda não passou pela agenda." /> : visits.map((visit) => (
@@ -320,6 +345,13 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
                   ))}
                 </Panel>
               ) : <p className="text-sm">Financeiro bloqueado neste perfil.</p>
+            ) : null}
+            {["caracteristicas", "confidenciais", "albuns", "correspondencias", "consentimentos", "indicacoes", "seo", "captacao", "sms", "whatsapp", "desenvolvimento", "guias", "procedimentos", "proteses", "exames", "prescricoes", "atestados", "recebimentos", "faturar", "notas", "excluidos", "contas", "serasa", "credito", "lgpd"].includes(sec) ? (
+              <Panel>
+                <h2 className="mb-2 font-semibold">{menu.find(([key]) => key === sec)?.[1]}</h2>
+                <p className="text-sm text-[#5e6278]">—</p>
+                <p className="text-sm text-[#5e6278]">Estrutura desta subaba está no prontuário. O preenchimento detalhado continua no cadastro principal quando o campo já existe.</p>
+              </Panel>
             ) : null}
           </div>
         </div>

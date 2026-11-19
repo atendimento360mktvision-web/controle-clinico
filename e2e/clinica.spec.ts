@@ -15,23 +15,18 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await expect(page.getByTestId("alert-list")).not.toContainText("Falta sem reagendamento");
 
   await page.getByTestId("nav-pacientes").click();
-  await page.getByRole("link", { name: "Novo paciente" }).click();
+  await page.getByRole("link", { name: "Cadastrar Paciente" }).click();
   await page.waitForURL("**/pacientes/novo");
   await expect(page.getByRole("heading", { name: "Novo paciente" })).toBeVisible();
-  await page.getByRole("button", { name: "Continuar o cadastro" }).click();
+  await page.getByRole("button", { name: "Já tenho certeza que o paciente não está cadastrado" }).click();
   await page.getByLabel("Nome completo").fill("Paciente Teste E2E");
   await page.getByLabel("CPF").fill("11111111111");
   await page.getByLabel("Nascimento").fill("1990-01-01");
-  await page.getByRole("textbox", { name: "Telefone do paciente" }).fill("123");
-  await page.locator("select[name=origin]").selectOption("indicacao");
-  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await page.getByRole("button", { name: "Cadastrar Paciente" }).click();
   await expect(page.getByTestId("form-error")).toContainText(/CPF/);
-  await expect(page.getByTestId("form-error")).toContainText(/Telefone/);
   const cpf = makeCpf(String(200000000 + (Date.now() % 700000000)));
   await page.getByLabel("CPF").fill(cpf);
-  await page.getByRole("textbox", { name: "Telefone do paciente" }).fill("19991001999");
-  await page.getByRole("checkbox", { name: /autoriza o uso dos dados/ }).check();
-  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await page.getByRole("button", { name: "Cadastrar Paciente" }).click();
   await expect(page).toHaveURL(/\/pacientes\/[0-9a-f-]+$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Paciente Teste E2E" })).toBeVisible();
 

@@ -18,39 +18,10 @@ const MODULES: {
   items: { href: string; label: string; icon: string; testid: string; permission?: string }[];
 }[] = [
   {
-    id: "pacientes",
-    icon: "groups",
-    label: "Gestão de Pacientes",
-    permission: "pacientes",
-    items: [
-      { href: "/gestao", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel" },
-      { href: "/pacientes", label: "Prontuários", icon: "folder_shared", testid: "nav-pacientes" },
-      { href: "/em-breve?titulo=Mala Direta", label: "Mala Direta", icon: "forward_to_inbox", testid: "nav-mala" },
-      { href: "/em-breve?titulo=Gestão de Negócios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
-      { href: "/em-breve?titulo=Gestão de Contratos", label: "Gestão de Contratos", icon: "contract", testid: "nav-contratos" },
-    ],
-  },
-  {
-    id: "atendimentos",
-    icon: "calendar_month",
-    label: "Gestão de Atendimentos",
-    items: [
-      { href: "/", label: "Dashboard", icon: "home", testid: "nav-inicio" },
-      { href: "/fluxo", label: "Fluxo na Clínica", icon: "account_tree", testid: "nav-fluxo" },
-      { href: "/agenda", label: "Agendamentos", icon: "calendar_today", testid: "nav-agenda" },
-      { href: "/conversas", label: "Conversas", icon: "chat", testid: "nav-conversas" },
-      { href: "/retornos", label: "Controle de Retornos", icon: "replay", testid: "nav-retornos" },
-      { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
-      { href: "/financeiro", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes", permission: "financeiro" },
-      { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
-      { href: "/em-breve?titulo=Consultar Remunerações", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes" },
-      { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
-    ],
-  },
-  {
     id: "admin",
     icon: "settings",
     label: "Administração",
+    permission: "auditoria",
     items: [
       { href: "/admin", label: "Gestão do Tempo", icon: "schedule", testid: "nav-admin" },
       { href: "/em-breve?titulo=Gestão Bancária", label: "Gestão Bancária", icon: "account_balance", testid: "nav-banco" },
@@ -61,22 +32,52 @@ const MODULES: {
     ],
   },
   {
+    id: "pacientes",
+    icon: "groups",
+    label: "Gestão de Pacientes",
+    permission: "pacientes",
+    items: [
+      { href: "/gestao", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel" },
+      { href: "/pacientes", label: "Prontuários", icon: "folder_shared", testid: "nav-prontuarios" },
+      { href: "/em-breve?titulo=Mala Direta", label: "Mala Direta", icon: "forward_to_inbox", testid: "nav-mala" },
+      { href: "/em-breve?titulo=Gestão de Negócios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
+      { href: "/em-breve?titulo=Gestão de Contratos", label: "Gestão de Contratos", icon: "contract", testid: "nav-contratos" },
+    ],
+  },
+  {
+    id: "atendimentos",
+    icon: "schedule",
+    label: "Gestão de Atendimentos",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: "monitoring", testid: "nav-dashboard" },
+      { href: "/fluxo", label: "Fluxo na Clínica", icon: "account_tree", testid: "nav-fluxo-menu" },
+      { href: "/agenda", label: "Agendamentos", icon: "calendar_today", testid: "nav-agenda-menu" },
+      { href: "/conversas", label: "Conversas ZaiONe", icon: "chat", testid: "nav-conversas" },
+      { href: "/retornos", label: "Controle de Retornos", icon: "replay", testid: "nav-retornos" },
+      { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
+      { href: "/financeiro", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes", permission: "financeiro" },
+      { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
+      { href: "/em-breve?titulo=Consultar Remunerações", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes", permission: "somente_admin" },
+      { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
+    ],
+  },
+  {
     id: "estoque",
-    icon: "inventory_2",
+    icon: "shopping_cart",
     label: "Compras e Estoque",
     permission: "estoque",
     items: [
       { href: "/em-breve?titulo=Fornecedores", label: "Fornecedores", icon: "local_shipping", testid: "nav-fornecedores" },
       { href: "/em-breve?titulo=Produtos e Patrimônios", label: "Produtos e Patrimônios", icon: "category", testid: "nav-produtos" },
-      { href: "/estoque", label: "Inventário", icon: "inventory", testid: "nav-estoque" },
+      { href: "/estoque", label: "Inventário de Estoque", icon: "inventory", testid: "nav-estoque" },
       { href: "/em-breve?titulo=Compras", label: "Compras", icon: "shopping_cart", testid: "nav-compras" },
-      { href: "/em-breve?titulo=Requisições", label: "Requisições", icon: "assignment", testid: "nav-requisicoes" },
+      { href: "/em-breve?titulo=Requisições de Produtos", label: "Requisições de Produtos", icon: "assignment", testid: "nav-requisicoes" },
       { href: "/em-breve?titulo=Gestão Laboratorial", label: "Gestão Laboratorial", icon: "biotech", testid: "nav-lab" },
     ],
   },
   {
     id: "financeiro",
-    icon: "payments",
+    icon: "monitoring",
     label: "Gestão Financeira",
     permission: "financeiro",
     items: [
@@ -88,6 +89,7 @@ const MODULES: {
 
 function moduleFor(pathname: string): ModuleId {
   if (pathname.startsWith("/pacientes") || pathname.startsWith("/gestao")) return "pacientes";
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/fluxo") || pathname.startsWith("/agenda") || pathname.startsWith("/conversas")) return "atendimentos";
   if (pathname.startsWith("/admin")) return "admin";
   if (pathname.startsWith("/estoque")) return "estoque";
   if (pathname.startsWith("/financeiro")) return "financeiro";
@@ -152,21 +154,16 @@ export function AppShell({
   return (
     <div className="co-shell">
       <aside className="co-rail">
-        <Link prefetch={false} href="/" data-testid="nav-inicio" className={pathname === "/" ? "is-on" : ""} aria-label="Início, atalho 01">
-          <span className="ms">home</span><em>01</em>
-        </Link>
-        <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} aria-label="Agenda, atalho 02">
-          <span className="ms">calendar_month</span><em>02</em>
-        </Link>
-        <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} aria-label="Fluxo, atalho 03">
-          <span className="ms">account_tree</span><em>03</em>
-        </Link>
-        <Link prefetch={false} href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} aria-label="Prontuários, atalho 04">
-          <span className="ms">groups</span><em>04</em>
-        </Link>
-        <button type="button" className="mt-auto mb-3" aria-label="Abrir menu" onClick={() => setMenuOpen((value) => !value)}>
-          <span className="ms">menu</span>
-        </button>
+        <button type="button" aria-label="Trocar" title="Trocar"><span className="ms">swap_horiz</span></button>
+        <Link prefetch={false} href="/dashboard" className={pathname.startsWith("/dashboard") ? "is-on" : ""} title="200 Dashboard" aria-label="200 Dashboard"><span className="ms">monitoring</span></Link>
+        <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} title="201 Fluxo na Clínica" aria-label="201 Fluxo na Clínica"><span className="ms">account_tree</span></Link>
+        <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} title="202 Agendamentos" aria-label="202 Agendamentos"><span className="ms">calendar_month</span></Link>
+        <Link prefetch={false} href="/conversas" className={pathname.startsWith("/conversas") ? "is-on" : ""} title="209 Conversas" aria-label="209 Conversas"><span className="ms">chat</span></Link>
+        <Link prefetch={false} href="/gestao" className={pathname.startsWith("/gestao") ? "is-on" : ""} title="300 Painel de Gestão" aria-label="300 Painel de Gestão"><span className="ms">space_dashboard</span></Link>
+        <Link prefetch={false} href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} title="301 Prontuários" aria-label="301 Prontuários"><span className="ms">folder_shared</span></Link>
+        <Link prefetch={false} href="/" data-testid="nav-inicio" className={`rail-pin ${pathname === "/" ? "is-on" : ""}`} title="001 Bem vindo!" aria-label="001 Bem vindo!"><span className="ms">home</span></Link>
+        <span className="rail-flag" title="BRL">BRL</span>
+        <button type="button" className="co-avatar-btn rail-avatar" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>{initials}</button>
       </aside>
       <aside className={`co-menu ${menuOpen ? "is-open" : ""}`}>
         <div className="co-logo">
@@ -235,12 +232,15 @@ export function AppShell({
             <strong>Consumos</strong>
             <span>sem saldo</span>
           </div>
-          <span className="ms">campaign</span>
+          <button type="button" title="Conectar TV ou Totem"><span className="ms">tv</span></button>
+          <button type="button" title="Botão de Pânico"><span className="ms">sos</span></button>
+          <Link prefetch={false} href="/em-breve?titulo=Aprendizado e Suporte">Aprendizado & Suporte</Link>
         </div>
       </aside>
       <div className="co-workspace">
         <header className="co-top">
           <ClinicSwitch clinics={clinics} clinicId={clinicId} />
+          <span className="top-score" title="Satisfação dos Pacientes">0,0 ★</span>
           <form
             className="co-search"
             onSubmit={(event) => {
@@ -251,10 +251,13 @@ export function AppShell({
           >
             <span className="ms">search</span>
             <input name="q" autoComplete="off" placeholder="Pesquisar Paciente" aria-label="Pesquisar Paciente" suppressHydrationWarning />
+            <Link prefetch={false} href="/pacientes/novo" className="co-btn" aria-label="Cadastrar paciente">Cadastrar</Link>
           </form>
           <div className="co-top-icons">
-            <Link prefetch={false} href="/" aria-label="Home"><span className="ms">home</span></Link>
-            <Link prefetch={false} href="/lembretes" aria-label="Lembretes"><span className="ms">notifications</span></Link>
+            <Link prefetch={false} href="/" aria-label="Bem vindo"><span className="ms">home</span></Link>
+            <button type="button" aria-label="Comandos de voz" title="Comandos de voz"><span className="ms">auto_awesome</span></button>
+            <Link prefetch={false} href="/conversas" aria-label="Comunicação Interna"><span className="ms">forum</span></Link>
+            <Link prefetch={false} href="/lembretes" aria-label="Mostrar Lembretes e Alertas"><span className="ms">notifications</span></Link>
             <div className="relative">
               <button type="button" className="co-avatar-btn" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>
                 {initials}
@@ -265,13 +268,16 @@ export function AppShell({
                     <span className="co-avatar-btn">{initials}</span>
                     <div>
                       <strong>{userName}</strong>
-                      <p className="text-xs opacity-80">{ROLE_LABEL[role]} · {clinicName}</p>
+                      <p className="text-xs opacity-80">{ROLE_LABEL[role]} · plano CLINIC · {clinicName}</p>
                     </div>
                   </div>
-                  <Link prefetch={false} href="/admin?aba=equipe" onClick={() => setAvatarOpen(false)}><span className="ms">badge</span> Meu cadastro</Link>
-                  <Link prefetch={false} href="/agenda" onClick={() => setAvatarOpen(false)}><span className="ms">calendar_month</span> Agenda pessoal</Link>
-                  <Link prefetch={false} href="/lembretes" onClick={() => setAvatarOpen(false)}><span className="ms">notifications</span> Lembretes e mensagens</Link>
-                  <Link prefetch={false} href="/admin?aba=auditoria" onClick={() => setAvatarOpen(false)}><span className="ms">history</span> Log de atualizações</Link>
+                  <Link prefetch={false} href="/admin?aba=equipe" onClick={() => setAvatarOpen(false)}><span className="ms">badge</span> Meu Cadastro</Link>
+                  <Link prefetch={false} href="/agenda" onClick={() => setAvatarOpen(false)}><span className="ms">calendar_month</span> Agenda Pessoal</Link>
+                  <Link prefetch={false} href="/em-breve?titulo=Aprendizado e Suporte" onClick={() => setAvatarOpen(false)}><span className="ms">school</span> Aprendizado & Suporte</Link>
+                  <Link prefetch={false} href="/lembretes" onClick={() => setAvatarOpen(false)}><span className="ms">notifications</span> Lembretes & Mensagens</Link>
+                  <Link prefetch={false} href="/em-breve?titulo=Indicacoes e Bonus" onClick={() => setAvatarOpen(false)}><span className="ms">redeem</span> Indicações & Bônus</Link>
+                  <Link prefetch={false} href="/admin?aba=auditoria" onClick={() => setAvatarOpen(false)}><span className="ms">history</span> Log de Atualizações</Link>
+                  <p className="px-3 py-1 text-xs opacity-70">IP desta sessão no Bem-vindo</p>
                   <button
                     type="button"
                     onClick={() => authClient.signOut({ fetchOptions: { onSuccess: () => { window.location.href = "/entrar"; } } })}

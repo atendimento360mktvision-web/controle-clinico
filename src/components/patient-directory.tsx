@@ -2,12 +2,16 @@ import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
-import { formatCents, formatPhone } from "@/lib/format";
+import { clinicParts, formatCents, formatPhone } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { ScreenTools } from "@/components/screen-tools";
 
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const GROUPS = [
+  ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"], ["F", "F"], ["G", "G"],
+  ["H a I", "HI"], ["J a L", "JKL"], ["M", "M"], ["N a Q", "NOPQ"], ["R", "R"],
+  ["S ou T", "ST"], ["U ou V", "UV"], ["W a Z", "WXYZ"],
+] as const;
 
 export async function PatientDirectory({
   searchParams,
@@ -19,7 +23,7 @@ export async function PatientDirectory({
   const params = await searchParams;
   const aba = params.aba === "aniversariantes" || params.aba === "lgpd" || params.aba === "questionarios" ? params.aba : "pesquisar";
   const advanced = params.modo === "avancada";
-  const letter = (params.letra ?? "").toUpperCase();
+  const letter = params.letra ?? "";
   const bundle = await loadBundle(ctx.clinic.id);
   const query = (params.q ?? "").trim().toLowerCase();
   const future = new Set(
@@ -47,7 +51,33 @@ export async function PatientDirectory({
     if (params.filtro === "sem-telefone" && patient.phone) return false;
     if (params.filtro === "sem-cpf" && patient.cpf) return false;
     if (params.profissional && lastProfessional.get(patient.id) !== params.profissional) return false;
-    if (letter && patient.fullName.trim().charAt(0).toUpperCase() !== letter) return false;
+    const group = GROUPS.find(([label]) => label === letter);
+    if (group && !group[1].includes(patient.fullName.trim().charAt(0).toUpperCase())) return false;
+    if (params.prontuario && !(patient.chartNumber ?? "").includes(params.prontuario)) return false;
+    if (params.etiqueta && !(patient.tagNumber ?? "").toLowerCase().includes(params.etiqueta.toLowerCase())) return false;
+    if (params.cpf && !(patient.cpf ?? "").includes(params.cpf.replace(/\D/g, ""))) return false;
+    if (params.email && !(patient.email ?? "").toLowerCase().includes(params.email.toLowerCase())) return false;
+    if (params.convenio && (patient.insurance ?? "") !== params.convenio) return false;
+    if (params.dentista && patient.preferredProfessionalId !== params.dentista) return false;
+    if (params.campanha && !(patient.campaign ?? "").toLowerCase().includes(params.campanha.toLowerCase())) return false;
+    if (params.empresa && !(patient.partnerCompany ?? "").toLowerCase().includes(params.empresa.toLowerCase())) return false;
+    if (params.nps && (patient.nps ?? "") !== params.nps) return false;
+    if (params.telefone && !(patient.phone ?? "").includes(params.telefone.replace(/\D/g, ""))) return false;
+    if (params.agendamentos === "nenhum" && bundle.appointments.some((item) => item.patientId === patient.id && item.type !== "compromisso")) return false;
+    if (params.agendamentos === "sem-futuro" && future.has(patient.id)) return false;
+    if (params.retornos === "nenhum" && bundle.returns.some((item) => item.patientId === patient.id)) return false;
+    if (params.retornos === "sem-futuro" && bundle.returns.some((item) => item.patientId === patient.id && item.dueDate > new Date().toISOString().slice(0, 10) && item.status !== "resolvido")) return false;
+    if (params.atendimentos === "sem" && bundle.appointments.some((item) => item.patientId === patient.id && item.status === "concluido")) return false;
+    if (params.atendimentos === "sem-avaliacao" && bundle.appointments.some((item) => item.patientId === patient.id && item.type === "avaliacao")) return false;
+    if (params.atendimentos === "sem-orcamento" && bundle.budgets.some((item) => item.patientId === patient.id)) return false;
+    if (params.atendimentos === "aguardando" && !bundle.budgets.some((item) => item.patientId === patient.id && item.status === "aguardando_aprovacao")) return false;
+    if (params.situacaoClinica === "tratamento" && !bundle.items.some((item) => item.status === "contratado" && bundle.budgets.some((budget) => budget.id === item.budgetId && budget.patientId === patient.id))) return false;
+    if (params.situacaoClinica === "inicio" && !bundle.budgets.some((item) => item.patientId === patient.id && ["em_aberto", "aguardando_aprovacao"].includes(item.status))) return false;
+    if (params.cadastral === "ativos" && patient.active === false) return false;
+    if (params.cadastral === "inativos" && patient.active !== false) return false;
+    if (params.orto === "sim" && !patient.orthoMaintenance) return false;
+    if (params.cadDe && clinicParts(patient.createdAt).isoDate < params.cadDe) return false;
+    if (params.cadAte && clinicParts(patient.createdAt).isoDate > params.cadAte) return false;
     return true;
   });
   const balanceOf = (patientId: string) => bundle.payments.filter((payment) => payment.patientId === patientId && payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0);
@@ -71,7 +101,7 @@ export async function PatientDirectory({
       <PageHeader title="Prontuários" description="Pesquisa simples ou avançada, letras e cartões da unidade.">
         <ScreenTools help="A pesquisa simples usa nome, CPF, telefone ou e-mail. A avançada acrescenta sexo, origem, cidade, nascimento, LGPD, alertas e profissional do último horário." />
         <Button render={<Link href="/pacientes/novo" />} className="h-9 bg-[#0F4A9A] hover:bg-[#0B244C]">
-          Novo paciente
+          Cadastrar Paciente
         </Button>
       </PageHeader>
       <div className="co-tabs">
@@ -120,8 +150,8 @@ export async function PatientDirectory({
         <div className="screen-split">
           <nav className="letter-nav" aria-label="Letras">
             <Link href={href({ letra: null })} className={letter ? "" : "is-on"}>Todos</Link>
-            {LETTERS.map((item) => (
-              <Link key={item} href={href({ letra: item })} className={letter === item ? "is-on" : ""}>{item}</Link>
+            {GROUPS.map(([label]) => (
+              <Link key={label} href={href({ letra: label })} className={letter === label ? "is-on" : ""}>{label}</Link>
             ))}
           </nav>
           <div>
@@ -134,7 +164,11 @@ export async function PatientDirectory({
                 {advanced ? <input type="hidden" name="modo" value="avancada" /> : null}
                 {letter ? <input type="hidden" name="letra" value={letter} /> : null}
                 <div className="grid gap-2 md:grid-cols-4">
-                  <input name="q" defaultValue={params.q} placeholder="Nome, CPF, telefone ou e-mail" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm md:col-span-2" />
+                  <input name="prontuario" defaultValue={params.prontuario} placeholder="Nº Prontuário" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                  <input name="etiqueta" defaultValue={params.etiqueta} placeholder="Nº Etiqueta" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                  <input name="q" defaultValue={params.q} placeholder="Nome" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                  <input name="cpf" defaultValue={params.cpf} placeholder="CPF" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                  <input name="email" defaultValue={params.email} placeholder="E-mail" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                   <select name="origem" defaultValue={params.origem ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
                     <option value="">Todas as origens</option>
                     {Object.entries(ORIGIN_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -148,6 +182,20 @@ export async function PatientDirectory({
                   </select>
                   {advanced ? (
                     <>
+                      <select name="convenio" defaultValue={params.convenio ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Convênio</option><option value="particular">Particular</option><option value="plano">Plano</option></select>
+                      <select name="dentista" defaultValue={params.dentista ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Preferência pelo Dentista</option>{bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
+                      <input name="campanha" defaultValue={params.campanha ?? ""} placeholder="Eventos da Campanha" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                      <input name="empresa" defaultValue={params.empresa ?? ""} placeholder="Empresa Conveniada" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                      <select name="nps" defaultValue={params.nps ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Pacientes por NPS</option><option value="promotor">Promotor</option><option value="neutro">Neutro</option><option value="detrator">Detrator</option></select>
+                      <select name="agendamentos" defaultValue={params.agendamentos ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Agendamentos: Qualquer</option><option value="nenhum">Sem Nenhum</option><option value="sem-futuro">Sem Futuro</option></select>
+                      <select name="retornos" defaultValue={params.retornos ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Retornos: Qualquer</option><option value="nenhum">Sem Nenhum</option><option value="sem-futuro">Sem Futuro</option></select>
+                      <select name="atendimentos" defaultValue={params.atendimentos ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Atendimentos: Qualquer</option><option value="sem">Sem Atendimento</option><option value="sem-avaliacao">Sem Avaliação</option><option value="sem-orcamento">Sem Orçamento</option><option value="aguardando">Aguardando Aprovar Orçamento</option></select>
+                      <input name="telefone" defaultValue={params.telefone ?? ""} placeholder="Telefone" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                      <select name="situacaoClinica" defaultValue={params.situacaoClinica ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Situação Clínica</option><option value="tratamento">Em Tratamento</option><option value="inicio">Aguardando Início</option></select>
+                      <select name="cadastral" defaultValue={params.cadastral ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Situação Cadastral</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select>
+                      <input name="cadDe" type="date" defaultValue={params.cadDe ?? ""} aria-label="Cadastramento a partir de" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <input name="cadAte" type="date" defaultValue={params.cadAte ?? ""} aria-label="Cadastramento até" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="orto" value="sim" defaultChecked={params.orto === "sim"} /> Manutenção Ortodôntica</label>
                       <select name="sexo" defaultValue={params.sexo ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
                         <option value="">Sexo</option>
                         <option value="feminino">Feminino</option>

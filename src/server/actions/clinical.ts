@@ -92,7 +92,8 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
   const access = await guard("pacientes");
   if (!access.ctx) return { ok: false, error: access.error };
   const input = patientInput(formData);
-  const issues = patientIssues(input);
+  const curto = formData.get("cadastroCurto") === "1";
+  const issues = patientIssues(input).filter((issue) => !curto || !/Origem|origem|Telefone|celular|consentimento/i.test(issue));
   if (issues.length) return { ok: false, error: issues.join(" ") };
   const id = str(formData, "id");
   const now = new Date();
@@ -110,6 +111,8 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
     guardianPhone: input.guardianPhone?.replace(/\D/g, "") || null,
     city: str(formData, "city") || null,
     notes: str(formData, "notes") || null,
+    nickname: str(formData, "nickname") || null,
+    socialName: str(formData, "socialName") || null,
     lgpdConsent: true,
     updatedAt: now,
   };
@@ -130,9 +133,11 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
     return { ok: true, id };
   }
   const created = crypto.randomUUID();
+  const chartNumber = String(100000 + Math.floor(Math.random() * 899999));
   await db.insert(schema.patients).values({
     id: created,
     clinicId: access.ctx.clinic!.id,
+    chartNumber,
     ...values,
     createdAt: now,
   });

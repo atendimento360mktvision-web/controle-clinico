@@ -8,11 +8,10 @@ import { ScreenTools } from "./screen-tools";
 
 export function HomeScreen() {
   const [view, setView] = useState<HomeView | null>(null);
-  const [aba, setAba] = useState("rotinas");
-  const [periodo, setPeriodo] = useState<"hoje" | "semana" | "mes" | "ano">("hoje");
+  const [aba, setAba] = useState("pendencias");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setAba(params.get("aba") ?? "rotinas");
+    setAba(params.get("aba") ?? "pendencias");
     let cancel = false;
     fetch("/api/inicio")
       .then((response) => (response.ok ? response.json() : null))
@@ -32,13 +31,14 @@ export function HomeScreen() {
     <div className="home">
       <div className="home-welcome-row">
         <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
-        <ScreenTools help="O Início reúne a saudação, os quatro números do período e as rotinas da clínica. Recarregar busca os dados de novo. Modo janela esconde o menu." />
+        <ScreenTools help="Ambiente 001 Bem vindo. A saudação, os acessos e as abas Pendências, Aniversariantes e Últimos Eventos saem dos dados da clínica." />
       </div>
       <section className="home-hello">
         <div>
           <h1 className="co-title home-hi">{`${view.hello}, ${view.firstName}`}</h1>
           <p className="home-access"><strong>{view.accessCount}</strong> {accessLabel}</p>
-          <p className="home-sub">{`O último foi nesta sessão, IP ${view.ip}. ${view.clinicName} · ${view.when}`}</p>
+          <p className="home-sub">{`O último foi nesta sessão (de um outro ip ${view.ip}).`}</p>
+          <div className="profile-bar" aria-label="Percentual de cadastro"><span style={{ width: "100%" }} /> 100%</div>
           <div className="home-chips">
             <span className="chip-count">{view.alertCount}</span>
             <span className="chip-warn">{view.routineWarn ? "Rotina pede atenção" : "Rotinas em dia"}</span>
@@ -55,34 +55,11 @@ export function HomeScreen() {
           <article className="home-banner is-aviso"><p>Aviso da clínica</p><strong>{view.bannerNote}</strong></article>
         </div>
       </section>
-      <section className="home-board" data-testid="dashboard-cards">
-        <div className="dash-head">
-          <h2 className="co-title">Dashboard</h2>
-          <div className="dash-period" role="tablist" aria-label="Período">
-            {([["hoje", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"]] as const).map(([key, label]) => (
-              <button key={key} type="button" className={periodo === key ? "is-on" : ""} onClick={() => setPeriodo(key)}>{label}</button>
-            ))}
-          </div>
-        </div>
-        <div className="dash-cards">
-          <article><b>{view.periods[periodo].agendados}</b><span>Agendados</span></article>
-          <article><b>{view.periods[periodo].confirmados}</b><span>Confirmados</span></article>
-          <article><b>{view.periods[periodo].atendidos}</b><span>Atendidos</span></article>
-          <article><b>{view.periods[periodo].faltas}</b><span>Faltas</span></article>
-        </div>
-        <h3 className="co-title">Fluxo de Atendimentos</h3>
-        <div className="dash-cards">
-          <article><b>{view.fluxo.aguardando}</b><span>Aguardando para hoje</span></article>
-          <article><b>{view.fluxo.espera}</b><span>Em espera</span></article>
-          <article><b>{view.fluxo.atendimento}</b><span>Em atendimento</span></article>
-        </div>
-      </section>
       <section className="home-board">
         <div className="home-tabs">
-          <Link prefetch={false} href="/" className={aba === "rotinas" ? "is-on" : ""}>Rotinas da clínica <b>{view.openCount}</b></Link>
           <Link prefetch={false} href="/?aba=pendencias" className={aba === "pendencias" ? "is-on" : ""}>Pendências</Link>
           <Link prefetch={false} href="/?aba=aniversariantes" className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
-          <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""}>Últimos eventos</Link>
+          <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""}>Últimos Eventos</Link>
         </div>
         {aba === "aniversariantes" ? (
           <ul className="routine-list">
@@ -96,11 +73,11 @@ export function HomeScreen() {
             {view.events.map((item) => <li key={item.id}>{item.label}</li>)}
           </ul>
         ) : null}
-        {aba === "rotinas" || aba === "pendencias" ? (
+        {aba === "pendencias" ? (
           <>
-            {aba === "rotinas" ? (
+            {true ? (
               <>
-                <h2 className="co-title">Rotinas da clínica</h2>
+                <h2 className="co-title">Pendências</h2>
                 <p className="home-lead">Uma rotina parada desorganiza o dia. O anel conta as rotinas sem alerta oficial nesta clínica.</p>
                 <article className="routine-hero">
                   <div>

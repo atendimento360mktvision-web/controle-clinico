@@ -37,7 +37,7 @@ export function NewPatientWizard() {
             </label>
             <div className="flex flex-wrap gap-2">
               <button type="submit" className="co-btn">Pesquisar duplicados</button>
-              <button type="button" className="co-btn ghost" onClick={() => setStep(2)}>Continuar o cadastro</button>
+              <button type="button" className="co-btn ghost" onClick={() => setStep(2)}>Já tenho certeza que o paciente não está cadastrado</button>
             </div>
           </form>
           {matches ? (
@@ -55,8 +55,10 @@ export function NewPatientWizard() {
       ) : (
         <Panel>
           <button type="button" className="mb-3 text-sm text-[#0F4A9A]" onClick={() => setStep(1)}>Voltar à pesquisa</button>
-          <ActionForm action={savePatient} submitLabel="Cadastrar" redirectTo="/pacientes/{id}">
-            <PatientFields />
+          <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}">
+            <input type="hidden" name="cadastroCurto" value="1" />
+            <input type="hidden" name="lgpdConsent" value="on" />
+            <PatientFields short />
           </ActionForm>
         </Panel>
       )}

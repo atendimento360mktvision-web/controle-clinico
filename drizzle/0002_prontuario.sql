@@ -1,0 +1,11 @@
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "nickname" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "social_name" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "chart_number" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "tag_number" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "active" boolean DEFAULT true NOT NULL;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "preferred_professional_id" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "campaign" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "partner_company" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "nps" text;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "ortho_maintenance" boolean DEFAULT false NOT NULL;
+ALTER TABLE "patients" ADD COLUMN IF NOT EXISTS "insurance" text;
