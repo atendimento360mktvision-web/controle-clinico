@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { clinicParts, formatCents, formatDateTime } from "@/lib/format";
+import { formatCents, formatDateTime } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/fields";
 
 export default async function MovimentacoesPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
