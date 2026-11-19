@@ -1,3 +1,5 @@
+import { and, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
 import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
@@ -65,6 +67,7 @@ export async function loadGestao(params: Record<string, string | undefined>) {
   if (!ctx?.clinic) return null;
   const filters = readFilters(params);
   const bundle = await loadBundle(ctx.clinic.id);
+  const deals = await db.select().from(schema.deals).where(and(eq(schema.deals.clinicId, ctx.clinic.id)));
   const today = todayISO();
   const { since, until } = span(today, filters);
   const inRange = (iso: string) => inside(iso, since, until);
@@ -187,7 +190,8 @@ export async function loadGestao(params: Record<string, string | undefined>) {
   const paidIds = contractedIds.filter((id) => bundle.payments.some((item) => item.patientId === id && item.status === "recebido" && inRange(clinicParts(item.paidAt ?? item.createdAt).isoDate)));
   const visitValue = (ids: string[], onlyDone: boolean) => bundle.appointments.filter((item) => ids.includes(item.patientId) && item.type !== "compromisso" && inRange(clinicParts(item.startAt).isoDate) && (!onlyDone || item.status === "concluido")).reduce((sum, visit) => sum + bundle.links.filter((link) => link.appointmentId === visit.id).reduce((inner, link) => inner + (bundle.items.find((item) => item.id === link.budgetItemId)?.priceCents ?? 0), 0), 0);
   const budgetValue = (ids: string[]) => bundle.budgets.filter((budget) => ids.includes(budget.patientId) && budget.status !== "cancelado" && inRange(clinicParts(budget.createdAt).isoDate)).reduce((sum, budget) => sum + bundle.items.filter((item) => item.budgetId === budget.id && item.status !== "cancelado").reduce((inner, item) => inner + item.priceCents, 0), 0);
-  const negotiating = bundle.budgets.filter((item) => cohort.has(item.patientId) && ["em_aberto", "aguardando_aprovacao"].includes(item.status) && inRange(clinicParts(item.createdAt).isoDate));
+  const openBudgets = bundle.budgets.filter((item) => ["em_aberto", "aguardando_aprovacao"].includes(item.status) && inRange(clinicParts(item.createdAt).isoDate));
+  const openDeals = deals.filter((deal) => deal.stage !== "fechado" && inRange(clinicParts(deal.createdAt).isoDate));
   const rawSteps = [
     { name: "Novos", ids: [...cohort], cents: budgetValue([...cohort]) },
     { name: "Agendamentos", ids: scheduledIds, cents: visitValue(scheduledIds, false) },
@@ -208,15 +212,26 @@ export async function loadGestao(params: Record<string, string | undefined>) {
       ids: step.ids,
     };
   });
-  const negotiationIds = [...new Set(negotiating.map((item) => item.patientId))];
+  const possibilityIds = [...new Set([
+    ...openBudgets.map((item) => item.patientId),
+    ...openDeals.map((deal) => deal.patientId).filter((id): id is string => Boolean(id)),
+  ])];
+  const negotiationIds = [...new Set([
+    ...openBudgets.filter((item) => item.status === "aguardando_aprovacao").map((item) => item.patientId),
+    ...openDeals.filter((deal) => deal.stage === "negociacao").map((deal) => deal.patientId).filter((id): id is string => Boolean(id)),
+  ])];
+  const possibilityCents = openBudgets.reduce((sum, budget) => sum + bundle.items.filter((item) => item.budgetId === budget.id && item.status !== "cancelado").reduce((inner, item) => inner + item.priceCents, 0), 0)
+    + openDeals.reduce((sum, deal) => sum + deal.valueCents, 0);
+  const negotiationCents = openBudgets.filter((item) => item.status === "aguardando_aprovacao").reduce((sum, budget) => sum + bundle.items.filter((item) => item.budgetId === budget.id && item.status !== "cancelado").reduce((inner, item) => inner + item.priceCents, 0), 0)
+    + openDeals.filter((deal) => deal.stage === "negociacao").reduce((sum, deal) => sum + deal.valueCents, 0);
   const business: Step[] = [
-    { ...steps[0], name: "Possibilidades" },
+    { name: "Possibilidades", count: possibilityIds.length, cents: possibilityCents, prev: 100, total: 100, ids: possibilityIds },
     {
       name: "Em Negociação",
       count: negotiationIds.length,
-      cents: negotiating.reduce((sum, budget) => sum + bundle.items.filter((item) => item.budgetId === budget.id && item.status !== "cancelado").reduce((inner, item) => inner + item.priceCents, 0), 0),
-      prev: first ? Math.round((negotiationIds.length / first) * 100) : 0,
-      total: first ? Math.round((negotiationIds.length / first) * 100) : 0,
+      cents: negotiationCents,
+      prev: possibilityIds.length ? Math.min(100, Math.round((negotiationIds.length / possibilityIds.length) * 100)) : 0,
+      total: possibilityIds.length ? Math.min(100, Math.round((negotiationIds.length / possibilityIds.length) * 100)) : 0,
       ids: negotiationIds,
     },
   ];

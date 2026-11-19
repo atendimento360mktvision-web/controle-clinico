@@ -1,39 +1,41 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Cell, Funnel, FunnelChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const FUNNEL_COLORS = ["#2267B8", "#3BAC4D", "#67AAF9", "#E39B3B", "#8B5CF6", "#0B244C"];
 
-function paint(rows: { name: string; value: number }[]) {
-  return rows.map((row, index) => ({ ...row, fill: FUNNEL_COLORS[index % FUNNEL_COLORS.length] }));
-}
-
 type FunnelStep = { name: string; count: number; cents: number; prev: number; total: number; href: string };
 
-function FunnelList({ title, steps, money }: { title: string; steps: FunnelStep[]; money?: boolean }) {
-  const painted = paint(steps.map((step) => ({ name: step.name, value: step.count })));
+function money(cents: number) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
+}
+
+function FunnelList({ title, steps }: { title: string; steps: FunnelStep[] }) {
+  const first = Math.max(1, steps[0]?.count ?? 0);
   return (
     <article className="funnel-card">
       <h3>{title}</h3>
-      <FunnelChart width={280} height={220}>
-        <Tooltip />
-        <Funnel dataKey="value" data={painted} isAnimationActive={false}>
-          {painted.map((row) => <Cell key={row.name} fill={row.fill} />)}
-        </Funnel>
-      </FunnelChart>
-      <ul>
-        {steps.map((step) => (
-          <li key={step.name}>
-            <a href={step.href} data-count={step.count}>{step.name}</a>
-            {" "}
-            <b>
-              {new Intl.NumberFormat("pt-BR").format(step.count)}
-              {money && step.cents > 0 ? ` · ${new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(step.cents / 100)}` : ""}
-            </b>
-            <small data-prev={step.prev}>{new Intl.NumberFormat("pt-BR").format(step.prev)}% da anterior · {new Intl.NumberFormat("pt-BR").format(step.total)}% do total</small>
-          </li>
-        ))}
-      </ul>
+      <div className="funnel-bands">
+        {steps.map((step, index) => {
+          const width = Math.max(38, Math.round((step.count / first) * 100));
+          const quantity = new Intl.NumberFormat("pt-BR").format(step.count);
+          const tip = `${quantity} · ${new Intl.NumberFormat("pt-BR").format(step.prev)}% da anterior · ${new Intl.NumberFormat("pt-BR").format(step.total)}% do total${step.cents > 0 ? ` · ${money(step.cents)}` : ""}`;
+          return (
+            <a
+              key={step.name}
+              className="funnel-band"
+              href={step.href}
+              data-count={step.count}
+              data-prev={step.prev}
+              style={{ width: `${width}%`, background: FUNNEL_COLORS[index % FUNNEL_COLORS.length] }}
+            >
+              <span className="funnel-name">{step.name}</span>
+              <strong>{quantity}{step.cents > 0 ? ` · ${money(step.cents)}` : ""}</strong>
+              <span className="funnel-tip" role="tooltip">{tip}</span>
+            </a>
+          );
+        })}
+      </div>
     </article>
   );
 }
@@ -41,8 +43,8 @@ function FunnelList({ title, steps, money }: { title: string; steps: FunnelStep[
 export function FunnelPair({ finance, business }: { finance: FunnelStep[]; business: FunnelStep[] }) {
   return (
     <div className="funnel-grid">
-      <FunnelList title="Conversão financeira" steps={finance} money />
-      <FunnelList title="Negociação" steps={business} money />
+      <FunnelList title="Conversão financeira" steps={finance} />
+      <FunnelList title="Negociação" steps={business} />
     </div>
   );
 }

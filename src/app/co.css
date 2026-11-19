@@ -1101,7 +1101,18 @@ html.is-window .co-workspace { margin: 0; }
 .day-pills { display: flex; justify-content: center; gap: 8px; margin: 8px 0 12px; }
 .day-pills a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 32px; padding: 0 12px; border-radius: 999px; background: #e7eef8; color: #1d2433; font-weight: 700; }
 .day-pills a.is-on { background: #2267b8; color: #fff; }
-.funnel-card { display: grid; grid-template-columns: minmax(0, 280px) minmax(120px, 1fr); align-items: center; background: #f4f5f7; border: 0; border-radius: 12px; }
+.funnel-card { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: 16px; }
+.funnel-card h3 { margin: 0; font-size: 16px; color: #0b244c; }
+.funnel-bands { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.funnel-band { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; min-width: 42%; max-width: 100%; min-height: 44px; padding: 8px 14px; border-radius: 10px; color: #fff; text-decoration: none; transition: width .45s ease; }
+.funnel-band .funnel-name, .funnel-band strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.funnel-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: min(280px, 80vw); padding: 8px 10px; border-radius: 8px; background: #0b244c; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: normal; opacity: 0; pointer-events: none; z-index: 4; }
+.funnel-band:hover .funnel-tip, .funnel-band:focus-visible .funnel-tip { opacity: 1; }
+@media (max-width: 700px) {
+  .funnel-band { flex-direction: column; align-items: flex-start; min-width: 78%; }
+  .funnel-band .funnel-name, .funnel-band strong { white-space: normal; overflow: visible; text-overflow: unset; }
+  .funnel-tip { position: static; transform: none; opacity: 1; width: 100%; max-width: none; margin-top: 4px; padding: 0; background: transparent; color: #fff; }
+}
 .funnel-card ul { margin: 0; padding: 8px 12px; list-style: none; }
 .funnel-card li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; margin: 8px 0; font-weight: 700; color: #1d2433; }
 .funnel-card li a { min-width: 0; }
