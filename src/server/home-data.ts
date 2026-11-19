@@ -3,7 +3,7 @@ import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import type { AlertCode } from "@/lib/constants";
-import { addDaysISO, clinicParts, formatLongDay, formatTime, todayISO } from "@/lib/format";
+import { addDaysISO, ageOn, clinicParts, formatLongDay, formatTime, todayISO } from "@/lib/format";
 import { can } from "@/lib/permissions";
 
 const ROUTINES: { key: string; title: string; codes: AlertCode[] }[] = [
@@ -33,7 +33,7 @@ export type HomeView = {
   official: { key: string; owner: string; title: string; line: string }[];
   extra: { key: string; owner: string; title: string; line: string }[];
   birthdayTitle: string;
-  birthdays: { id: string; label: string; day: string; month: string }[];
+  birthdays: { id: string; shortName: string; fullName: string; day: string; month: string; year: string; age: number; initials: string }[];
   events: { id: string; label: string }[];
   week: { iso: string; lines: string[] }[];
   returns: { id: string; label: string }[];
@@ -118,7 +118,22 @@ export async function loadHomeView(): Promise<HomeView | null> {
     })),
     extra: extra.map((alert, index) => ({ key: `${alert.code}-${index}`, owner: alert.owner, title: alert.title, line: line(alert) })),
     birthdayTitle: `${monthNames[Number(month)]} – ${monthNames[Number(nextMonth)]}`,
-    birthdays: birthdays.map((patient) => ({ id: patient.id, label: `${patient.fullName} · ${patient.birthDate?.slice(8, 10)}/${patient.birthDate?.slice(5, 7)}`, day: patient.birthDate?.slice(8, 10) ?? "", month: monthNames[Number(patient.birthDate?.slice(5, 7))].slice(0, 3).toLowerCase() })),
+    birthdays: [...birthdays].sort((a, b) => (a.birthDate ?? "").slice(5).localeCompare((b.birthDate ?? "").slice(5)) || a.fullName.localeCompare(b.fullName)).map((patient) => {
+      const birth = patient.birthDate ?? "";
+      const birthMonth = birth.slice(5, 7);
+      const year = birthMonth === "01" && month === "12" ? String(Number(today.slice(0, 4)) + 1) : today.slice(0, 4);
+      const parts = patient.fullName.split(" ").filter((part) => part.length > 2);
+      return {
+        id: patient.id,
+        shortName: patient.nickname || patient.fullName.split(" ")[0] || patient.fullName,
+        fullName: patient.fullName,
+        day: birth.slice(8, 10),
+        month: monthNames[Number(birthMonth)].slice(0, 3).toLowerCase(),
+        year,
+        age: birth ? ageOn(birth, `${year}-${birthMonth}-${birth.slice(8, 10)}`) : 0,
+        initials: parts.slice(0, 2).map((part) => part[0]).join("").toUpperCase(),
+      };
+    }),
     events: [...bundle.appointments].sort((a, b) => b.startAt.getTime() - a.startAt.getTime()).slice(0, 8).map((appointment) => ({
       id: appointment.id,
       label: `${formatTime(appointment.startAt)} · ${name.get(appointment.patientId) ?? ""} · ${appointment.status}`,

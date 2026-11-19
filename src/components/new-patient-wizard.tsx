@@ -17,7 +17,7 @@ export function NewPatientWizard() {
 
   return (
     <div className="cadastro-modal" role="dialog" aria-modal="true" aria-label="Cadastrar Paciente">
-      <PageHeader title="Novo paciente" />
+      <PageHeader title={step === 1 ? "Pesquisar Cadastro" : "Cadastrar Paciente"} />
       {step === 1 ? (
         <Panel>
           <p className="cadastro-alert"><span className="ms">info</span><span>Pesquise antes de cadastrar para evitar duplicidade.</span></p>
@@ -30,6 +30,7 @@ export function NewPatientWizard() {
               setMatches(await findDuplicatePatients(data));
             }}
           >
+            <p className="home-lead">ESCOLHA UM FILTRO</p>
             <div className="segmented" role="tablist" aria-label="Campo da pesquisa">
               {(["nome", "cpf", "telefone"] as const).map((item) => (
                 <button key={item} type="button" className={field === item ? "is-on" : ""} onClick={() => setField(item)}>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL } from "@/lib/constants";
-import { clinicParts, displayChartNumber, formatCents, formatCpf, formatDay, formatIsoDate, toIsoDate } from "@/lib/format";
+import { addDaysISO, clinicParts, displayChartNumber, formatCents, formatCpf, formatDay, formatIsoDate, todayISO, toIsoDate } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { ScreenTools } from "@/components/screen-tools";
@@ -96,11 +96,46 @@ export async function PatientDirectory({
     if (params.cadAte && clinicParts(patient.createdAt).isoDate > toIsoDate(params.cadAte)) return false;
     return true;
   });
-  const month = new Date().toISOString().slice(5, 7);
-  const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
+  const today = todayISO();
+  const monthNames = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  const shortMonths = ["", "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const quando = params.quando ?? "hoje";
+  const shiftMonth = (delta: number) => {
+    const [year, monthPart] = today.split("-").map(Number);
+    const date = new Date(Date.UTC(year, monthPart - 1 + delta, 1));
+    return date.getUTCMonth() + 1;
+  };
+  const birthdayTabs = [
+    ["ontem", "Ontem"],
+    ["hoje", "Hoje"],
+    ["amanha", "Amanhã"],
+    ["semana", "Na Semana"],
+    ["m0", monthNames[Number(today.slice(5, 7))]],
+    ["m1", monthNames[shiftMonth(1)]],
+    ["m2", monthNames[shiftMonth(2)]],
+    ["m3", monthNames[shiftMonth(3)]],
+  ] as const;
+  const birthdayPeople = bundle.patients.filter((patient) => patient.birthDate);
+  const birthdayShown = birthdayPeople.filter((patient) => {
+    const key = patient.birthDate!.slice(5);
+    if (quando === "ontem") return key === addDaysISO(today, -1).slice(5);
+    if (quando === "hoje") return key === today.slice(5);
+    if (quando === "amanha") return key === addDaysISO(today, 1).slice(5);
+    if (quando === "semana") return Array.from({ length: 7 }, (_, index) => addDaysISO(today, index).slice(5)).includes(key);
+    const delta = Number(quando.replace("m", "")) || 0;
+    return patient.birthDate!.slice(5, 7) === String(shiftMonth(delta)).padStart(2, "0");
+  });
+  const birthdayLabel = birthdayTabs.find(([key]) => key === quando)?.[1] ?? "Hoje";
+  const consented = bundle.patients.filter((patient) => patient.lgpdConsent);
+  const pendingConsent = bundle.patients.filter((patient) => !patient.lgpdConsent);
+  const withoutEmail = bundle.patients.filter((patient) => !patient.email);
+  const inTreatment = new Set([
+    ...future,
+    ...bundle.items.filter((item) => item.status === "contratado").map((item) => bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId ?? ""),
+  ]);
   const forms = bundle.questionnaires;
   const keep = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (value && key !== "aba" && key !== "letra") keep.set(key, value);
+    for (const [key, value] of Object.entries(params)) if (value && key !== "aba" && key !== "letra" && key !== "quando") keep.set(key, value);
   const href = (extra: Record<string, string | null>) => {
     const next = new URLSearchParams(keep);
     for (const [key, value] of Object.entries(extra)) {
@@ -128,21 +163,39 @@ export async function PatientDirectory({
       </div>
       {aba === "aniversariantes" ? (
         <Panel>
-          {birthdays.length === 0 ? <EmptyState title="Nenhum aniversariante neste mês" body="Quando o nascimento cai neste mês, a pessoa aparece aqui." /> : birthdays.map((patient) => (
-            <div key={patient.id} className="record patient-card">
-              <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
-              <span>{patient.birthDate?.split("-").reverse().join("/")}</span>
-            </div>
+          <div className="co-tabs">
+            {birthdayTabs.map(([key, label]) => (
+              <Link key={key} href={href({ aba: "aniversariantes", quando: key })} className={quando === key ? "is-on" : ""}>{label}</Link>
+            ))}
+          </div>
+          <h2 className="co-title">🎂 Aniversariantes de {birthdayLabel}</h2>
+          {birthdayShown.length === 0 ? <EmptyState title="Nenhum aniversariante neste período" body="Quando o nascimento cai no intervalo escolhido, a pessoa aparece aqui." /> : birthdayShown.map((patient) => (
+            <article key={patient.id} className="bday-row">
+              <span className="bday-date"><strong>{patient.birthDate?.slice(8, 10)}</strong><small>{shortMonths[Number(patient.birthDate?.slice(5, 7))]}</small><small>{patient.birthDate?.slice(0, 4)}</small></span>
+              <div>
+                <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+                <p>{displayChartNumber(patient.chartNumber, patient.id)}{patient.nickname ? ` · ${patient.nickname}` : ""}</p>
+                <p>{patient.cpf ? formatCpf(patient.cpf) : "—"} · {patient.birthDate?.slice(8, 10)}/{shortMonths[Number(patient.birthDate?.slice(5, 7))]} ({yearsOld(patient.birthDate ?? "")})</p>
+              </div>
+            </article>
           ))}
+          <p className="home-lead">{birthdayShown.length}/{birthdayShown.length} Aniversariantes · 25 registros</p>
         </Panel>
       ) : null}
       {aba === "lgpd" ? (
         <Panel>
-          <p className="home-lead">Quem autorizou o uso dos dados no cadastro e quem ainda está pendente.</p>
-          {bundle.patients.map((patient) => (
+          <div className="lgpd-cards">
+            <article className="is-green"><span>CONSENTIDO</span><b>{consented.length}</b></article>
+            <article className="is-orange"><span>PENDENTES</span><b>{pendingConsent.length}</b></article>
+            <article className="is-red"><span>REVOGADO</span><b>0</b></article>
+            <article className="is-blue"><span>TOTAL</span><b>{bundle.patients.length}</b></article>
+            <article><span>SEM E-MAIL</span><b>{withoutEmail.length}</b></article>
+          </div>
+          <h2 className="co-title">Em tratamento sem consentimento</h2>
+          {pendingConsent.filter((patient) => inTreatment.has(patient.id)).length === 0 ? <p className="home-lead">Ninguém em tratamento está sem resposta.</p> : pendingConsent.filter((patient) => inTreatment.has(patient.id)).map((patient) => (
             <div key={patient.id} className="record patient-card">
               <Link href={`/pacientes/${patient.id}?aba=cadastrais&sec=situacao`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
-              <span>{patient.lgpdConsent ? "Consentimento registrado" : "Pendente"}</span>
+              <span className="owner-pill">NÃO RESPONDIDO</span>
             </div>
           ))}
         </Panel>

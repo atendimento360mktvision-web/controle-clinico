@@ -260,9 +260,9 @@ body {
 .search-hits strong { color: #0b244c; }
 .rail-pin { margin-top: auto; }
 .rail-flag, .rail-avatar { margin-bottom: 8px; }
-.dash-cards article { position: relative; }
+.dash-cards article { position: relative; overflow: visible; }
 .dash-cards header { display: flex; align-items: center; gap: 6px; }
-.dash-menu { position: absolute; z-index: 3; right: 8px; top: 36px; display: grid; background: #fff; border: 1px solid #e6e8ee; border-radius: 8px; }
+.dash-menu { position: absolute; z-index: 20; right: 8px; top: 46px; display: grid; background: #fff; border: 1px solid #e6e8ee; border-radius: 8px; }
 .dash-menu button { text-align: left; padding: 6px 10px; }
 .flow-chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
 .flow-plot { height: 420px; min-width: 0; }
@@ -320,7 +320,7 @@ body {
 .dash-cards .is-red b { color: #cc1233; }
 .dash-cards em { display: block; color: #2267b8; font-style: normal; font-weight: 700; }
 .dash-cards article > span { display: block; margin-top: 10px; color: #8e909a; font-size: 13px; }
-.dash-cards header button { width: 28px; height: 28px; border-radius: 8px; color: #5e6278; font-weight: 800; }
+.dash-cards header button.dash-kebab { margin-left: auto; width: 32px; height: 32px; border: 1px solid #c9d0d6; border-radius: 8px; background: #fff; color: #191a1e; font-size: 20px; line-height: 1; font-weight: 800; }
 .dash-menu { z-index: 8; min-width: 160px; box-shadow: var(--shadow-200); }
 .flow-side article { display: flex; align-items: center; justify-content: space-between; }
 .bar-row { display: grid; grid-template-columns: 160px 1fr 40px; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
@@ -1070,7 +1070,7 @@ html.is-window .co-workspace { margin: 0; }
 .ag202-track { height: auto; min-height: 0; margin-right: 0; background-image: none; }
 .ag202-track i.hour, .ag202-track i.quarter { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; border-top: 1px dashed #f0f0f3; }
 .ag202-track i.hour { border-top-style: solid; border-top-color: #e4e6ec; }
-.ag202-card { z-index: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; font-size: 12px; line-height: 1.2; padding: 3px 16px 3px 8px; overflow: hidden; min-width: 0; border-left: 3px dashed rgba(25, 26, 30, .45); }
+.ag202-card { z-index: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; font-size: 12px; line-height: 1.2; padding: 3px 16px 3px 8px; overflow: hidden; min-width: 0; border-left: 4px solid #008000; }
 .ag202-more { position: absolute; top: 2px; right: 2px; color: #8e909a; font-weight: 700; }
 .ag202-onedate { margin: 0 0 6px; text-align: center; font-weight: 700; color: #5e6278; }
 .ag202-modes .pill { display: inline-flex; align-items: center; gap: 6px; }
@@ -1122,10 +1122,36 @@ html.is-window .co-workspace { margin: 0; }
 .cadastro-pop { position: fixed; z-index: 40; top: 72px; left: calc(64px + (100vw - 64px - 265px) / 2); transform: translateX(-50%); width: min(860px, calc(100vw - 380px)); }
 .budget-overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(8, 18, 36, .45); }
 .budget-overlay .cadastro-modal { width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 48px); margin: 0; overflow: auto; }
-.chart-alert-count { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: middle; color: #8a5a12; font-family: Inter, sans-serif; font-size: 12px; font-weight: 700; line-height: 1; }
-.chart-alert-count .ms { font-size: 16px; }
-.dash-period-field { display: grid; gap: 4px; width: 100%; margin-top: 10px; text-align: left; color: #5e6278; font-size: 12px; font-weight: 700; }
-.dash-period-field select { display: block; width: 100%; height: 32px; border: 1px solid #c9d0d6; border-radius: 8px; background: #fff; color: #191a1e; font-size: 13px; font-weight: 700; padding: 0 8px; }
+.birthday-card { background: #fff; padding: 0; }
+.birthday-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.birthday-card header div { display: flex; gap: 6px; }
+.birthday-card header button { width: 32px; height: 32px; border: 1px solid #e6e8ee; border-radius: 8px; background: #fff; }
+.birthday-card li { align-items: center; gap: 12px; border-radius: 10px; background: #e7f0fb; padding: 8px 10px; }
+.birthday-card .bday-date { display: grid; width: 46px; text-align: center; color: #0f4a9a; }
+.birthday-card .bday-date strong { font-size: 22px; line-height: 1; }
+.birthday-card .bday-date small { font-size: 10px; line-height: 1.1; text-transform: lowercase; }
+.birthday-card li > i { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 999px; background: #2267b8; color: #fff; font-style: normal; font-weight: 800; }
+.birthday-card li a { font-weight: 800; color: #0f4a9a; }
+.birthday-card li p { margin: 2px 0 0; color: #3a4154; font-size: 12px; }
+.home-tabs { align-items: center; }
+.home-tabs .donut-wrap { margin-left: auto; }
+.lgpd-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.lgpd-cards article { border-radius: 12px; background: #f4f5f7; padding: 12px; text-align: center; }
+.lgpd-cards b { display: block; font-size: 22px; }
+.lgpd-cards .is-green { background: #e5f6e8; color: #217a32; }
+.lgpd-cards .is-orange { background: #fff3e0; color: #9a5b12; }
+.lgpd-cards .is-red { background: #fde8ef; color: #c4234a; }
+.lgpd-cards .is-blue { background: #e7f0fb; color: #0f4a9a; }
+.bday-row { display: flex; align-items: center; gap: 12px; border-radius: 10px; background: #e7f0fb; padding: 8px 10px; margin-bottom: 8px; }
+.bday-row .bday-date { display: grid; width: 48px; text-align: center; color: #0f4a9a; }
+.bday-row .bday-date strong { font-size: 22px; line-height: 1; }
+.bday-row p { margin: 0; color: #5e6278; font-size: 12px; }
+.ag202-seal { margin-left: 6px; border-radius: 999px; padding: 1px 6px; font-size: 10px; font-weight: 800; }
+.ag202-seal.is-hoje { background: #3bac4d; color: #fff; }
+.ag202-seal.is-amanha { background: #2267b8; color: #fff; }
+.ag202-seal.is-ontem { background: #e39b3b; color: #fff; }
+@media (max-width: 800px) { .lgpd-cards { grid-template-columns: 1fr 1fr; } }
+.dash-menu button.is-on { background: #e8f0fb; color: #0f4a9a; }
 .birthday-card { border-radius: 12px; background: #f4f7fb; padding: 12px; }
 .birthday-card ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .birthday-card li { display: flex; align-items: center; gap: 10px; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { formatCents } from "@/lib/format";
 import { ScreenTools } from "./screen-tools";
@@ -29,6 +29,20 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
     vencidos: "dias30",
     abertos: "dias30",
   });
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(null);
+    };
+    const onPointer = () => setOpen(null);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onPointer);
+    };
+  }, [open]);
   return (
     <div>
       <div className="home-welcome-row">
@@ -44,19 +58,15 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
               <header>
                 <span className="ms">{icon}</span>
                 <strong>{title}</strong>
+                <button type="button" className="dash-kebab" aria-label={`Período de ${title}`} aria-expanded={open === key} onMouseDown={(event) => event.stopPropagation()} onClick={() => setOpen(open === key ? null : key)}>⋮</button>
               </header>
-              <label className="dash-period-field">
-                <span>Período</span>
-                <select
-                  aria-label={`Período de ${title}`}
-                  value={period[key]}
-                  onChange={(event) => setPeriod((current) => ({ ...current, [key]: event.target.value as DashPeriod }))}
-                >
+              {open === key ? (
+                <div className="dash-menu" role="menu" onMouseDown={(event) => event.stopPropagation()}>
                   {OPTIONS.map(([value, name]) => (
-                    <option key={value} value={value}>{name}</option>
+                    <button key={value} type="button" role="menuitem" className={period[key] === value ? "is-on" : ""} onClick={() => { setPeriod((current) => ({ ...current, [key]: value })); setOpen(null); }}>{name}</button>
                   ))}
-                </select>
-              </label>
+                </div>
+              ) : null}
               <b>{formatCents(card.valueCents)}</b>
               <em>{label}</em>
               <span>{card.countLabel}</span>
@@ -75,10 +85,10 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} width={32} tick={{ fontSize: 11 }} />
                 <Legend />
-                <Line type="monotone" dataKey="agendados" name="Agendados" stroke="#3BAC4D" strokeWidth={2.5} dot={false} />
-                <Line type="monotone" dataKey="faltas" name="Faltas" stroke="#CC1233" strokeWidth={2.5} dot={false} />
-                <Line type="monotone" dataKey="atendidos" name="Atendidos" stroke="#2267B8" strokeWidth={2.5} dot={false} />
-                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={2.5} dot={false} />
+                <Line type="monotone" dataKey="agendados" name="Agendados" stroke="#3BAC4D" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
+                <Line type="monotone" dataKey="faltas" name="Faltas" stroke="#CC1233" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
+                <Line type="monotone" dataKey="atendidos" name="Atendidos" stroke="#2267B8" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
+                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

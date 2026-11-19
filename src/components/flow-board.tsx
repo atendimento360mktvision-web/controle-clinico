@@ -7,7 +7,7 @@ import { Field, Panel, controlClass } from "./fields";
 import { StatusBadge } from "./status-badge";
 
 const COLUMNS = [
-  { title: "Aguardando para Hoje", statuses: ["agendado", "confirmado"], next: "chegou", nextLabel: "Chegou" },
+  { title: "Aguardando Para Hoje", statuses: ["agendado", "confirmado"], next: "chegou", nextLabel: "Chegou" },
   { title: "Em Espera", statuses: ["chegou"], next: "em_atendimento", nextLabel: "Chamar" },
   { title: "Em Atendimento", statuses: ["em_atendimento"], next: "", nextLabel: "" },
 ];
@@ -40,15 +40,15 @@ export function FlowBoard({
     <div className="grid gap-4">
       <button type="button" className="flow-menu" aria-label="Menu do fluxo"><span className="ms">menu</span></button>
       <div className="kpi-row">
-        <article className="kpi" style={{ borderColor: (rows.length ? Math.round((busy / rows.length) * 100) : 0) < 50 ? "#cc1233" : "#3bac4d" }}><span className="ms">percent</span><b>{rows.length ? Math.round((busy / rows.length) * 100) : 0}%</b><span>Taxa de ocupação</span></article>
-        <article className="kpi"><span className="ms">hourglass_empty</span><b>{waitAvg} min</b><span>Tempo médio espera</span></article>
-        <article className="kpi"><span className="ms">stethoscope</span><b>{consultAvg} min</b><span>Tempo médio consulta</span></article>
-        <article className="kpi"><span className="ms">speed</span><b>{rows.length ? Math.round((done / rows.length) * 100) : 0}%</b><span>Produtividade</span></article>
-        <article className="kpi" style={{ borderColor: "#cc1233" }}><span className="ms">priority_high</span><b>{late}</b><span>Atrasados</span></article>
+        <article className="kpi" style={{ borderColor: (rows.length ? Math.round((busy / rows.length) * 100) : 0) < 50 ? "#cc1233" : "#3bac4d" }}><span className="ms">percent</span><b>{rows.length ? Math.round((busy / rows.length) * 100) : 0}%</b><span>Taxa de Ocupação</span></article>
+        <article className="kpi"><span className="ms">hourglass_empty</span><b>{waitAvg} min</b><span>Tempo Médio Espera</span></article>
+        <article className="kpi"><span className="ms">stethoscope</span><b>{consultAvg} min</b><span>Tempo Médio Consulta</span></article>
+        <article className="kpi" style={{ borderColor: "#e39b3b" }}><span className="ms">speed</span><b>{done}/h</b><span>Produtividade</span></article>
+        <article className="kpi" style={{ borderColor: "#cc1233" }}><span className="ms">priority_high</span><b>{late}</b><span>Atrasados &gt; 1h</span></article>
       </div>
       <div className="flex gap-2">
         <button type="button" className={`h-9 rounded-lg px-3 text-sm ${!list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(false)}>Kanban</button>
-        <button type="button" className={`h-9 rounded-lg px-3 text-sm ${list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(true)}>Lista</button>
+        <button type="button" className={`h-9 rounded-lg px-3 text-sm ${list ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`} onClick={() => setList(true)}>Listas</button>
       </div>
       {list ? (
         <Panel className="overflow-x-auto">
@@ -123,7 +123,7 @@ export function FlowBoard({
                   </article>
                 ))}
                 {rows.filter((row) => column.statuses.includes(row.status)).length === 0 ? (
-                  <p className="px-2 py-4 text-xs text-[#5C6B78]">Ninguém nesta etapa.</p>
+                  <p className="px-2 py-4 text-xs text-[#5C6B78]">{column.title.startsWith("Aguardando") ? "Nenhum agendamento neste filtro" : column.title.startsWith("Em Espera") ? "Nenhum Paciente em Espera" : "Nenhum Paciente sendo Atendido"}</p>
                 ) : null}
               </div>
             </section>

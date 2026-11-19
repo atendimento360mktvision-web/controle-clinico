@@ -9,10 +9,11 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await page.getByTestId("login-submit").click();
   await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Aniversariantes (Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro) – / })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pendências" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Agenda da próxima semana" })).toHaveCount(0);
-  await expect(page.getByTestId("rotina-anel")).toHaveCount(0);
-  await page.getByRole("link", { name: "Pendências" }).click();
+  await expect(page.getByRole("heading", { name: "Retornos da semana" })).toHaveCount(0);
   await expect(page.getByTestId("rotina-anel")).toContainText("3/4");
+  await page.getByTestId("rotina-anel").click();
   await expect(page.getByTestId("alert-list")).toContainText("Em tratamento sem agenda");
   await expect(page.getByTestId("alert-list")).toContainText("Recepção");
   await expect(page.getByTestId("alert-extra")).toContainText("Falta sem reagendamento");
@@ -21,7 +22,7 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await page.getByTestId("nav-pacientes").click();
   await page.getByRole("link", { name: "Cadastrar Paciente" }).click();
   await page.waitForURL("**/pacientes/novo");
-  await expect(page.getByRole("heading", { name: "Novo paciente" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pesquisar Cadastro" })).toBeVisible();
   await page.getByRole("button", { name: "Já tenho certeza que o paciente não está cadastrado" }).click();
   await page.getByLabel("Nome completo").fill("Paciente Teste E2E");
   await page.getByLabel("CPF").fill("11111111111");
@@ -50,7 +51,7 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await page.getByTestId("nav-fluxo").click();
   await expect(page.getByRole("heading", { name: "Fluxo na Clínica" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Kanban" })).toBeVisible();
-  await page.getByRole("button", { name: "Lista" }).click();
+  await page.getByRole("button", { name: "Listas" }).click();
   await expect(page.getByRole("columnheader", { name: "Paciente" })).toBeVisible();
 });
 

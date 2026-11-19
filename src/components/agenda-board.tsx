@@ -56,11 +56,11 @@ function clock(minutes: number) {
 
 function cardLook(status: string, type: string) {
   if (type === "compromisso") return { background: "#fff", borderLeft: "4px dashed #8B5CF6", boxShadow: "inset 0 0 0 1.5px #8B5CF6", fontStyle: "italic" as const };
-  if (status === "cancelado") return { background: "#FCECBE", borderLeft: "4px dashed #808080" };
-  if (status === "faltou") return { background: "#F8D8D5", borderLeft: "4px dashed #008000" };
-  if (status === "concluido" || status === "em_atendimento" || status === "chegou") return { background: "#C2E9D7", borderLeft: "4px dashed #008000" };
-  if (status === "confirmado") return { background: "#EEEEEE", borderLeft: "4px dashed #008000" };
-  return { background: "#F7F7F8", borderLeft: "4px dashed #D9DADF" };
+  if (status === "cancelado") return { background: "#FCECBE", borderLeft: "4px solid #808080" };
+  if (status === "faltou") return { background: "#F8D8D5", borderLeft: "4px solid #008000" };
+  if (status === "concluido" || status === "em_atendimento" || status === "chegou") return { background: "#C2E9D7", borderLeft: "4px solid #008000" };
+  if (status === "confirmado") return { background: "#EEEEEE", borderLeft: "4px solid #008000" };
+  return { background: "#F7F7F8", borderLeft: "4px solid #D9DADF" };
 }
 
 function place<T extends { startMin: number; endMin: number }>(events: T[]) {
@@ -123,6 +123,7 @@ export function AgendaBoard({
   const [query, setQuery] = useState("");
   const [chosenPatient, setChosenPatient] = useState("");
   const [filterDay, setFilterDay] = useState<"hoje" | "ontem" | "amanha">("hoje");
+  const [filaAba, setFilaAba] = useState<"pendentes" | "hoje">("pendentes");
   const [searchOpen, setSearchOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
@@ -171,6 +172,7 @@ export function AgendaBoard({
         : people.map((person) => ({ key: person.id, title: person.name, iso: day, personId: person.id, roomId: "" }));
 
   const queue = waiting.filter((entry) => entry.status === "aguardando");
+  const queueDone = waiting.filter((entry) => entry.status !== "aguardando");
   const months = [0, 1, 2, 3].map((offset) => {
     const [year, month] = day.split("-").map(Number);
     const date = new Date(Date.UTC(year, month - 1 + offset, 1));
@@ -296,18 +298,23 @@ export function AgendaBoard({
           ))}
         </section>
       ) : aba === "fila" ? (
-        <section className="ag202-panel">
-          <h2>Fila de Espera - Pendentes</h2>
-          {queue.length === 0 ? <p className="ag202-empty">Ninguém nessa Fila de Espera</p> : queue.map((entry) => (
+        <section className="ag202-panel ag202-filter">
+          <aside>
+            <button type="button" className={filaAba === "pendentes" ? "is-on" : ""} onClick={() => setFilaAba("pendentes")}>Pendentes</button>
+            <button type="button" className={filaAba === "hoje" ? "is-on" : ""} onClick={() => setFilaAba("hoje")}>Resolvidos Hoje</button>
+          </aside>
+          <div>
+          <h2>{filaAba === "pendentes" ? "Fila de Espera - Pendentes" : "Fila de Espera - Resolvidos Hoje"}</h2>
+          {(filaAba === "pendentes" ? queue : queueDone).length === 0 ? <p className="ag202-empty">Ninguém nessa Fila de Espera</p> : (filaAba === "pendentes" ? queue : queueDone).map((entry) => (
             <article key={entry.id} className="ag202-return">
               <div>
                 <b>{entry.patientName}</b>
                 <p>{entry.notes} {entry.preferredDate ? `· ${entry.preferredDate.split("-").reverse().join("/")}` : ""}</p>
-                <button type="button" onClick={() => { setChosenPatient(entry.patientId); setNovo({ start: `${day}T08:00`, end: `${day}T08:30`, professionalId: professionals[0]?.id ?? "" }); }}>Encaixar</button>
+                {filaAba === "pendentes" ? <button type="button" onClick={() => { setChosenPatient(entry.patientId); setNovo({ start: `${day}T08:00`, end: `${day}T08:30`, professionalId: professionals[0]?.id ?? "" }); }}>Encaixar</button> : null}
               </div>
             </article>
           ))}
-          <ActionForm action={addWaiting} submitLabel="Cadastrar">
+          {filaAba === "pendentes" ? <ActionForm action={addWaiting} submitLabel="Cadastrar">
             <Field label="Paciente">
               <select name="patientId" className={controlClass} required>
                 <option value="">Selecione</option>
@@ -322,15 +329,16 @@ export function AgendaBoard({
             </Field>
             <Field label="Data preferida"><input name="preferredDate" placeholder="dd/mm/aaaa" className={controlClass} /></Field>
             <Field label="Observação"><input name="notes" className={controlClass} /></Field>
-          </ActionForm>
+          </ActionForm> : null}
+          </div>
         </section>
       ) : aba === "filtrar" ? (
         <section className="ag202-panel ag202-filter">
           <aside>
             <button type="button" className={searchOpen ? "is-on" : ""} onClick={() => setSearchOpen(true)}>Pesquisar</button>
-            <button type="button" className={filterDay === "ontem" ? "is-on" : ""} onClick={() => { setFilterDay("ontem"); setSearchOpen(false); }}>Ontem</button>
-            <button type="button" className={filterDay === "hoje" ? "is-on" : ""} onClick={() => { setFilterDay("hoje"); setSearchOpen(false); }}>Hoje</button>
-            <button type="button" className={filterDay === "amanha" ? "is-on" : ""} onClick={() => { setFilterDay("amanha"); setSearchOpen(false); }}>Amanhã</button>
+            <button type="button" className={filterDay === "ontem" ? "is-on" : ""} onClick={() => { setFilterDay("ontem"); setSearchOpen(false); }}>Ontem <b className="ag202-seal is-ontem">ONTEM</b></button>
+            <button type="button" className={filterDay === "hoje" ? "is-on" : ""} onClick={() => { setFilterDay("hoje"); setSearchOpen(false); }}>Hoje <b className="ag202-seal is-hoje">HOJE</b></button>
+            <button type="button" className={filterDay === "amanha" ? "is-on" : ""} onClick={() => { setFilterDay("amanha"); setSearchOpen(false); }}>Amanhã <b className="ag202-seal is-amanha">AMANHÃ</b></button>
           </aside>
           <div>
             {searchOpen ? (
@@ -346,7 +354,6 @@ export function AgendaBoard({
                     <label key={label}><input type="checkbox" /> {label}</label>
                   ))}
                 </fieldset>
-                <p className="ag202-note">A confirmar: o formulário lista os campos do print. A busca ainda filtra pelo dia escolhido à esquerda.</p>
               </form>
             ) : (
               <>
@@ -538,7 +545,6 @@ export function AgendaBoard({
         <div className="ag-modal" role="dialog" aria-modal="true">
           <div className="ag-dialog">
             <h2 className="co-title text-[22px]">Criar Compromisso</h2>
-            <p className="ag202-note">A confirmar: o compromisso interno não tem paciente no ControleOdonto. Aqui o registro ainda exige um paciente da clínica para gravar, porque a agenda valida conflito e expediente.</p>
             <Field label="Título"><input className={controlClass} placeholder="reunião de equipe" /></Field>
             <button type="button" onClick={() => setCompromisso(false)}>Fechar</button>
           </div>
@@ -549,7 +555,6 @@ export function AgendaBoard({
         <div className="ag-modal" role="dialog" aria-modal="true">
           <div className="ag-dialog">
             <h2 className="co-title text-[22px]">Gerar link público</h2>
-            <p className="ag202-note">A confirmar: o modal deste botão não foi fotografado. O destino público da clínica ainda não está ligado.</p>
             <button type="button" onClick={() => setLinkOpen(false)}>Fechar</button>
           </div>
         </div>

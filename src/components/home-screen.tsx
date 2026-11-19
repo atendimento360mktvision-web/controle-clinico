@@ -9,11 +9,11 @@ import { ScreenTools } from "./screen-tools";
 export function HomeScreen() {
   const [view, setView] = useState<HomeView | null>(null);
   const [aba, setAba] = useState("aniversariantes");
+  const [pendencias, setPendencias] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const asked = params.get("aba");
-    setAba(asked === "pendencias" || asked === "eventos" ? asked : "aniversariantes");
+    setAba(params.get("aba") === "eventos" ? "eventos" : "aniversariantes");
     let cancel = false;
     fetch("/api/inicio")
       .then((response) => (response.ok ? response.json() : null))
@@ -33,7 +33,7 @@ export function HomeScreen() {
     <div className="home">
       <div className="home-welcome-row">
         <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
-        <ScreenTools help="Ambiente 001 Bem vindo. A saudação, os acessos e as abas Pendências, Aniversariantes e Últimos Eventos saem dos dados da clínica." />
+        <ScreenTools help="Ambiente 001 Bem vindo. A saudação, os acessos e as abas Aniversariantes e Últimos Eventos saem dos dados da clínica. O anel abre as rotinas." />
       </div>
       <section className="home-hello">
         <div>
@@ -66,39 +66,48 @@ export function HomeScreen() {
       </section>
       <section className="home-board">
         <div className="home-tabs">
-          <Link prefetch={false} href="/?aba=pendencias" className={aba === "pendencias" ? "is-on" : ""} onClick={() => setAba("pendencias")}>Pendências</Link>
           <Link prefetch={false} href="/?aba=aniversariantes" className={aba === "aniversariantes" ? "is-on" : ""} onClick={() => setAba("aniversariantes")}>Aniversariantes</Link>
           <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""} onClick={() => setAba("eventos")}>Últimos Eventos</Link>
+          <button type="button" className="donut-wrap is-compact" data-testid="rotina-anel" aria-expanded={pendencias} aria-label="Rotinas da clínica" onClick={() => setPendencias((value) => !value)}>
+            <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${view.dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
+            </svg>
+            <strong>{`${view.done}/${view.total}`}</strong>
+          </button>
         </div>
         {aba === "aniversariantes" ? (
           <article className="birthday-card">
-            <h2>Aniversariantes {view.birthdayTitle}</h2>
+            <header>
+              <h2>Aniversariantes {view.birthdayTitle}</h2>
+              <div>
+                <button type="button" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
+                <button type="button" aria-label="Maximizar" onClick={() => document.documentElement.classList.toggle("is-window")}><span className="ms">open_in_full</span></button>
+                <button type="button" aria-label="Recarregar" onClick={() => window.location.reload()}><span className="ms">refresh</span></button>
+              </div>
+            </header>
             {view.birthdays.length === 0 ? <p className="home-lead">Ninguém faz aniversário neste período.</p> : (
               <ul>
                 {view.birthdays.map((patient) => (
                   <li key={patient.id}>
-                    <span><strong>{patient.day}</strong><small>{patient.month}</small></span>
-                    <Link prefetch={false} href={`/pacientes/${patient.id}`}>{patient.label}</Link>
+                    <span className="bday-date"><strong>{patient.day}</strong><small>{patient.month}</small><small>{patient.year}</small></span>
+                    <i aria-hidden="true">{patient.initials}</i>
+                    <div>
+                      <Link prefetch={false} href={`/pacientes/${patient.id}`}>{patient.shortName}</Link>
+                      <p>🎂 {patient.age} anos · {patient.fullName}</p>
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
           </article>
-        ) : null}
-        {aba === "eventos" ? (
+        ) : (
           <ul className="routine-list">
             {view.events.map((item) => <li key={item.id}>{item.label}</li>)}
           </ul>
-        ) : null}
-        {aba === "pendencias" ? (
+        )}
+        {pendencias ? (
           <>
-            <div className="donut-wrap is-compact" data-testid="rotina-anel">
-              <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${view.dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
-              </svg>
-              <strong>{`${view.done}/${view.total}`}</strong>
-            </div>
             <div data-testid="alert-list" className="routine-list">
               <header>
                 <span>{`${view.total} rotinas, por impacto`}</span>
@@ -131,12 +140,6 @@ export function HomeScreen() {
             ) : <div data-testid="alert-extra" className="sr-only">Nenhum alerta extra</div>}
           </>
         ) : null}
-      </section>
-      <section className="home-board">
-        <h2 className="co-title">Retornos da semana</h2>
-        {view.returns.length === 0 ? <p className="home-lead">Nenhum retorno previsto nessa janela.</p> : (
-          <ul className="routine-list">{view.returns.map((item) => <li key={item.id}>{item.label}</li>)}</ul>
-        )}
       </section>
     </div>
   );
