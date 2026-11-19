@@ -40,12 +40,25 @@ const MENUS: Record<string, [string, string][]> = {
   ],
   clinicos: [
     ["evolucao", "Evolução"],
+    ["anamnese", "Anamnese"],
     ["questionario", "Questionário"],
     ["odontograma", "Odontograma"],
+    ["exames", "Exames"],
+    ["arquivos", "Arquivos"],
   ],
-  crm: [["orcamentos", "Orçamentos"]],
-  historico: [["visitas", "Atendimentos"]],
-  financeiro: [["titulos", "Títulos"]],
+  crm: [
+    ["orcamentos", "Orçamentos"],
+    ["negocios", "Pastas de negócios"],
+    ["contratos", "Contratos"],
+  ],
+  historico: [
+    ["visitas", "Atendimentos"],
+    ["retornos", "Retornos"],
+  ],
+  financeiro: [
+    ["titulos", "Títulos"],
+    ["recibos", "Recibos"],
+  ],
 };
 
 function ReadRows({ rows }: { rows: [string, string][] }) {
@@ -74,6 +87,8 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
   const forms = bundle.questionnaires.filter((form) => form.patientId === id);
   const visits = bundle.appointments.filter((appointment) => appointment.patientId === id);
   const payments = finance ? bundle.payments.filter((payment) => payment.patientId === id) : [];
+  const contracts = bundle.contracts.filter((contract) => contract.patientId === id);
+  const patientReturns = bundle.returns.filter((item) => item.patientId === id);
   const professional = new Map(bundle.professionals.map((person) => [person.id, person.name]));
   const chart = bundle.charts.find((item) => item.patientId === id);
   const initials = patient.fullName.split(" ").filter((part) => part.length > 2).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
@@ -254,6 +269,45 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
                 <h2 className="mb-3 font-semibold">Atendimentos</h2>
                 {visits.length === 0 ? <EmptyState title="Sem horários" body="Este paciente ainda não passou pela agenda." /> : visits.map((visit) => (
                   <p key={visit.id} className="mb-2 flex justify-between text-sm"><span>{formatDateTime(visit.startAt)} · {professional.get(visit.professionalId)}</span><StatusBadge value={visit.status} /></p>
+                ))}
+              </Panel>
+            ) : null}
+            {sec === "anamnese" || sec === "exames" || sec === "arquivos" ? (
+              <Panel>
+                <h2 className="mb-2 font-semibold">{menu.find(([key]) => key === sec)?.[1]}</h2>
+                <p className="text-sm text-[#5e6278]">Estrutura básica desta seção. A anamnese respondida fica no questionário; exames e arquivos ainda não têm repositório próprio.</p>
+                {sec === "anamnese" ? forms.map((item) => <p key={item.id} className="mt-2 text-sm">Queixa: {item.answers.queixa || "—"}</p>) : null}
+              </Panel>
+            ) : null}
+            {sec === "negocios" ? (
+              <Panel>
+                <h2 className="mb-3 font-semibold">Pastas de negócios</h2>
+                {budgets.length === 0 ? <EmptyState title="Nenhuma pasta" body="Cada orçamento desta ficha aparece como uma pasta de negócio." /> : budgets.map((budget) => (
+                  <p key={budget.id} className="mb-2 text-sm"><Link href={`/orcamentos/${budget.id}`} className="text-[#0F4A9A]">#{budget.number} {budget.title}</Link> · <StatusBadge value={budget.status} /></p>
+                ))}
+              </Panel>
+            ) : null}
+            {sec === "contratos" ? (
+              <Panel>
+                <h2 className="mb-3 font-semibold">Contratos</h2>
+                {contracts.length === 0 ? <EmptyState title="Nenhum contrato" body="O contrato nasce quando um orçamento é aprovado." /> : contracts.map((contract) => (
+                  <p key={contract.id} className="mb-2 text-sm">#{contract.number} · {formatCents(contract.totalCents)} · {contract.signed ? "assinado" : "sem assinatura"} · {contract.status}</p>
+                ))}
+              </Panel>
+            ) : null}
+            {sec === "retornos" ? (
+              <Panel>
+                <h2 className="mb-3 font-semibold">Retornos</h2>
+                {patientReturns.length === 0 ? <EmptyState title="Nenhum retorno" body="Os retornos previstos para este paciente aparecem aqui." /> : patientReturns.map((item) => (
+                  <p key={item.id} className="mb-2 text-sm">{item.dueDate.split("-").reverse().join("/")} · {item.reason} · {item.status}</p>
+                ))}
+              </Panel>
+            ) : null}
+            {sec === "recibos" ? (
+              <Panel>
+                <h2 className="mb-3 font-semibold">Recibos</h2>
+                {payments.filter((payment) => payment.status === "recebido").length === 0 ? <p className="text-sm text-[#5e6278]">Nenhum recebimento confirmado para emitir recibo.</p> : payments.filter((payment) => payment.status === "recebido").map((payment) => (
+                  <p key={payment.id} className="mb-2 text-sm">{formatCents(payment.amountCents)} · {payment.notes ?? "Recebimento"}</p>
                 ))}
               </Panel>
             ) : null}

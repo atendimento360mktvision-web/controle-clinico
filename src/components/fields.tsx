@@ -25,7 +25,7 @@ export function PageHeader({
         <h1 className="co-title flex items-center gap-2">{title}</h1>
         {description ? <p className="mt-1 text-sm text-[#5C6B78]">{description}</p> : null}
       </div>
-      {children}
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
 }

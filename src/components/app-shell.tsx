@@ -20,10 +20,10 @@ const MODULES: {
   {
     id: "pacientes",
     icon: "groups",
-    label: "Gestão de pacientes",
+    label: "Gestão de Pacientes",
     permission: "pacientes",
     items: [
-      { href: "/em-breve?titulo=Painel de Gestão", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel" },
+      { href: "/gestao", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel" },
       { href: "/pacientes", label: "Prontuários", icon: "folder_shared", testid: "nav-pacientes" },
       { href: "/em-breve?titulo=Mala Direta", label: "Mala Direta", icon: "forward_to_inbox", testid: "nav-mala" },
       { href: "/em-breve?titulo=Gestão de Negócios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
@@ -33,7 +33,7 @@ const MODULES: {
   {
     id: "atendimentos",
     icon: "calendar_month",
-    label: "Gestão de atendimentos",
+    label: "Gestão de Atendimentos",
     items: [
       { href: "/", label: "Dashboard", icon: "home", testid: "nav-inicio" },
       { href: "/fluxo", label: "Fluxo na Clínica", icon: "account_tree", testid: "nav-fluxo" },
@@ -43,7 +43,7 @@ const MODULES: {
       { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
       { href: "/financeiro", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes", permission: "financeiro" },
       { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
-      { href: "/em-breve?titulo=Consultas Remuneradas", label: "Consultas Remuneradas", icon: "paid", testid: "nav-remuneracoes" },
+      { href: "/em-breve?titulo=Consultar Remunerações", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes" },
       { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
     ],
   },
@@ -63,7 +63,7 @@ const MODULES: {
   {
     id: "estoque",
     icon: "inventory_2",
-    label: "Compras e estoque",
+    label: "Compras e Estoque",
     permission: "estoque",
     items: [
       { href: "/em-breve?titulo=Fornecedores", label: "Fornecedores", icon: "local_shipping", testid: "nav-fornecedores" },
@@ -77,7 +77,7 @@ const MODULES: {
   {
     id: "financeiro",
     icon: "payments",
-    label: "Financeiro",
+    label: "Gestão Financeira",
     permission: "financeiro",
     items: [
       { href: "/financeiro", label: "Controle de Cobrança", icon: "account_balance_wallet", testid: "nav-financeiro" },
@@ -87,7 +87,7 @@ const MODULES: {
 ];
 
 function moduleFor(pathname: string): ModuleId {
-  if (pathname.startsWith("/pacientes")) return "pacientes";
+  if (pathname.startsWith("/pacientes") || pathname.startsWith("/gestao")) return "pacientes";
   if (pathname.startsWith("/admin")) return "admin";
   if (pathname.startsWith("/estoque")) return "estoque";
   if (pathname.startsWith("/financeiro")) return "financeiro";
@@ -152,17 +152,17 @@ export function AppShell({
   return (
     <div className="co-shell">
       <aside className="co-rail">
-        <Link prefetch={false} href="/" data-testid="nav-inicio" className={pathname === "/" ? "is-on" : ""} aria-label="Início">
-          <span className="ms">home</span>
+        <Link prefetch={false} href="/" data-testid="nav-inicio" className={pathname === "/" ? "is-on" : ""} aria-label="Início, atalho 01">
+          <span className="ms">home</span><em>01</em>
         </Link>
-        <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} aria-label="Agenda">
-          <span className="ms">calendar_month</span>
+        <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} aria-label="Agenda, atalho 02">
+          <span className="ms">calendar_month</span><em>02</em>
         </Link>
-        <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} aria-label="Fluxo">
-          <span className="ms">account_tree</span>
+        <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} aria-label="Fluxo, atalho 03">
+          <span className="ms">account_tree</span><em>03</em>
         </Link>
-        <Link prefetch={false} href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} aria-label="Pacientes">
-          <span className="ms">groups</span>
+        <Link prefetch={false} href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} aria-label="Prontuários, atalho 04">
+          <span className="ms">groups</span><em>04</em>
         </Link>
         <button type="button" className="mt-auto mb-3" aria-label="Abrir menu" onClick={() => setMenuOpen((value) => !value)}>
           <span className="ms">menu</span>
@@ -224,7 +224,7 @@ export function AppShell({
             );
           })}
         </nav>
-        <p className="co-menu-label">Últimos ambientes</p>
+        <p className="co-menu-label">ÚLTIMOS AMBIENTES</p>
         <nav className="co-nav co-recent">
           {recent.length === 0 ? <span className="is-muted">Nenhum prontuário aberto</span> : recent.map((item) => (
             <Link prefetch={false} key={item.href} href={item.href}><span className="ms">folder_open</span>{item.label}</Link>

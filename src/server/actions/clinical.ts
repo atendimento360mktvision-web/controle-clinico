@@ -149,6 +149,18 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
   return { ok: true, id: created };
 }
 
+export async function findDuplicatePatients(formData: FormData) {
+  const access = await guard("pacientes");
+  if (!access.ctx?.clinic) return [];
+  const q = str(formData, "q").toLowerCase();
+  if (q.length < 2) return [];
+  const rows = await db.select().from(schema.patients).where(eq(schema.patients.clinicId, access.ctx.clinic.id));
+  return rows
+    .filter((patient) => `${patient.fullName} ${patient.cpf ?? ""} ${patient.phone ?? ""}`.toLowerCase().includes(q))
+    .slice(0, 8)
+    .map((patient) => ({ id: patient.id, fullName: patient.fullName, cpf: patient.cpf, phone: patient.phone }));
+}
+
 export async function saveNote(formData: FormData): Promise<ActionResult> {
   const access = await guard("prontuario");
   if (!access.ctx && !(await guard("pacientes")).ctx) {

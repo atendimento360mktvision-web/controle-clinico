@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { HomeView } from "@/server/home-data";
 import { HomeSkeleton } from "./home-skeleton";
+import { ScreenTools } from "./screen-tools";
 
 export function HomeScreen() {
   const [view, setView] = useState<HomeView | null>(null);
   const [aba, setAba] = useState("rotinas");
+  const [periodo, setPeriodo] = useState<"hoje" | "semana" | "mes" | "ano">("hoje");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setAba(params.get("aba") ?? "rotinas");
@@ -28,7 +30,10 @@ export function HomeScreen() {
   const accessLabel = view.accessCount === 1 ? "Acesso" : "Acessos";
   return (
     <div className="home">
-      <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
+      <div className="home-welcome-row">
+        <p className="home-welcome"><span className="ms">home</span> Bem-vindo!</p>
+        <ScreenTools help="O Início reúne a saudação, os quatro números do período e as rotinas da clínica. Recarregar busca os dados de novo. Modo janela esconde o menu." />
+      </div>
       <section className="home-hello">
         <div>
           <h1 className="co-title home-hi">{`${view.hello}, ${view.firstName}`}</h1>
@@ -48,6 +53,28 @@ export function HomeScreen() {
           <article className="home-banner is-recepcao"><p>Recepção</p><strong>{`${view.todayCount} atendimentos na agenda de hoje.`}</strong></article>
           <article className="home-banner is-consulta"><p>Agenda</p><strong>Os horários do dia ficam por profissional.</strong></article>
           <article className="home-banner is-aviso"><p>Aviso da clínica</p><strong>{view.bannerNote}</strong></article>
+        </div>
+      </section>
+      <section className="home-board" data-testid="dashboard-cards">
+        <div className="dash-head">
+          <h2 className="co-title">Dashboard</h2>
+          <div className="dash-period" role="tablist" aria-label="Período">
+            {([["hoje", "Hoje"], ["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"]] as const).map(([key, label]) => (
+              <button key={key} type="button" className={periodo === key ? "is-on" : ""} onClick={() => setPeriodo(key)}>{label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="dash-cards">
+          <article><b>{view.periods[periodo].agendados}</b><span>Agendados</span></article>
+          <article><b>{view.periods[periodo].confirmados}</b><span>Confirmados</span></article>
+          <article><b>{view.periods[periodo].atendidos}</b><span>Atendidos</span></article>
+          <article><b>{view.periods[periodo].faltas}</b><span>Faltas</span></article>
+        </div>
+        <h3 className="co-title">Fluxo de Atendimentos</h3>
+        <div className="dash-cards">
+          <article><b>{view.fluxo.aguardando}</b><span>Aguardando para hoje</span></article>
+          <article><b>{view.fluxo.espera}</b><span>Em espera</span></article>
+          <article><b>{view.fluxo.atendimento}</b><span>Em atendimento</span></article>
         </div>
       </section>
       <section className="home-board">

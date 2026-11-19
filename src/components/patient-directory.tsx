@@ -2,23 +2,24 @@ import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
-import { formatCents } from "@/lib/format";
+import { formatCents, formatPhone } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
+import { ScreenTools } from "@/components/screen-tools";
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export async function PatientDirectory({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; origem?: string; filtro?: string; letra?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const params = await searchParams;
-  const letter = params.letra ?? "";
-  const groups = [
-    ["A a B", "AB"], ["C a D", "CD"], ["E a F", "EF"], ["G", "G"], ["H a I", "HI"],
-    ["J a L", "JKL"], ["M", "M"], ["N a Q", "NOPQ"], ["R", "R"], ["S ou T", "ST"], ["U ou V", "UV"], ["W a Z", "WXYZ"],
-  ] as const;
+  const aba = params.aba === "aniversariantes" || params.aba === "lgpd" || params.aba === "questionarios" ? params.aba : "pesquisar";
+  const advanced = params.modo === "avancada";
+  const letter = (params.letra ?? "").toUpperCase();
   const bundle = await loadBundle(ctx.clinic.id);
   const query = (params.q ?? "").trim().toLowerCase();
   const future = new Set(
@@ -27,84 +28,173 @@ export async function PatientDirectory({
       .map((appointment) => appointment.patientId),
   );
   const alerted = new Set(bundle.alerts.map((alert) => alert.patientId));
+  const lastProfessional = new Map<string, string>();
+  for (const appointment of [...bundle.appointments].sort((a, b) => b.startAt.getTime() - a.startAt.getTime())) {
+    if (!lastProfessional.has(appointment.patientId)) lastProfessional.set(appointment.patientId, appointment.professionalId);
+  }
   const rows = bundle.patients.filter((patient) => {
-    const haystack = `${patient.fullName} ${patient.cpf ?? ""} ${patient.phone ?? ""}`.toLowerCase();
+    const haystack = `${patient.fullName} ${patient.cpf ?? ""} ${patient.phone ?? ""} ${patient.email ?? ""}`.toLowerCase();
     if (query && !haystack.includes(query)) return false;
     if (params.origem && patient.origin !== params.origem) return false;
+    if (params.sexo && patient.sex !== params.sexo) return false;
+    if (params.cidade && !(patient.city ?? "").toLowerCase().includes(params.cidade.toLowerCase())) return false;
+    if (params.nascDe && (!patient.birthDate || patient.birthDate < params.nascDe)) return false;
+    if (params.nascAte && (!patient.birthDate || patient.birthDate > params.nascAte)) return false;
+    if (params.lgpd === "sim" && !patient.lgpdConsent) return false;
+    if (params.lgpd === "nao" && patient.lgpdConsent) return false;
     if (params.filtro === "sem-agendamento" && future.has(patient.id)) return false;
     if (params.filtro === "alertas" && !alerted.has(patient.id)) return false;
-    const group = groups.find(([label]) => label === letter);
-    if (group && !group[1].includes(patient.fullName.trim().charAt(0).toUpperCase())) return false;
+    if (params.filtro === "sem-telefone" && patient.phone) return false;
+    if (params.filtro === "sem-cpf" && patient.cpf) return false;
+    if (params.profissional && lastProfessional.get(patient.id) !== params.profissional) return false;
+    if (letter && patient.fullName.trim().charAt(0).toUpperCase() !== letter) return false;
     return true;
   });
   const balanceOf = (patientId: string) => bundle.payments.filter((payment) => payment.patientId === patientId && payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0);
-  const pointsOf = (patientId: string) => bundle.appointments.filter((appointment) => appointment.patientId === patientId && appointment.status === "concluido").length * 10;
-  const ageOf = (birth: string | null) => {
-    if (!birth) return null;
-    const [year, month, day] = birth.split("-").map(Number);
-    const now = new Date();
-    let age = now.getFullYear() - year;
-    if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) age -= 1;
-    return age;
+  const month = new Date().toISOString().slice(5, 7);
+  const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
+  const forms = bundle.questionnaires;
+  const keep = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) if (value && key !== "aba" && key !== "letra") keep.set(key, value);
+  const href = (extra: Record<string, string | null>) => {
+    const next = new URLSearchParams(keep);
+    for (const [key, value] of Object.entries(extra)) {
+      if (!value) next.delete(key);
+      else next.set(key, value);
+    }
+    const text = next.toString();
+    return text ? `/pacientes?${text}` : "/pacientes";
   };
 
   return (
     <div>
-      <PageHeader title="Prontuários" description="Pesquisa, cadastro e prontuário da unidade.">
+      <PageHeader title="Prontuários" description="Pesquisa simples ou avançada, letras e cartões da unidade.">
+        <ScreenTools help="A pesquisa simples usa nome, CPF, telefone ou e-mail. A avançada acrescenta sexo, origem, cidade, nascimento, LGPD, alertas e profissional do último horário." />
         <Button render={<Link href="/pacientes/novo" />} className="h-9 bg-[#0F4A9A] hover:bg-[#0B244C]">
           Novo paciente
         </Button>
       </PageHeader>
       <div className="co-tabs">
-        <span className="is-on">Pesquisar</span>
-        <Link href="/pacientes/aniversariantes">Aniversariantes</Link>
+        <Link href={href({ aba: null })} className={aba === "pesquisar" ? "is-on" : ""}>Pesquisar</Link>
+        <Link href={href({ aba: "aniversariantes" })} className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
+        <Link href={href({ aba: "lgpd" })} className={aba === "lgpd" ? "is-on" : ""}>LGPD</Link>
+        <Link href={href({ aba: "questionarios" })} className={aba === "questionarios" ? "is-on" : ""}>Questionários</Link>
       </div>
-      <div className="screen-split">
-        <nav className="letter-nav" aria-label="Letras">
-          <Link href="/pacientes" className={letter ? "" : "is-on"}>Todos</Link>
-          {groups.map(([label]) => (
-            <Link key={label} href={`/pacientes?letra=${encodeURIComponent(label)}`} className={letter === label ? "is-on" : ""}>{label}</Link>
+      {aba === "aniversariantes" ? (
+        <Panel>
+          {birthdays.length === 0 ? <EmptyState title="Nenhum aniversariante neste mês" body="Quando o nascimento cai neste mês, a pessoa aparece aqui." /> : birthdays.map((patient) => (
+            <div key={patient.id} className="record patient-card">
+              <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+              <span>{patient.birthDate?.split("-").reverse().join("/")}</span>
+            </div>
           ))}
-        </nav>
-        <div>
-          <Panel className="mb-4">
-            <form className="grid gap-2 md:grid-cols-[1fr_180px_180px_auto]">
-              <input name="q" defaultValue={params.q} placeholder="Nome, CPF ou telefone" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
-              <select name="origem" defaultValue={params.origem ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
-                <option value="">Todas as origens</option>
-                {Object.entries(ORIGIN_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-              <select name="filtro" defaultValue={params.filtro ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
-                <option value="">Todos</option>
-                <option value="sem-agendamento">Sem próximo agendamento</option>
-                <option value="alertas">Com alerta de uso</option>
-              </select>
-              <Button type="submit" className="h-9 bg-[#0F4A9A]">Pesquisar</Button>
-            </form>
-          </Panel>
-          <h2 className="mb-2 text-lg font-extrabold">{letter ? `Pacientes com letra ${letter}` : "Pacientes"} <span className="text-sm text-[#7c7f8d]">{rows.length}</span></h2>
-          {rows.length === 0 ? (
-            <EmptyState title="Nenhum paciente encontrado" body="Ajuste a letra, a pesquisa ou cadastre um novo prontuário." />
-          ) : (
-            <Panel>
-              {rows.map((patient) => (
-                <div key={patient.id} className="record">
-                  <div>
-                    <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
-                    <p className="text-sm text-[#5e6278]">{ageOf(patient.birthDate) !== null ? `${ageOf(patient.birthDate)} anos` : "idade não informada"} · {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}</p>
-                  </div>
-                  <div className="ml-auto text-right text-sm">
-                    <p>Saldo {formatCents(balanceOf(patient.id))}</p>
-                    <p className="text-[#7c7f8d]">Pontos {pointsOf(patient.id)}</p>
-                  </div>
+        </Panel>
+      ) : null}
+      {aba === "lgpd" ? (
+        <Panel>
+          <p className="home-lead">Quem autorizou o uso dos dados no cadastro e quem ainda está pendente.</p>
+          {bundle.patients.map((patient) => (
+            <div key={patient.id} className="record patient-card">
+              <Link href={`/pacientes/${patient.id}?aba=cadastrais&sec=situacao`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+              <span>{patient.lgpdConsent ? "Consentimento registrado" : "Pendente"}</span>
+            </div>
+          ))}
+        </Panel>
+      ) : null}
+      {aba === "questionarios" ? (
+        <Panel>
+          {forms.length === 0 ? <EmptyState title="Nenhum questionário" body="A anamnese é preenchida dentro da ficha, em Dados clínicos." /> : forms.map((form) => {
+            const patient = bundle.patients.find((item) => item.id === form.patientId);
+            return (
+              <div key={form.id} className="record patient-card">
+                <div>
+                  <Link href={`/pacientes/${form.patientId}?aba=clinicos&sec=questionario`} className="font-extrabold text-[#0F4A9A]">{patient?.fullName ?? "Paciente"}</Link>
+                  <p className="text-sm text-[#5e6278]">{form.kind} · {form.answers.queixa || "sem queixa"}</p>
                 </div>
-              ))}
+              </div>
+            );
+          })}
+        </Panel>
+      ) : null}
+      {aba === "pesquisar" ? (
+        <div className="screen-split">
+          <nav className="letter-nav" aria-label="Letras">
+            <Link href={href({ letra: null })} className={letter ? "" : "is-on"}>Todos</Link>
+            {LETTERS.map((item) => (
+              <Link key={item} href={href({ letra: item })} className={letter === item ? "is-on" : ""}>{item}</Link>
+            ))}
+          </nav>
+          <div>
+            <Panel className="mb-4">
+              <form className="grid gap-2">
+                <div className="flex gap-2">
+                  <Link href={href({ modo: null })} className={!advanced ? "co-btn" : "co-btn ghost"}>Pesquisa simples</Link>
+                  <Link href={href({ modo: "avancada" })} className={advanced ? "co-btn" : "co-btn ghost"}>Pesquisa avançada</Link>
+                </div>
+                {advanced ? <input type="hidden" name="modo" value="avancada" /> : null}
+                {letter ? <input type="hidden" name="letra" value={letter} /> : null}
+                <div className="grid gap-2 md:grid-cols-4">
+                  <input name="q" defaultValue={params.q} placeholder="Nome, CPF, telefone ou e-mail" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm md:col-span-2" />
+                  <select name="origem" defaultValue={params.origem ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
+                    <option value="">Todas as origens</option>
+                    {Object.entries(ORIGIN_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  <select name="filtro" defaultValue={params.filtro ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
+                    <option value="">Todos</option>
+                    <option value="sem-agendamento">Sem próximo agendamento</option>
+                    <option value="alertas">Com alerta de uso</option>
+                    <option value="sem-telefone">Sem telefone</option>
+                    <option value="sem-cpf">Sem CPF</option>
+                  </select>
+                  {advanced ? (
+                    <>
+                      <select name="sexo" defaultValue={params.sexo ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
+                        <option value="">Sexo</option>
+                        <option value="feminino">Feminino</option>
+                        <option value="masculino">Masculino</option>
+                        <option value="outro">Outro</option>
+                      </select>
+                      <input name="cidade" defaultValue={params.cidade ?? ""} placeholder="Cidade" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                      <input name="nascDe" type="date" defaultValue={params.nascDe ?? ""} aria-label="Nascimento a partir de" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <input name="nascAte" type="date" defaultValue={params.nascAte ?? ""} aria-label="Nascimento até" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <select name="lgpd" defaultValue={params.lgpd ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
+                        <option value="">LGPD</option>
+                        <option value="sim">Com consentimento</option>
+                        <option value="nao">Pendente</option>
+                      </select>
+                      <select name="profissional" defaultValue={params.profissional ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
+                        <option value="">Profissional do último horário</option>
+                        {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                      </select>
+                    </>
+                  ) : null}
+                  <Button type="submit" className="h-9 bg-[#0F4A9A]">Pesquisar</Button>
+                </div>
+              </form>
             </Panel>
-          )}
+            <h2 className="mb-2 text-lg font-extrabold">{letter ? `Letra ${letter}` : "Pacientes"} <span className="text-sm text-[#7c7f8d]">{rows.length}</span></h2>
+            {rows.length === 0 ? (
+              <EmptyState title="Nenhum paciente encontrado" body="Ajuste a letra, a pesquisa ou cadastre um novo prontuário." />
+            ) : (
+              <div className="patient-cards">
+                {rows.map((patient) => (
+                  <article key={patient.id} className="patient-card">
+                    <i>{patient.fullName.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</i>
+                    <div>
+                      <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+                      <p className="text-sm text-[#5e6278]">{patient.phone ? formatPhone(patient.phone) : "sem telefone"} · {patient.origin ? ORIGIN_LABEL[patient.origin as Origin] : "sem origem"}{patient.city ? ` · ${patient.city}` : ""}</p>
+                    </div>
+                    <div className="ml-auto text-right text-sm">
+                      <p>Saldo {formatCents(balanceOf(patient.id))}</p>
+                      <p className="text-[#7c7f8d]">{patient.lgpdConsent ? "LGPD ok" : "LGPD pendente"}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

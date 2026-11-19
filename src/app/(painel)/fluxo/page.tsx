@@ -3,6 +3,7 @@ import { loadBundle } from "@/server/queries";
 import { clinicParts, formatCents, formatTime, todayISO } from "@/lib/format";
 import { FlowBoard } from "@/components/flow-board";
 import { EmptyState, PageHeader } from "@/components/fields";
+import { ScreenTools } from "@/components/screen-tools";
 
 export default async function FlowPage() {
   const ctx = await getContext();
@@ -43,7 +44,9 @@ export default async function FlowPage() {
 
   return (
     <div>
-      <PageHeader title="Fluxo na Clínica" description="Da chegada à conclusão, em lista ou kanban." />
+      <PageHeader title="Fluxo na Clínica" description="Indicadores do dia e kanban em três colunas: aguardando, em espera e em atendimento.">
+        <ScreenTools help="Os indicadores usam os horários de hoje. O kanban move o paciente de Aguardando para Em espera e depois para Em atendimento." />
+      </PageHeader>
       {rows.length === 0 ? (
         <EmptyState title="Nenhum paciente no fluxo" body="Os agendados de hoje aparecem aqui." />
       ) : (

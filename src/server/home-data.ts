@@ -3,7 +3,7 @@ import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import type { AlertCode } from "@/lib/constants";
-import { clinicParts, formatLongDay, formatTime, todayISO } from "@/lib/format";
+import { addDaysISO, clinicParts, formatLongDay, formatTime, todayISO } from "@/lib/format";
 import { can } from "@/lib/permissions";
 
 const ROUTINES: { key: string; title: string; codes: AlertCode[] }[] = [
@@ -36,6 +36,8 @@ export type HomeView = {
   events: { id: string; label: string }[];
   week: { iso: string; lines: string[] }[];
   returns: { id: string; label: string }[];
+  periods: Record<"hoje" | "semana" | "mes" | "ano", { agendados: number; confirmados: number; atendidos: number; faltas: number }>;
+  fluxo: { aguardando: number; espera: number; atendimento: number };
 };
 
 export async function loadHomeView(): Promise<HomeView | null> {
@@ -106,5 +108,41 @@ export async function loadHomeView(): Promise<HomeView | null> {
     returns: bundle.returns
       .filter((item) => item.dueDate > today && item.dueDate <= weekEnd && item.status !== "resolvido")
       .map((item) => ({ id: item.id, label: `${item.dueDate.split("-").reverse().join("/")} · ${name.get(item.patientId) ?? ""} · ${item.reason}` })),
+    periods: countPeriods(bundle.appointments, today),
+    fluxo: {
+      aguardando: todays.filter((item) => item.status === "agendado" || item.status === "confirmado").length,
+      espera: todays.filter((item) => item.status === "chegou").length,
+      atendimento: todays.filter((item) => item.status === "em_atendimento").length,
+    },
+  };
+}
+
+function countPeriods(
+  appointments: { startAt: Date; status: string; type: string }[],
+  today: string,
+) {
+  const ranges = {
+    hoje: [today, today],
+    semana: [addDaysISO(today, -6), today],
+    mes: [`${today.slice(0, 7)}-01`, today],
+    ano: [`${today.slice(0, 4)}-01-01`, today],
+  } as const;
+  const tally = (start: string, end: string) => {
+    const rows = appointments.filter((item) => {
+      const iso = clinicParts(item.startAt).isoDate;
+      return item.type !== "compromisso" && iso >= start && iso <= end;
+    });
+    return {
+      agendados: rows.filter((item) => item.status === "agendado").length,
+      confirmados: rows.filter((item) => item.status === "confirmado").length,
+      atendidos: rows.filter((item) => item.status === "concluido").length,
+      faltas: rows.filter((item) => item.status === "faltou").length,
+    };
+  };
+  return {
+    hoje: tally(ranges.hoje[0], ranges.hoje[1]),
+    semana: tally(ranges.semana[0], ranges.semana[1]),
+    mes: tally(ranges.mes[0], ranges.mes[1]),
+    ano: tally(ranges.ano[0], ranges.ano[1]),
   };
 }

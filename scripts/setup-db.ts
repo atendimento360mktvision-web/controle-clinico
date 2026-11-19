@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { hashPassword } from "better-auth/crypto";
-import { count } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { db, sql } from "../src/db";
 import * as schema from "../src/db/schema";
 import { addDaysISO, clinicInstant, clinicParts, todayISO } from "../src/lib/format";
@@ -524,6 +524,8 @@ async function seed() {
     { id: "stk_gel", clinicId: "clinic_estetica", name: "Gel de limpeza", unit: "frasco", quantity: 3, minQuantity: 2 },
   ]);
 
+  await seedSeries();
+
   await db.insert(schema.auditLogs).values({
     id: "aud_seed",
     organizationId: "org_horizonte",
@@ -668,6 +670,115 @@ function appt(
   };
 }
 
+async function seedSeries() {
+  const names = [
+    ["pat_serie_01", "Helena Duarte", "feminino", "indicacao"],
+    ["pat_serie_02", "Igor Santana", "masculino", "google"],
+    ["pat_serie_03", "Julia Campos", "feminino", "instagram"],
+    ["pat_serie_04", "Kaique Rocha", "masculino", "fachada"],
+    ["pat_serie_05", "Lara Benites", "feminino", "plano"],
+    ["pat_serie_06", "Marcelo Dias", "masculino", "indicacao"],
+    ["pat_serie_07", "Nina Fogaça", "feminino", "google"],
+    ["pat_serie_08", "Otávio Prado", "masculino", "instagram"],
+  ] as const;
+  const now = new Date();
+  await db.insert(schema.patients).values(names.map(([id, fullName, sex, origin], index) => ({
+    ...patient(id, "clinic_centro", fullName, makeCpf(`20030030${index}`), `198${index}-0${(index % 8) + 1}-1${index}`, `1999888000${index}`, origin, "Campinas"),
+    sex,
+    lgpdConsent: index % 2 === 0,
+    email: `${id}@horizonte.exemplo`,
+  })));
+  const nowBudget = new Date();
+  await db.insert(schema.budgets).values(names.map(([id, fullName], index) => budget(
+    `bud_serie_${index}`,
+    "clinic_centro",
+    id,
+    index % 2 === 0 ? "pro_helena" : "pro_caio",
+    1800 + index,
+    `Avaliação de ${fullName}`,
+    "em_aberto",
+    addDaysISO(todayISO(), 40),
+    nowBudget,
+  )));
+  await db.insert(schema.appointments).values([
+    ...names.map(([id], index) => appt(
+      `apt_serie_past_${index}`,
+      "clinic_centro",
+      id,
+      index % 2 === 0 ? "pro_helena" : "pro_caio",
+      index % 2 === 0 ? "room_1" : "room_2",
+      -((index + 1) * 3),
+      10,
+      0,
+      10,
+      30,
+      "avaliacao",
+      "concluido",
+      null,
+    )),
+    ...names.map(([id], index) => appt(
+      `apt_serie_next_${index}`,
+      "clinic_centro",
+      id,
+      index % 2 === 0 ? "pro_helena" : "pro_caio",
+      index % 2 === 0 ? "room_1" : "room_2",
+      index + 2,
+      11,
+      0,
+      11,
+      30,
+      "retorno",
+      "confirmado",
+      null,
+    )),
+  ]);
+  await db.insert(schema.questionnaires).values({
+    id: "q_serie_01",
+    clinicId: "clinic_centro",
+    patientId: "pat_serie_01",
+    kind: "anamnese",
+    answers: { queixa: "Sensibilidade ao frio", alergia: "Não" },
+    authorUserId: "usr_helena",
+    createdAt: now,
+  });
+}
+
+async function ensureLuiz() {
+  const secret = process.env.LUIZ_PASSWORD;
+  if (!secret) {
+    console.warn("LUIZ_PASSWORD ausente: a conta luizfellipe@horizonte.exemplo não foi criada nem atualizada.");
+    return;
+  }
+  const email = "luizfellipe@horizonte.exemplo";
+  const now = new Date();
+  const password = await hashPassword(secret);
+  const existing = await db.select().from(schema.user).where(eq(schema.user.email, email));
+  const id = existing[0]?.id ?? "usr_luiz";
+  if (!existing[0]) {
+    await db.insert(schema.user).values({ id, name: "Luiz Fellipe", email, emailVerified: true, createdAt: now, updatedAt: now });
+    await db.insert(schema.account).values({
+      id: "acc_usr_luiz",
+      accountId: id,
+      providerId: "credential",
+      userId: id,
+      password,
+      createdAt: now,
+      updatedAt: now,
+    });
+  } else {
+    await db.update(schema.account).set({ password, updatedAt: now }).where(eq(schema.account.userId, id));
+  }
+  for (const [memId, clinicId] of [["mem_luiz_c", "clinic_centro"], ["mem_luiz_e", "clinic_estetica"]] as const) {
+    const rows = await db.select().from(schema.clinicMembers).where(and(eq(schema.clinicMembers.userId, id), eq(schema.clinicMembers.clinicId, clinicId)));
+    if (!rows[0]) {
+      await db.insert(schema.clinicMembers).values({ id: memId, clinicId, userId: id, role: "administrador", active: true });
+    } else {
+      await db.update(schema.clinicMembers).set({ role: "administrador", active: true }).where(eq(schema.clinicMembers.id, rows[0].id));
+    }
+  }
+  console.log("Conta luizfellipe@horizonte.exemplo garantida como administrador nas duas clínicas.");
+}
+
 async function main() {
   await migrate(db, { migrationsFolder: "./drizzle" });
   await sql.unsafe(
@@ -682,6 +793,7 @@ async function main() {
   } else {
     console.log("Schema aplicado. Seed ignorado porque já existe organização. Use --reset para recarregar a demonstração.");
   }
+  await ensureLuiz();
   await sql.end();
 }
 

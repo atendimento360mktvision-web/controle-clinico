@@ -213,8 +213,9 @@ export function AgendaBoard({
       <header className="ag202-title">
         <h1 className="co-title"><span className="ms">calendar_month</span> Agendamentos</h1>
         <div>
-          <button type="button" aria-label="Ajuda"><span className="ms">info</span></button>
+          <button type="button" aria-label="Ajuda" title="Faixa de datas, abas Por Profissional, Por Consultório, Fila de Espera e Filtrar. No cartão: Editar, Confirmar, Desmarcar e Excluir."><span className="ms">info</span></button>
           <button type="button" aria-label="Atualizar" onClick={() => router.refresh()}><span className="ms">refresh</span></button>
+          <button type="button" aria-label="Modo janela" title="Modo janela" onClick={() => document.documentElement.classList.toggle("is-window")}><span className="ms">open_in_full</span></button>
         </div>
       </header>
       <div className="ag202-modes">
