@@ -120,6 +120,13 @@
       "when": 1795040000000,
       "tag": "0016_janela",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795050000000,
+      "tag": "0017_negociacao",
+      "breakpoints": true
     }
   ]
 }

@@ -142,6 +142,7 @@ export function AppShell({
   const [openModule, setOpenModule] = useState<ModuleId>(moduleFor(pathname));
   useEffect(() => { setOpenModule(moduleFor(pathname)); }, [pathname]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [hits, setHits] = useState<{ id: string; fullName: string; chartNumber: string | null; nickname: string | null; cpf: string | null }[]>([]);
   const current = MODULES.find((item) => item.id === openModule) ?? MODULES[1];
@@ -268,13 +269,18 @@ export function AppShell({
                 ))}
               </div>
             ) : null}
-            <Link prefetch={false} href="/pacientes/novo" className="co-btn" aria-label="Cadastrar paciente">Cadastrar</Link>
+            <Link prefetch={false} href="/pacientes/novo" className="co-btn co-search-add" aria-label="Cadastrar paciente"><span className="co-search-add-label">Cadastrar</span></Link>
           </form>
           <div className="co-top-icons">
-            <Link prefetch={false} href="/" aria-label="Bem vindo"><span className="ms">home</span></Link>
-            <button type="button" aria-label="Comandos de voz" title="Comandos de voz"><span className="ms">auto_awesome</span></button>
-            <Link prefetch={false} href="/conversas" aria-label="Comunicação Interna"><span className="ms">forum</span></Link>
-            <Link prefetch={false} href="/lembretes" aria-label="Mostrar Lembretes e Alertas"><span className="ms">notifications</span></Link>
+            <button type="button" className="top-more" aria-label="Abrir atalhos" aria-expanded={toolsOpen} onClick={() => setToolsOpen((value) => !value)}>
+              <span className="ms">apps</span>
+            </button>
+            <div className={`top-tools${toolsOpen ? " is-open" : ""}`}>
+              <Link prefetch={false} href="/" aria-label="Bem vindo" onClick={() => setToolsOpen(false)}><span className="ms">home</span><span className="top-tool-label">Bem vindo</span></Link>
+              <button type="button" aria-label="Comandos de voz" title="Comandos de voz"><span className="ms">auto_awesome</span><span className="top-tool-label">Comandos de voz</span></button>
+              <Link prefetch={false} href="/conversas" aria-label="Comunicação Interna" onClick={() => setToolsOpen(false)}><span className="ms">forum</span><span className="top-tool-label">Comunicação</span></Link>
+              <Link prefetch={false} href="/lembretes" aria-label="Mostrar Lembretes e Alertas" onClick={() => setToolsOpen(false)}><span className="ms">notifications</span><span className="top-tool-label">Lembretes</span></Link>
+            </div>
             <div className="relative">
               <button type="button" className="co-avatar-btn" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>
                 {initials}
