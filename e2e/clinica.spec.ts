@@ -8,6 +8,10 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await page.getByTestId("login-password").fill(demo.password);
   await page.getByTestId("login-submit").click();
   await expect(page.getByRole("heading", { name: /Bom dia|Boa tarde|Boa noite/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Aniversariantes (Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro) – / })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Agenda da próxima semana" })).toHaveCount(0);
+  await expect(page.getByTestId("rotina-anel")).toHaveCount(0);
+  await page.getByRole("link", { name: "Pendências" }).click();
   await expect(page.getByTestId("rotina-anel")).toContainText("3/4");
   await expect(page.getByTestId("alert-list")).toContainText("Em tratamento sem agenda");
   await expect(page.getByTestId("alert-list")).toContainText("Recepção");

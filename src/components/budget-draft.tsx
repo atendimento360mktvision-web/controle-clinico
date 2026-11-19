@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { SPECIALTY_LABEL, type Specialty } from "@/lib/constants";
 import { createBudget } from "@/server/actions/clinical";
 import { ActionForm } from "@/components/action-form";
@@ -24,10 +25,11 @@ export function BudgetDraft({
   patientId?: string;
 }) {
   const [tab, setTab] = useState<"geral" | "procedimentos" | "pagamento">("geral");
-  return (
-    <>
-      <div className="chart-dim" />
-      <div className="budget-pop">
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+  return createPortal(
+    <div className="budget-overlay">
       <div className="cadastro-modal" role="dialog" aria-modal="true" aria-label="Dados do Orçamento">
         <h2 className="co-title">Dados do Orçamento</h2>
         <div className="co-tabs">
@@ -74,7 +76,7 @@ export function BudgetDraft({
           </div>
         </ActionForm>
       </div>
-      </div>
-    </>
+    </div>,
+    document.body,
   );
 }

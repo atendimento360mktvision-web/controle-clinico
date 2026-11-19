@@ -174,6 +174,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
   const notes = bundle.notes.filter((note) => note.patientId === id);
   const forms = bundle.questionnaires.filter((form) => form.patientId === id);
   const visits = bundle.appointments.filter((appointment) => appointment.patientId === id);
+  const lastVisit = [...visits].reverse().find((appointment) => appointment.startAt.getTime() <= Date.now()) ?? null;
   const payments = finance ? bundle.payments.filter((payment) => payment.patientId === id) : [];
   const contracts = bundle.contracts.filter((contract) => contract.patientId === id);
   const patientReturns = bundle.returns.filter((item) => item.patientId === id);
@@ -205,7 +206,15 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             <div className="chart-id">
               <i>{initials}</i>
               <div>
-                <h1 className="co-title">{patient.fullName}</h1>
+                <h1 className="co-title">
+                  {patient.fullName}
+                  {alerts.length > 0 ? (
+                    <span className="chart-alert-count" title={alerts.map((alert) => alert.title).join(", ")}>
+                      <span className="ms">warning</span>
+                      {alerts.length}
+                    </span>
+                  ) : null}
+                </h1>
                 <p>{displayChartNumber(patient.chartNumber, patient.id)} {patient.nickname ? `· ${patient.nickname}` : ""}</p>
                 <p>{patient.birthDate ? `${formatIsoDate(patient.birthDate)} · ${ageLabel(patient.birthDate)}` : "—"}</p>
                 <p className="finance-seal">Responsável Financeiro: {patient.guardianName || patient.fullName}</p>
@@ -218,7 +227,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
               <Link href="/agenda" className="round blue" aria-label="Agenda"><span className="ms">calendar_month</span></Link>
               <Link href="/conversas" className="round green" aria-label="Conversas"><span className="ms">chat</span></Link>
             </div>
-            <p className="chart-last">Último Atendimento: {visits[0] ? `${formatDateTime(visits[0].startAt)} · ${professional.get(visits[0].professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link href={href("historico", "visitas")}>Acessar</Link><Link href="/agenda">+</Link></span></p>
+            <p className="chart-last">Último Atendimento: {lastVisit ? `${formatDateTime(lastVisit.startAt)} · ${professional.get(lastVisit.professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link href={href("historico", "visitas")}>Acessar</Link><Link href="/agenda">+</Link></span></p>
           </div>
           <div className="chart-tabs">
             {TABS.filter(([key]) => key !== "financeiro" || finance).map(([key, label]) => (
@@ -231,13 +240,6 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             ))}
           </nav>
           <div className="chart-body">
-            {alerts.length > 0 ? (
-              <div className="chart-alerts">
-                {alerts.map((alert, index) => (
-                  <p key={`${alert.code}-${index}`}>{alert.title}</p>
-                ))}
-              </div>
-            ) : null}
             {sec === "principais" ? (
               <ChartEditor title="Dados principais" form={form}>
                 <ReadRows rows={[

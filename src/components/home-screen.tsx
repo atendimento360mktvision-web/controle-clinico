@@ -12,7 +12,8 @@ export function HomeScreen() {
   const [profileOpen, setProfileOpen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setAba(params.get("aba") ?? "pendencias");
+    const asked = params.get("aba");
+    setAba(asked === "pendencias" || asked === "eventos" ? asked : "aniversariantes");
     let cancel = false;
     fetch("/api/inicio")
       .then((response) => (response.ok ? response.json() : null))
@@ -65,13 +66,13 @@ export function HomeScreen() {
       </section>
       <section className="home-board">
         <div className="home-tabs">
-          <Link prefetch={false} href="/?aba=pendencias" className={aba === "pendencias" ? "is-on" : ""}>Pendências</Link>
-          <Link prefetch={false} href="/?aba=aniversariantes" className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
-          <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""}>Últimos Eventos</Link>
+          <Link prefetch={false} href="/?aba=pendencias" className={aba === "pendencias" ? "is-on" : ""} onClick={() => setAba("pendencias")}>Pendências</Link>
+          <Link prefetch={false} href="/?aba=aniversariantes" className={aba === "aniversariantes" ? "is-on" : ""} onClick={() => setAba("aniversariantes")}>Aniversariantes</Link>
+          <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""} onClick={() => setAba("eventos")}>Últimos Eventos</Link>
         </div>
         {aba === "aniversariantes" ? (
           <article className="birthday-card">
-            <h2>🎂 Aniversariantes de {view.birthdayTitle}</h2>
+            <h2>Aniversariantes {view.birthdayTitle}</h2>
             {view.birthdays.length === 0 ? <p className="home-lead">Ninguém faz aniversário neste período.</p> : (
               <ul>
                 {view.birthdays.map((patient) => (
@@ -89,15 +90,15 @@ export function HomeScreen() {
             {view.events.map((item) => <li key={item.id}>{item.label}</li>)}
           </ul>
         ) : null}
-        <div className="donut-wrap is-compact" data-testid="rotina-anel">
-          <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
-            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
-            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${view.dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
-          </svg>
-          <strong>{`${view.done}/${view.total}`}</strong>
-        </div>
         {aba === "pendencias" ? (
           <>
+            <div className="donut-wrap is-compact" data-testid="rotina-anel">
+              <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${view.dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
+              </svg>
+              <strong>{`${view.done}/${view.total}`}</strong>
+            </div>
             <div data-testid="alert-list" className="routine-list">
               <header>
                 <span>{`${view.total} rotinas, por impacto`}</span>
@@ -114,32 +115,22 @@ export function HomeScreen() {
                 </article>
               ))}
             </div>
+            {view.extra.length > 0 ? (
+              <div data-testid="alert-extra" className="routine-list extra">
+                <header><span>Alerta extra</span><span>Fora dos oito erros oficiais</span></header>
+                {view.extra.map((alert) => (
+                  <article key={alert.key}>
+                    <div>
+                      <h3>{alert.title}</h3>
+                      <p>{alert.line}</p>
+                    </div>
+                    <span className="owner-pill">{alert.owner}</span>
+                  </article>
+                ))}
+              </div>
+            ) : <div data-testid="alert-extra" className="sr-only">Nenhum alerta extra</div>}
           </>
-        ) : <div data-testid="alert-list" className="sr-only">{view.official.map((alert) => `${alert.title} ${alert.owner}`).join(" ")}</div>}
-        {view.extra.length > 0 ? (
-          <div data-testid="alert-extra" className="routine-list extra">
-            <header><span>Alerta extra</span><span>Fora dos oito erros oficiais</span></header>
-            {view.extra.map((alert) => (
-              <article key={alert.key}>
-                <div>
-                  <h3>{alert.title}</h3>
-                  <p>{alert.line}</p>
-                </div>
-                <span className="owner-pill">{alert.owner}</span>
-              </article>
-            ))}
-          </div>
-        ) : <div data-testid="alert-extra" className="sr-only">Nenhum alerta extra</div>}
-      </section>
-      <section className="home-board">
-        <h2 className="co-title">Agenda da próxima semana</h2>
-        <p className="home-lead">Horários já marcados de amanhã até daqui a sete dias.</p>
-        {view.week.length === 0 ? <p className="home-lead">Nenhum horário novo nessa janela.</p> : view.week.map((day) => (
-          <article key={day.iso} className="week-day">
-            <h3>{day.iso.split("-").reverse().join("/")}</h3>
-            <ul>{day.lines.map((line, index) => <li key={`${day.iso}-${index}`}>{line}</li>)}</ul>
-          </article>
-        ))}
+        ) : null}
       </section>
       <section className="home-board">
         <h2 className="co-title">Retornos da semana</h2>

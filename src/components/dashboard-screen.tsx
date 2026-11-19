@@ -29,8 +29,6 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
     vencidos: "dias30",
     abertos: "dias30",
   });
-  const [open, setOpen] = useState<string | null>(null);
-
   return (
     <div>
       <div className="home-welcome-row">
@@ -46,15 +44,19 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
               <header>
                 <span className="ms">{icon}</span>
                 <strong>{title}</strong>
-                <button type="button" aria-label={`Período de ${title}`} onClick={() => setOpen(open === key ? null : key)}>⋮</button>
               </header>
-              {open === key ? (
-                <div className="dash-menu">
+              <label className="dash-period-field">
+                <span>Período</span>
+                <select
+                  aria-label={`Período de ${title}`}
+                  value={period[key]}
+                  onChange={(event) => setPeriod((current) => ({ ...current, [key]: event.target.value as DashPeriod }))}
+                >
                   {OPTIONS.map(([value, name]) => (
-                    <button key={value} type="button" onClick={() => { setPeriod((current) => ({ ...current, [key]: value })); setOpen(null); }}>{name}</button>
+                    <option key={value} value={value}>{name}</option>
                   ))}
-                </div>
-              ) : null}
+                </select>
+              </label>
               <b>{formatCents(card.valueCents)}</b>
               <em>{label}</em>
               <span>{card.countLabel}</span>
