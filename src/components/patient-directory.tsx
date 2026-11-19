@@ -74,7 +74,8 @@ export async function PatientDirectory({
     if (params.cpf && !(patient.cpf ?? "").includes(params.cpf.replace(/\D/g, ""))) return false;
     if (params.email && !(patient.email ?? "").toLowerCase().includes(params.email.toLowerCase())) return false;
     if (params.convenio && (patient.insurance ?? "") !== params.convenio) return false;
-    if (params.dentista && patient.preferredProfessionalId !== params.dentista) return false;
+    const preferred = params.preferencia || params.dentista;
+    if (preferred && patient.preferredProfessionalId !== preferred) return false;
     if (params.campanha && !(patient.campaign ?? "").toLowerCase().includes(params.campanha.toLowerCase())) return false;
     if (params.empresa && !(patient.partnerCompany ?? "").toLowerCase().includes(params.empresa.toLowerCase())) return false;
     if (params.nps && (patient.nps ?? "") !== params.nps) return false;
@@ -269,7 +270,7 @@ export async function PatientDirectory({
                   {advanced ? (
                     <>
                       <select name="convenio" defaultValue={params.convenio ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Convênio</option><option value="particular">Particular</option><option value="plano">Plano</option></select>
-                      <select name="dentista" defaultValue={params.dentista ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Preferência pelo Dentista</option>{bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
+                      <select name="preferencia" defaultValue={params.preferencia || params.dentista || ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Preferência pelo profissional</option>{bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
                       <input name="campanha" defaultValue={params.campanha ?? ""} placeholder="Eventos da Campanha" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                       <input name="empresa" defaultValue={params.empresa ?? ""} placeholder="Empresa Conveniada" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                       <select name="nps" defaultValue={params.nps ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Pacientes por NPS</option><option value="promotor">Promotor</option><option value="neutro">Neutro</option><option value="detrator">Detrator</option></select>
@@ -285,7 +286,7 @@ export async function PatientDirectory({
                       <select name="cadastral" defaultValue={params.cadastral ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Situação Cadastral</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select>
                       <input name="cadDe" placeholder="dd/mm/aaaa" defaultValue={params.cadDe ?? ""} aria-label="Cadastramento a partir de" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
                       <input name="cadAte" placeholder="dd/mm/aaaa" defaultValue={params.cadAte ?? ""} aria-label="Cadastramento até" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
-                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="orto" value="sim" defaultChecked={params.orto === "sim"} /> Manutenção Ortodôntica</label>
+                      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="orto" value="sim" defaultChecked={params.orto === "sim"} /> Manutenção periódica</label>
                       <select name="sexo" defaultValue={params.sexo ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
                         <option value="">Sexo</option>
                         <option value="feminino">Feminino</option>

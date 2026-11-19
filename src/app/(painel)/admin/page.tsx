@@ -96,6 +96,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <Field label="Registro no conselho"><input name="council" defaultValue={person.council ?? ""} className={controlClass} /></Field>
                   <Field label="Cor na agenda"><input name="color" type="color" defaultValue={person.color} className={controlClass} /></Field>
                   <Field label="Comissão %"><input name="commission" type="number" defaultValue={person.commissionPercent} className={controlClass} /></Field>
+                  <Field label="Comissão sobre">
+                    <select name="commissionBasis" defaultValue={person.commissionBasis || "recebido"} className={controlClass}>
+                      <option value="recebido">Recebido</option>
+                      <option value="produzido">Produzido</option>
+                    </select>
+                  </Field>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={person.active} /> Ativo</label>
                   <Field label="Usuário vinculado">
                     <select name="userId" defaultValue={person.userId ?? ""} className={controlClass}>
@@ -130,6 +136,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <Field label="Conselho"><input name="council" className={controlClass} /></Field>
               <Field label="Cor"><input name="color" defaultValue="#2267B8" className={controlClass} /></Field>
               <Field label="Comissão %"><input name="commission" type="number" defaultValue={0} className={controlClass} /></Field>
+              <Field label="Comissão sobre">
+                <select name="commissionBasis" defaultValue="recebido" className={controlClass}>
+                  <option value="recebido">Recebido</option>
+                  <option value="produzido">Produzido</option>
+                </select>
+              </Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativo</label>
               <input type="hidden" name="day-1" value="on" />
               <input type="hidden" name="start-1" value="8" />
@@ -243,7 +255,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               </Field>
               <Field label="Preço"><input name="priceReais" className={controlClass} /></Field>
               <Field label="Duração em minutos"><input name="durationMin" type="number" defaultValue={30} className={controlClass} /></Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige dente ou região</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige região</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativo</label>
             </ActionForm>
           </Panel>

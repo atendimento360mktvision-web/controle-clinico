@@ -271,6 +271,7 @@ export async function saveProfessional(formData: FormData): Promise<ActionResult
     council: str(formData, "council") || null,
     color: str(formData, "color") || "#2267B8",
     commissionPercent: Math.min(100, Math.max(0, Number(str(formData, "commission") || 0))),
+    commissionBasis: str(formData, "commissionBasis") === "produzido" ? "produzido" : "recebido",
     active: formData.get("active") === "on",
     userId: str(formData, "userId") || null,
   };

@@ -107,7 +107,7 @@ const MENUS: Record<string, [string, string][]> = {
     ["anotacoes", "Anotações"],
     ["anamnese", "Anamnese Padrão"],
     ["anamnese-propria", "Anamnese Própria"],
-    ["odontograma", "Situação Bucal"],
+    ["odontograma", "Odontograma"],
     ["arquivos", "Arquivos e Documentos"],
     ["confidenciais", "Documentos Confidenciais"],
     ["albuns", "Álbuns de Fotografias"],
@@ -164,7 +164,8 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
   if (!ctx?.clinic || !ctx.role) return null;
   const finance = can(ctx.role, "financeiro");
   const aba = rawAba === "financeiro" && !finance ? "cadastrais" : (MENUS[rawAba ?? ""] ? rawAba! : "cadastrais");
-  const menu = MENUS[aba] ?? MENUS.cadastrais;
+  const dental = ctx.clinic.odontogramEnabled;
+  const menu = (MENUS[aba] ?? MENUS.cadastrais).filter(([key]) => dental || (key !== "odontograma" && key !== "proteses"));
   const sec = menu.some(([key]) => key === rawSec) ? rawSec! : menu[0][0];
   const bundle = await loadBundle(ctx.clinic.id);
   const patient = bundle.patients.find((item) => item.id === id);
@@ -346,7 +347,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             {sec === "odontograma" ? (
               ctx.clinic.odontogramEnabled ? (
                 <Panel><h2 className="mb-3 font-semibold">Odontograma</h2><OdontogramPanel patientId={patient.id} initial={(chart?.chart as Record<string, unknown> | undefined) ?? null} /></Panel>
-              ) : <Panel><h2 className="font-semibold">Odontograma desativado</h2><p className="mt-1 text-sm text-[#5C6B78]">Esta unidade não usa dentes.</p></Panel>
+              ) : <Panel><h2 className="font-semibold">Odontograma desativado</h2><p className="mt-1 text-sm text-[#5C6B78]">Esta unidade não ativou o odontograma.</p></Panel>
             ) : null}
             {sec === "orcamentos" ? (
               <Panel>

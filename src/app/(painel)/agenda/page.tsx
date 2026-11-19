@@ -121,6 +121,7 @@ export default async function AgendaPage() {
         when: reminder.scheduledFor.toISOString(),
       }))}
       canFinance={Boolean(ctx.role && can(ctx.role, "financeiro"))}
+      dental={ctx.clinic.odontogramEnabled}
       initialDay={todayISO()}
       publicHref={link ? `/horario/${link.token}` : ""}
     />

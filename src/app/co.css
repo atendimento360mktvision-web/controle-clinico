@@ -1104,6 +1104,27 @@ html.is-window .co-workspace { margin: 0; }
 .funnel-card { display: grid; grid-template-columns: minmax(0, 280px) minmax(120px, 1fr); align-items: center; background: #f4f5f7; border: 0; border-radius: 12px; }
 .funnel-card ul { margin: 0; padding: 8px 12px; list-style: none; }
 .funnel-card li { margin: 4px 0; font-weight: 700; color: #1d2433; }
+.funnel-card li small { display: block; font-weight: 500; color: #5c6b78; }
+.gestao-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; }
+.gestao-filters label { display: grid; gap: 4px; font-size: 13px; color: #173942; }
+.gestao-filters select, .gestao-filters button, .gestao-download { height: 36px; border: 1px solid #c9d0d6; border-radius: 8px; background: #fff; padding: 0 10px; }
+.gestao-download { display: inline-grid; place-items: center; color: #0f4a9a; font-weight: 700; text-decoration: none; }
+.gestao-sort { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.gestao-sort a { border-radius: 999px; padding: 4px 10px; background: #fff; border: 1px solid #d7dbe3; color: #0b244c; text-decoration: none; }
+.gestao-sort a.is-on { background: #2267b8; color: #fff; }
+.gestao-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+.gestao-table th, .gestao-table td { padding: 10px 12px; border-bottom: 1px solid #eef1f4; text-align: left; font-size: 14px; }
+.gestao-table th { background: #e8eef6; color: #0b244c; }
+.gestao-table small { display: block; color: #5c6b78; }
+.gestao-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; color: #fff; font-weight: 800; }
+.occ-list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.occ-list li { background: #fff; border: 1px solid #e6e8ee; border-radius: 12px; padding: 12px; }
+.occ-list div { display: flex; justify-content: space-between; gap: 8px; }
+.occ-list i { display: block; height: 10px; margin-top: 8px; border-radius: 999px; background: #eef1f4; }
+.occ-list em { display: block; height: 10px; border-radius: 999px; }
+.gestao-people, .gestao-rank { display: grid; gap: 6px; }
+.gestao-rank { padding-left: 0; list-style: none; }
+.gestao-rank li, .gestao-people li { display: flex; justify-content: space-between; background: #fff; border-radius: 8px; padding: 8px 12px; }
 .co-tabs button, .co-tabs .is-locked { border-bottom: 2px solid transparent; padding: 8px 12px; font-size: 13px; font-weight: 600; color: #7c7f8d; background: transparent; }
 .co-tabs button.is-on { border-color: var(--blue-600); color: var(--blue-700); }
 .co-tabs .is-locked { color: #b0b4be; }

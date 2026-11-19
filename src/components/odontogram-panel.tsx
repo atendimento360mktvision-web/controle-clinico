@@ -36,7 +36,7 @@ export function OdontogramPanel({
     return (
       <div className="grid gap-2">
         <p className="text-sm text-[#5C6B78]">
-          Odontograma FDI em português, ativo porque esta unidade atende odontologia.
+          Odontograma disponível nesta unidade. A numeração segue o padrão FDI.
         </p>
         <Button type="button" className="h-9 w-fit bg-[#0F4A9A]" onClick={load}>
           Abrir odontograma

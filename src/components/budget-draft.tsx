@@ -67,8 +67,8 @@ export function BudgetDraft({
                 ))}
               </select>
             </Field>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige dente ou região</label>
-            <Field label="Dente FDI ou região"><input name="regionCode" className={controlClass} placeholder="16, maxila ou face" /></Field>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige região</label>
+            <Field label="Região"><input name="regionCode" className={controlClass} placeholder="face, lombar ou 16" /></Field>
           </div>
           <div hidden={tab !== "pagamento"}>
             <Field label="Valor, se diferente do catálogo"><input name="priceReais" className={controlClass} placeholder="280,00" /></Field>

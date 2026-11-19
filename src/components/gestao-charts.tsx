@@ -8,28 +8,54 @@ function paint(rows: { name: string; value: number }[]) {
   return rows.map((row, index) => ({ ...row, fill: FUNNEL_COLORS[index % FUNNEL_COLORS.length] }));
 }
 
-export function FunnelPair({ finance, business }: { finance: { name: string; value: number }[]; business: { name: string; value: number }[] }) {
+type FunnelStep = { name: string; count: number; cents: number; prev: number; total: number; href: string };
+
+function FunnelList({ title, steps, money }: { title: string; steps: FunnelStep[]; money?: boolean }) {
+  const painted = paint(steps.map((step) => ({ name: step.name, value: step.count })));
+  return (
+    <article className="funnel-card">
+      <h3>{title}</h3>
+      <FunnelChart width={280} height={220}>
+        <Tooltip />
+        <Funnel dataKey="value" data={painted} isAnimationActive={false}>
+          {painted.map((row) => <Cell key={row.name} fill={row.fill} />)}
+        </Funnel>
+      </FunnelChart>
+      <ul>
+        {steps.map((step) => (
+          <li key={step.name}>
+            <a href={step.href}>{step.name}</a>
+            <b>{step.count}{money ? ` · ${(step.cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}</b>
+            <small>{step.prev}% da anterior · {step.total}% do total</small>
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+export function FunnelPair({ finance, business }: { finance: FunnelStep[]; business: FunnelStep[] }) {
   return (
     <div className="funnel-grid">
-      <article className="funnel-card">
-        <FunnelChart width={280} height={220}>
-          <Tooltip />
-          <Funnel dataKey="value" data={paint(finance)} isAnimationActive={false}>
-            {paint(finance).map((row) => <Cell key={row.name} fill={row.fill} />)}
-          </Funnel>
-        </FunnelChart>
-        <ul>{finance.map((row) => <li key={row.name}>{row.name}</li>)}</ul>
-      </article>
-      <article className="funnel-card">
-        <FunnelChart width={280} height={220}>
-          <Tooltip />
-          <Funnel dataKey="value" data={paint(business)} isAnimationActive={false}>
-            {paint(business).map((row) => <Cell key={row.name} fill={row.fill} />)}
-          </Funnel>
-        </FunnelChart>
-        <ul>{business.map((row) => <li key={row.name}>{row.name}</li>)}</ul>
-      </article>
+      <FunnelList title="Conversão financeira" steps={finance} money />
+      <FunnelList title="Negociação" steps={business} money />
     </div>
+  );
+}
+
+export function ProductionBars({ rows }: { rows: { name: string; cents: number; color: string }[] }) {
+  return (
+    <ResponsiveContainer width="100%" height={260}>
+      <BarChart data={rows}>
+        <CartesianGrid stroke="#e6e8ee" />
+        <XAxis dataKey="name" />
+        <YAxis width={48} />
+        <Tooltip />
+        <Bar dataKey="cents" name="Produzido (centavos)">
+          {rows.map((row) => <Cell key={row.name} fill={row.color} />)}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
 

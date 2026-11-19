@@ -21,7 +21,7 @@ test("cria um agendamento na célula e ele aparece na grade", async ({ page }) =
   await page.getByLabel("Data").fill("2026-11-24");
   await page.getByLabel("Início").fill("09:00");
   await page.getByLabel("Fim").fill("09:15");
-  await page.getByLabel("Dentista").selectOption({ label: "Helena Martins" });
+  await page.getByLabel("Profissional").selectOption({ label: "Helena Martins" });
   await page.getByTestId("ag-room").selectOption({ label: "Consultório 1" });
   await page.getByTestId("ag-save").click();
   await expect(page.getByRole("heading", { name: "Novo Agendamento" })).toHaveCount(0);
@@ -49,7 +49,7 @@ test("recusa conflito de sala e aceita quando a disponibilidade é ignorada", as
   await page.getByLabel("Data").fill("2026-11-24");
   await page.getByLabel("Início").fill("09:00");
   await page.getByLabel("Fim").fill("09:30");
-  await page.getByLabel("Dentista").selectOption({ label: "Caio Nogueira" });
+  await page.getByLabel("Profissional").selectOption({ label: "Caio Nogueira" });
   await page.getByTestId("ag-room").selectOption({ label: "Consultório 1" });
   await page.getByTestId("ag-save").click();
   await expect(page.getByTestId("form-error")).toBeVisible();
@@ -82,7 +82,7 @@ test("cadastra sala e mostra produção por profissional", async ({ page }) => {
   await page.goto("/admin?aba=salas");
   await page.getByLabel("Nome").last().fill("Sala Teste E2E");
   await page.getByRole("button", { name: "Nova sala" }).click();
-  await expect(page.locator("input[value='Sala Teste E2E']")).toBeVisible();
+  await expect(page.locator("input[value='Sala Teste E2E']").first()).toBeVisible();
   await page.goto("/gestao?aba=producao");
   await expect(page.getByRole("heading", { name: "Produção e ocupação" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Helena Martins" })).toBeVisible();
@@ -103,7 +103,7 @@ test("paciente novo segue sem CPF e pode ser editado", async ({ page }) => {
   await page.getByLabel("Data").fill("2026-11-26");
   await page.getByLabel("Início").fill("15:00");
   await page.getByLabel("Fim").fill("15:15");
-  await page.getByLabel("Dentista").selectOption({ label: "Helena Martins" });
+  await page.getByLabel("Profissional").selectOption({ label: "Helena Martins" });
   await page.getByTestId("ag-room").selectOption({ label: "Consultório 1" });
   await page.getByTestId("ag-save").click();
   await expect(page.getByRole("heading", { name: "Novo Agendamento" })).toHaveCount(0);

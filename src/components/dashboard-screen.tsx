@@ -104,7 +104,7 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
                 <Line type="monotone" dataKey="agendados" name="Agendados" stroke="#3BAC4D" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
                 <Line type="monotone" dataKey="faltas" name="Faltas" stroke="#CC1233" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
                 <Line type="monotone" dataKey="atendidos" name="Atendidos" stroke="#2267B8" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
-                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
+                <Line type="monotone" dataKey="orto" name="Manutenção" stroke="#191A1E" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -112,7 +112,7 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
             <article className="is-green"><span>Agendamentos</span><b>{data.boxes.agendamentos}</b></article>
             <article className="is-red"><span>Agendamentos Cancelados</span><b>{data.boxes.cancelados}</b></article>
             <article className="is-blue"><span>Agendamentos Atendidos</span><b>{data.boxes.atendidos}</b></article>
-            <article className="is-black"><span>Procedimentos Ortodônticos</span><b>{data.boxes.orto}</b></article>
+            <article className="is-black"><span>Procedimentos de manutenção</span><b>{data.boxes.orto}</b></article>
           </div>
         </div>
       </section>

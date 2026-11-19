@@ -101,6 +101,7 @@ export function AgendaBoard({
   payments,
   reminders,
   canFinance,
+  dental,
   initialDay,
   publicHref,
 }: {
@@ -116,6 +117,7 @@ export function AgendaBoard({
   payments: { id: string; patientId: string; appointmentId: string | null; amountCents: number; method: string; status: string }[];
   reminders: { appointmentId: string | null; body: string; when: string }[];
   canFinance: boolean;
+  dental: boolean;
   initialDay: string;
   publicHref: string;
 }) {
@@ -396,7 +398,7 @@ export function AgendaBoard({
                 <h2>Pesquisar Agendamentos</h2>
                 <label>Período<input placeholder="dd/mm/aaaa" /> <input placeholder="dd/mm/aaaa" /></label>
                 <label>Nome do Paciente<input placeholder="Pesquisar Paciente" /></label>
-                <label>Dentista<select>{professionals.map((person) => <option key={person.id}>{person.name}</option>)}</select></label>
+                <label>Profissional<select>{professionals.map((person) => <option key={person.id}>{person.name}</option>)}</select></label>
                 <label>Tipo de Atendimento<select>{APPOINTMENT_TYPES.map((type) => <option key={type}>{APPOINTMENT_TYPE_LABEL[type]}</option>)}</select></label>
                 <fieldset>
                   <legend>Opções</legend>
@@ -607,6 +609,7 @@ export function AgendaBoard({
           reminders={reminders}
           events={localEvents}
           canFinance={canFinance}
+          dental={dental}
           start={(edit ? toDateTimeLocal(new Date(edit.start)) : compromisso?.start ?? novo?.start) ?? `${day}T08:00`}
           end={(edit ? toDateTimeLocal(new Date(edit.end)) : compromisso?.end ?? novo?.end) ?? `${day}T08:30`}
           professionalId={edit?.professionalId ?? compromisso?.professionalId ?? novo?.professionalId ?? ""}

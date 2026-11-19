@@ -1,13 +1,12 @@
-export const VISIT_GROUPS = [
+const CLINIC_GROUPS = [
   {
-    label: "Avaliação",
+    label: "Atendimento",
     color: "#2267B8",
     items: [
-      ["avaliacao_clinico", "Clínico"],
-      ["avaliacao_cirurgia", "Cirurgia"],
-      ["avaliacao_protese", "Prótese"],
-      ["avaliacao_implante", "Implante"],
-      ["avaliacao_ortodontia", "Ortodontia"],
+      ["avaliacao_clinico", "Consulta"],
+      ["avulso_retorno", "Retorno"],
+      ["avulso_negociacao", "Negociação"],
+      ["avulso_outros", "Outros"],
     ],
   },
   {
@@ -16,32 +15,36 @@ export const VISIT_GROUPS = [
     items: [
       ["procedimento_clinico", "Clínico"],
       ["procedimento_cirurgico", "Cirúrgico"],
-      ["procedimento_protese", "Prótese"],
-      ["procedimento_implante", "Implante"],
-      ["procedimento_endodontia", "Endodontia"],
-    ],
-  },
-  {
-    label: "Procedimento – Orto",
-    color: "#7C3AED",
-    items: [
-      ["orto_fixa", "Montagem Fixa"],
-      ["orto_movel", "Montagem Móvel"],
-      ["orto_contencao", "Contenção"],
-      ["orto_manutencao_fixa", "Manutenção Fixa"],
-      ["orto_manutencao_movel", "Manutenção Móvel"],
-    ],
-  },
-  {
-    label: "Avulsos",
-    color: "#E39B3B",
-    items: [
-      ["avulso_negociacao", "Negociação"],
-      ["avulso_outros", "Outros"],
-      ["avulso_retorno", "Retorno"],
     ],
   },
 ] as const;
+
+const DENTAL_GROUPS = [
+  {
+    label: "Odontologia",
+    color: "#7C3AED",
+    items: [
+      ["avaliacao_cirurgia", "Avaliação cirúrgica"],
+      ["avaliacao_protese", "Prótese"],
+      ["avaliacao_implante", "Implante"],
+      ["avaliacao_ortodontia", "Ortodontia"],
+      ["procedimento_protese", "Procedimento de prótese"],
+      ["procedimento_implante", "Procedimento de implante"],
+      ["procedimento_endodontia", "Endodontia"],
+      ["orto_fixa", "Montagem fixa"],
+      ["orto_movel", "Montagem móvel"],
+      ["orto_contencao", "Contenção"],
+      ["orto_manutencao_fixa", "Manutenção fixa"],
+      ["orto_manutencao_movel", "Manutenção móvel"],
+    ],
+  },
+] as const;
+
+export const VISIT_GROUPS = [...CLINIC_GROUPS, ...DENTAL_GROUPS];
+
+export function visitGroups(dental: boolean) {
+  return dental ? VISIT_GROUPS : CLINIC_GROUPS;
+}
 
 export const VISIT_KINDS = VISIT_GROUPS.flatMap((group) => group.items.map(([value]) => value));
 
@@ -70,7 +73,7 @@ export function coarseType(kind: string) {
   return "procedimento";
 }
 
-export const CONVENIOS = ["Particular", "Unimed", "Bradesco Dental", "SulAmérica", "Amil", "Odontoprev"];
+export const CONVENIOS = ["Particular", "Unimed", "Bradesco", "SulAmérica", "Amil", "Porto"];
 
 export const QUICK_TAGS = ["Primeira consulta", "Retorno", "Urgência", "Acompanhamento", "Pré-operatório", "Pós-operatório"];
 

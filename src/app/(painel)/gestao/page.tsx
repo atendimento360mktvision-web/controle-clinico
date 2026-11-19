@@ -1,18 +1,211 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
-import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
+import { clinicParts, formatCents, todayISO } from "@/lib/format";
+import { setActiveClinic } from "@/server/actions/admin";
+import { loadGestao } from "@/server/gestao-data";
 import { ScreenTools } from "@/components/screen-tools";
-import { FunnelPair, MonthLine, YearBars } from "@/components/gestao-charts";
+import { FunnelPair, ProductionBars } from "@/components/gestao-charts";
 
-export default async function GestaoPage({ searchParams }: { searchParams: Promise<{ aba?: string; visao?: string; funil?: string; dias?: string; prof?: string }> }) {
+function query(filters: Record<string, string>, patch: Record<string, string | null> = {}) {
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...filters, ...patch })) {
+    if (value) next.set(key, value);
+  }
+  const text = next.toString();
+  return text ? `/gestao?${text}` : "/gestao";
+}
+
+export default async function GestaoPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const params = await searchParams;
+  const data = await loadGestao(params);
+  if (!data) return null;
+  const { filters } = data;
+  const kept = {
+    aba: filters.aba === "geral" ? "" : filters.aba,
+    dias: filters.mes ? "" : String(filters.dias),
+    mes: filters.mes,
+    prof: filters.prof,
+    sala: filters.sala,
+    funil: filters.funil === "funis" ? "" : filters.funil,
+    etapa: filters.etapa,
+    ordem: filters.ordem === "produzido" ? "" : filters.ordem,
+    visao: filters.visao === "cidades" ? "" : filters.visao,
+  };
+  const csv = `/api/gestao/csv?${new URLSearchParams(Object.entries(kept).filter((entry) => entry[1])).toString()}`;
+  const maxProduced = Math.max(1, ...data.rows.map((row) => row.producedCents));
+
+  return (
+    <div>
+      <div className="home-welcome-row">
+        <h1 className="co-title"><span className="ms">space_dashboard</span> Painel de Gestão</h1>
+        <ScreenTools help="Visão Geral, Aquisição e Produção usam os dados desta unidade. O período recalcula os funis e a produção." />
+      </div>
+      <div className="co-tabs">
+        <Link href={query(kept, { aba: null, funil: null, etapa: null })} className={filters.aba === "geral" ? "is-on" : ""}>Visão Geral</Link>
+        <Link href={query(kept, { aba: "aquisicao", etapa: null })} className={filters.aba === "aquisicao" ? "is-on" : ""}>Aquisição & Conversão</Link>
+        <Link href={query(kept, { aba: "producao", funil: null, etapa: null })} className={filters.aba === "producao" ? "is-on" : ""}>Produção</Link>
+      </div>
+
+      {filters.aba === "producao" ? (
+        <section>
+          <form className="gestao-filters" action="/gestao">
+            <input type="hidden" name="aba" value="producao" />
+            <label>Período
+              <select name="dias" defaultValue={String(filters.dias)}>
+                {[15, 30, 60, 90, 120].map((value) => <option key={value} value={value}>{value} dias</option>)}
+              </select>
+            </label>
+            <label>Profissional
+              <select name="prof" defaultValue={filters.prof}><option value="">Todos</option>{data.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
+            </label>
+            <label>Consultório
+              <select name="sala" defaultValue={filters.sala}><option value="">Todos</option>{data.rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select>
+            </label>
+            <button type="submit">Filtrar</button>
+            <a className="gestao-download" href={csv}>Download</a>
+          </form>
+          <form className="gestao-filters" action={setActiveClinic}>
+            <label>Unidade
+              <select name="clinicId" defaultValue={data.clinicId}>{data.clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}</select>
+            </label>
+            <button type="submit">Trocar unidade</button>
+          </form>
+          <p className="home-lead">{data.since.split("-").reverse().join("/")} a {data.until.split("-").reverse().join("/")}</p>
+          <div className="dash-cards gestao-cards">
+            <article><b>{data.summary.attended}</b><span>Atendidos</span></article>
+            <article><b>{formatCents(data.summary.producedCents)}</b><span>Produzido</span></article>
+            <article className="is-olive"><b>{formatCents(data.summary.receivedCents)}</b><span>Recebido</span></article>
+            <article><b>{formatCents(data.summary.commissionCents)}</b><span>Comissão</span></article>
+            <article><b>{formatCents(data.summary.ticketCents)}</b><span>Ticket médio</span></article>
+            <article><b>{data.summary.occupancy}%</b><span>Taxa de ocupação</span></article>
+          </div>
+          <div className="gestao-sort">
+            {[["produzido", "Produzido"], ["recebido", "Recebido"], ["comissao", "Comissão"], ["atendidos", "Atendidos"], ["faltas", "Faltas"], ["nome", "Nome"]].map(([key, label]) => (
+              <Link key={key} href={query(kept, { aba: "producao", ordem: key === "produzido" ? null : key })} className={filters.ordem === key ? "is-on" : ""}>{label}</Link>
+            ))}
+          </div>
+          <table className="gestao-table">
+            <thead>
+              <tr><th>Profissional</th><th>Atendidos</th><th>Faltas</th><th>Produzido</th><th>Recebido</th><th>Comissão</th></tr>
+            </thead>
+            <tbody>
+              {data.rows.map((row) => (
+                <tr key={row.id}>
+                  <td><i className="gestao-avatar" style={{ background: row.color }}>{row.name.replace(/^(Dr\.|Dra\.)\s*/i, "").slice(0, 1)}</i>{row.name}</td>
+                  <td>{row.attended}</td>
+                  <td>{row.absences}</td>
+                  <td>{formatCents(row.producedCents)}</td>
+                  <td>{formatCents(row.receivedCents)}</td>
+                  <td>{formatCents(row.commissionCents)} <small>{row.percent}% {row.basis}</small></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h2 className="co-title">Produzido por profissional</h2>
+          <ProductionBars rows={data.rows.map((row) => ({ name: row.name.split(" ")[0], cents: row.producedCents, color: row.color }))} />
+          <div className="prod-bars">
+            {data.rows.map((row) => (
+              <div key={row.id} className="bar-row"><span>{row.name}</span><i style={{ width: `${Math.max(4, Math.round((row.producedCents / maxProduced) * 100))}%`, background: row.color }} /><b>{formatCents(row.producedCents)}</b></div>
+            ))}
+          </div>
+          <h2 className="co-title">Ocupação por consultório</h2>
+          <ul className="occ-list">
+            {data.occupancy.map((room) => (
+              <li key={room.id}>
+                <div><b>{room.name}</b><span>{room.hours} h de {room.capacity} h · {room.percent}%</span></div>
+                <i><em style={{ width: `${Math.min(100, room.percent)}%`, background: room.color }} /></i>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {filters.aba === "aquisicao" ? (
+        <section className="home-board">
+          <h2 className="co-title">Aquisição & Conversão</h2>
+          <form className="gestao-filters" action="/gestao">
+            <input type="hidden" name="aba" value="aquisicao" />
+            <input type="hidden" name="funil" value={filters.funil} />
+            <label>Período
+              <select name="mes" defaultValue={filters.mes || data.today.slice(0, 7)}>
+                {Array.from({ length: 12 }, (_, index) => {
+                  const [year, monthNumber] = data.today.split("-").map(Number);
+                  const cursorDate = new Date(Date.UTC(year, monthNumber - 1 - index, 1));
+                  const cursor = cursorDate.toISOString().slice(0, 7);
+                  const label = `${["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"][cursorDate.getUTCMonth()]}/${cursorDate.getUTCFullYear()}`;
+                  return <option key={cursor} value={cursor}>{label}</option>;
+                })}
+              </select>
+            </label>
+            <button type="submit">Aplicar mês</button>
+            <a className="gestao-download" href={csv}>Download</a>
+          </form>
+          <div className="dash-period">
+            <Link href={query(kept, { aba: "aquisicao", funil: null, etapa: null })} className={filters.funil === "funis" ? "is-on" : ""}>Funis</Link>
+            <Link href={query(kept, { aba: "aquisicao", funil: "conversoes", etapa: null })} className={filters.funil === "conversoes" ? "is-on" : ""}>Conversões</Link>
+            <Link href={query(kept, { aba: "aquisicao", funil: "indicacoes", etapa: null })} className={filters.funil === "indicacoes" ? "is-on" : ""}>Indicações</Link>
+          </div>
+          {filters.funil === "funis" ? (
+            <>
+              <div className="day-pills">
+                {[15, 30, 60, 90, 120].map((value) => (
+                  <Link key={value} href={query(kept, { aba: "aquisicao", dias: String(value), mes: null, etapa: null })} className={!filters.mes && filters.dias === value ? "is-on" : ""}>{value}</Link>
+                ))}
+              </div>
+              <p className="home-lead">{filters.mes ? `Mês ${filters.mes}` : `${filters.dias} dias`} · {data.since.split("-").reverse().join("/")} a {data.until.split("-").reverse().join("/")}</p>
+              <FunnelPair
+                finance={data.steps.map((step) => ({ ...step, href: query(kept, { aba: "aquisicao", etapa: step.name }) }))}
+                business={data.business.map((step) => ({ ...step, href: query(kept, { aba: "aquisicao", etapa: step.name }) }))}
+              />
+              {filters.etapa ? (
+                <div>
+                  <h2 className="co-title">{filters.etapa}</h2>
+                  <ul className="gestao-people">
+                    {(data.steps.find((step) => step.name === filters.etapa) ?? data.business.find((step) => step.name === filters.etapa))?.ids.map((id) => (
+                      <li key={id}><Link href={`/pacientes/${id}`}>{data.names.get(id) ?? "Paciente"}</Link></li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+          {filters.funil === "conversoes" ? (
+            <>
+              <h2 className="co-title">Conversão por origem</h2>
+              <table className="gestao-table">
+                <thead><tr><th>Origem</th><th>Novos</th><th>Atendidos</th><th>Contratos</th><th>Taxa</th></tr></thead>
+                <tbody>
+                  {data.origins.map((row) => <tr key={row.origin}><td>{row.label}</td><td>{row.count}</td><td>{row.attended}</td><td>{row.contracted}</td><td>{row.rate}%</td></tr>)}
+                </tbody>
+              </table>
+              <h2 className="co-title">Conversão por profissional</h2>
+              <table className="gestao-table">
+                <thead><tr><th>Profissional</th><th>Atendidos</th><th>Contratos</th><th>Taxa</th></tr></thead>
+                <tbody>
+                  {data.byProfessional.map((row) => <tr key={row.id}><td>{row.name}</td><td>{row.count}</td><td>{row.contracted}</td><td>{row.rate}%</td></tr>)}
+                </tbody>
+              </table>
+            </>
+          ) : null}
+          {filters.funil === "indicacoes" ? (
+            data.ranking.length === 0 ? <p className="home-lead">Nenhuma indicação neste período.</p> : (
+              <ol className="gestao-rank">
+                {data.ranking.map((row, index) => <li key={row.name}><b>{index + 1}. {row.name}</b><span>{row.count} paciente{row.count === 1 ? "" : "s"}</span></li>)}
+              </ol>
+            )
+          ) : null}
+        </section>
+      ) : null}
+
+      {filters.aba === "geral" ? <Overview /> : null}
+    </div>
+  );
+}
+
+async function Overview() {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
-  const params = await searchParams;
-  const aba = params.aba === "aquisicao" ? "aquisicao" : params.aba === "producao" ? "producao" : "geral";
-  const prof = params.prof ?? "";
-  const visao = params.visao === "situacao" || params.visao === "calor" ? params.visao : "cidades";
-  const funil = params.funil === "conversoes" || params.funil === "indicacoes" ? params.funil : "funis";
   const bundle = await loadBundle(ctx.clinic.id);
   const today = todayISO();
   const month = today.slice(0, 7);
@@ -21,7 +214,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
   const inactive = patients.length - active.length;
   const newcomers = patients.filter((patient) => clinicParts(patient.createdAt).isoDate.startsWith(month));
   const previousMonthEnd = `${month}-01`;
-  const previous = patients.filter((patient) => clinicParts(patient.createdAt).isoDate < previousMonthEnd && clinicParts(patient.createdAt).isoDate >= previousMonthEnd.slice(0, 8) + "00");
+  const previous = patients.filter((patient) => clinicParts(patient.createdAt).isoDate < previousMonthEnd && clinicParts(patient.createdAt).isoDate >= `${previousMonthEnd.slice(0, 8)}00`);
   const variation = previous.length ? Math.round(((newcomers.length - previous.length) / previous.length) * 100) : 0;
   const inTreatment = new Set(bundle.items.filter((item) => item.status === "contratado").map((item) => bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId).filter(Boolean));
   const waitingStart = patients.filter((patient) => bundle.budgets.some((budget) => budget.patientId === patient.id && ["em_aberto", "aguardando_aprovacao"].includes(budget.status)) && !inTreatment.has(patient.id));
@@ -29,146 +222,26 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
   const withCity = patients.filter((patient) => patient.city?.trim()).length;
   const complete = patients.filter((patient) => patient.cpf && patient.birthDate && patient.phone && patient.origin).length;
   const cities = new Map<string, number>();
-  for (const patient of patients) {
-    const city = patient.city?.trim() || "Sem cidade";
-    cities.set(city, (cities.get(city) ?? 0) + 1);
-  }
+  for (const patient of patients) cities.set(patient.city?.trim() || "Sem cidade", (cities.get(patient.city?.trim() || "Sem cidade") ?? 0) + 1);
   const cityRows = [...cities.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20);
   const maxCity = cityRows[0]?.[1] ?? 1;
-  const dias = [15, 30, 60, 90, 120].includes(Number(params.dias)) ? Number(params.dias) : 30;
-  const since = addDaysISO(today, -(dias - 1));
-  const inWindow = (iso: string) => iso >= since && iso <= today;
-  const windowPatients = patients.filter((patient) => inWindow(clinicParts(patient.createdAt).isoDate));
-  const windowScheduled = new Set(bundle.appointments.filter((item) => item.type !== "compromisso" && inWindow(clinicParts(item.startAt).isoDate)).map((item) => item.patientId));
-  const windowAttended = new Set(bundle.appointments.filter((item) => item.status === "concluido" && inWindow(clinicParts(item.startAt).isoDate)).map((item) => item.patientId));
-  const windowQuoted = new Set(bundle.budgets.filter((item) => inWindow(clinicParts(item.createdAt).isoDate)).map((item) => item.patientId));
-  const windowContracted = new Set(bundle.contracts.filter((item) => inWindow(clinicParts(item.createdAt).isoDate)).map((item) => item.patientId));
-  const windowPaid = new Set(bundle.payments.filter((item) => item.status === "recebido" && inWindow(clinicParts(item.paidAt ?? item.createdAt).isoDate)).map((item) => item.patientId));
-  const financeSteps = [
-    { name: "Novos", value: windowPatients.length },
-    { name: "Agendamentos", value: windowScheduled.size },
-    { name: "Atendimentos", value: windowAttended.size },
-    { name: "Orçamentos", value: windowQuoted.size },
-    { name: "Contratos", value: windowContracted.size },
-    { name: "Financeiro", value: windowPaid.size },
-  ];
-  const businessSteps = [
-    { name: "Possibilidades", value: windowPatients.length },
-    { name: "Em Negociação", value: windowQuoted.size },
-  ];
-  const financeRate = windowPatients.length ? Math.round((windowPaid.size / windowPatients.length) * 100) : 0;
-  const monthLine = Array.from({ length: 30 }, (_, index) => {
-    const iso = addDaysISO(today, index - 29);
-    return { dia: iso.slice(8), novos: patients.filter((patient) => clinicParts(patient.createdAt).isoDate === iso).length };
-  });
-  const yearBars = [0, 1, 2].map((offset) => {
-    const ano = String(Number(today.slice(0, 4)) - offset);
-    return { ano, novos: patients.filter((patient) => clinicParts(patient.createdAt).isoDate.startsWith(ano)).length };
-  });
-
   return (
-    <div>
-      <div className="home-welcome-row">
-        <h1 className="co-title"><span className="ms">space_dashboard</span> Painel de Gestão</h1>
-        <ScreenTools help="Ambiente 300. Visão Geral traz os cartões da base. Aquisição e Conversão traz os funis." />
+    <>
+      <h2 className="co-title">Visão Geral</h2>
+      <div className="dash-cards gestao-cards">
+        <article><b>{active.length}</b><span>pacientes ativos</span><small>{inactive} pacientes inativos · {patients.length ? Math.round((inactive / patients.length) * 100) : 0}%</small></article>
+        <article><b>{newcomers.length}</b><span>Novos Pacientes</span><small>{variation < 0 ? "▼" : "▲"} {Math.abs(variation)}%</small></article>
+        <article><b>{inTreatment.size}</b><span>Pacientes Em Tratamento</span></article>
+        <article className="is-warn"><b>{waitingStart.length}</b><span>Aguardando Início</span><small>{patients.length ? Math.round((waitingStart.length / patients.length) * 100) : 0}% aguardando início</small></article>
+        <article className="is-warn"><b>{pendingReturns.length}</b><span>Retornos Pendentes</span><small>{active.length ? Math.round((pendingReturns.length / active.length) * 100) : 0}%</small></article>
+        <article><b>{patients.length ? Math.round((withCity / patients.length) * 100) : 0}%</b><span>Localização</span></article>
+        <article className="is-danger"><b>{patients.length ? Math.round((complete / patients.length) * 100) : 0}%</b><span>Situação Cadastral</span></article>
       </div>
-      <div className="co-tabs">
-        <Link href="/gestao" className={aba === "geral" ? "is-on" : ""}>Visão Geral</Link>
-        <Link href="/gestao?aba=aquisicao" className={aba === "aquisicao" ? "is-on" : ""}>Aquisição & Conversão</Link>
-        <Link href="/gestao?aba=producao" className={aba === "producao" ? "is-on" : ""}>Produção</Link>
-      </div>
-      {aba === "producao" ? (
-        <section>
-          <h2 className="co-title">Produção e ocupação</h2>
-          <form className="mb-3"><label>Profissional <select name="prof" defaultValue={prof}><option value="">Todos</option>{bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label><input type="hidden" name="aba" value="producao" /><button type="submit">Filtrar</button></form>
-          <table className="w-full text-sm">
-            <thead><tr><th>Profissional</th><th>Atendidos</th><th>Recebido</th><th>Comissão</th></tr></thead>
-            <tbody>
-              {bundle.professionals.filter((person) => person.active && (!prof || person.id === prof)).map((person) => {
-                const visits = bundle.appointments.filter((item) => item.professionalId === person.id && item.status === "concluido");
-                const cents = bundle.payments.filter((payment) => payment.status === "recebido" && payment.appointmentId && visits.some((visit) => visit.id === payment.appointmentId)).reduce((sum, payment) => sum + payment.amountCents, 0);
-                return <tr key={person.id}><td>{person.name}</td><td>{visits.length}</td><td>{(cents / 100).toFixed(2)}</td><td>{(cents * person.commissionPercent / 10000).toFixed(2)} ({person.commissionPercent}%)</td></tr>;
-              })}
-            </tbody>
-          </table>
-          <h3 className="mt-4 font-semibold">Ocupação por consultório</h3>
-          <ul>
-            {bundle.rooms.filter((room) => room.active).map((room) => {
-              const minutes = bundle.appointments.filter((item) => item.roomId === room.id && item.status !== "cancelado").reduce((sum, item) => sum + Math.max(0, (item.endAt.getTime() - item.startAt.getTime()) / 60000), 0);
-              return <li key={room.id}>{room.name}: {Math.round(minutes)} min ocupados</li>;
-            })}
-          </ul>
-        </section>
-      ) : null}
-      {aba === "geral" ? (
-        <>
-          <h2 className="co-title">Visão Geral</h2>
-          <div className="dash-cards gestao-cards">
-            <article><b>{active.length}</b><span>pacientes ativos</span><small>{inactive} pacientes inativos · {patients.length ? Math.round((inactive / patients.length) * 100) : 0}%</small></article>
-            <article><b>{newcomers.length}</b><span>Novos Pacientes</span><small>{variation < 0 ? "▼" : "▲"} {Math.abs(variation)}%</small></article>
-            <article><b>{inTreatment.size}</b><span>Pacientes Em Tratamento</span></article>
-            <article className="is-warn"><b>{waitingStart.length}</b><span>Aguardando Início</span><small>{patients.length ? Math.round((waitingStart.length / patients.length) * 100) : 0}% aguardando início</small></article>
-            <article className="is-warn"><b>{pendingReturns.length}</b><span>Retornos Pendentes</span><small>{active.length ? Math.round((pendingReturns.length / active.length) * 100) : 0}% · {pendingReturns.length}/{active.length}</small></article>
-            <article><b>{patients.length ? Math.round((withCity / patients.length) * 100) : 0}%</b><span>Localização</span></article>
-            <article className="is-danger"><b>{patients.length ? Math.round((complete / patients.length) * 100) : 0}%</b><span>Situação Cadastral</span></article>
-          </div>
-          <div className="dash-period">
-            <Link href="/gestao?visao=cidades" className={visao === "cidades" ? "is-on" : ""}>Outras Cidades</Link>
-            <Link href="/gestao?visao=situacao" className={visao === "situacao" ? "is-on" : ""}>Situação Cadastral</Link>
-            <Link href="/gestao?visao=calor" className={visao === "calor" ? "is-on" : ""}>Mapa de Calor</Link>
-          </div>
-          <section className="home-board">
-            {visao === "cidades" ? cityRows.map(([city, count]) => (
-              <div key={city} className="bar-row"><span>{city} ({count})</span><i style={{ width: `${Math.max(8, Math.round((count / maxCity) * 100))}%` }} /><b>{count}</b></div>
-            )) : null}
-            {visao === "situacao" ? (
-              <p className="home-lead">{complete} cadastros com CPF, nascimento, telefone e origem. {patients.length - complete} ainda incompletos.</p>
-            ) : null}
-            {visao === "calor" ? <p className="home-lead">O mapa de calor da origem ainda está a confirmar. As cidades acima já saem do cadastro.</p> : null}
-          </section>
-        </>
-      ) : (
-        <section className="home-board">
-          <h2 className="co-title">Aquisição & Conversão</h2>
-          <form className="dash-period" action="/gestao">
-            <input type="hidden" name="aba" value="aquisicao" />
-            <label>Período <select name="mes" defaultValue={month}>{Array.from({ length: 12 }, (_, index) => {
-              const [year, monthNumber] = today.split("-").map(Number);
-              const cursorDate = new Date(Date.UTC(year, monthNumber - 1 - index, 1));
-              const cursor = cursorDate.toISOString().slice(0, 7);
-              const label = `${["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"][cursorDate.getUTCMonth()]}/${cursorDate.getUTCFullYear()}`;
-              return <option key={cursor} value={cursor}>{label}</option>;
-            })}</select></label>
-            <button type="submit">Download</button>
-          </form>
-          <div className="dash-period">
-            <Link href="/gestao?aba=aquisicao&funil=funis" className={funil === "funis" ? "is-on" : ""}>Funis</Link>
-            <Link href="/gestao?aba=aquisicao&funil=conversoes" className={funil === "conversoes" ? "is-on" : ""}>Conversões</Link>
-            <Link href="/gestao?aba=aquisicao&funil=indicacoes" className={funil === "indicacoes" ? "is-on" : ""}>Indicações</Link>
-          </div>
-          {funil === "funis" ? (
-            <>
-              <h2>Conversão Financeira - {financeRate}%</h2>
-              <div className="day-pills">
-                {[15, 30, 60, 90, 120].map((value) => (
-                  <Link key={value} href={`/gestao?aba=aquisicao&dias=${value}`} className={dias === value ? "is-on" : ""}>{value}</Link>
-                ))}
-              </div>
-              <FunnelPair finance={financeSteps} business={businessSteps} />
-              <p className="home-lead">{financeRate}% de possibilidades convertidas na janela de {dias} dias.</p>
-            </>
-          ) : null}
-          {funil === "conversoes" ? (
-            <>
-              <h2 className="co-title">Análise dos Últimos 30 Dias</h2>
-              <MonthLine points={monthLine} />
-              <h2 className="co-title">Conversões das Campanhas · últimos 3 anos — NOVOS CLIENTES CADASTRADOS</h2>
-              <YearBars rows={yearBars} />
-            </>
-          ) : null}
-          {funil === "indicacoes" ? <p className="home-lead">Nenhuma Indicação</p> : null}
-        </section>
-      )}
-    </div>
+      <section className="home-board">
+        {cityRows.map(([city, count]) => (
+          <div key={city} className="bar-row"><span>{city} ({count})</span><i style={{ width: `${Math.max(8, Math.round((count / maxCity) * 100))}%` }} /><b>{count}</b></div>
+        ))}
+      </section>
+    </>
   );
 }

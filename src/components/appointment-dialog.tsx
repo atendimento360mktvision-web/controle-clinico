@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { clinicInstant, formatIsoDate, toDateTimeLocal } from "@/lib/format";
-import { CONVENIOS, PAYMENT_METHODS, QUICK_TAGS, VISIT_GROUPS, coarseType } from "@/lib/visit-kinds";
+import { CONVENIOS, PAYMENT_METHODS, QUICK_TAGS, coarseType, visitGroups } from "@/lib/visit-kinds";
 import { createAppointmentLink, createQuickPatient, saveAgendaBlock, saveAppointment } from "@/server/actions/clinical";
 
 export type AgendaPatient = {
@@ -107,6 +107,7 @@ export function AppointmentDialog({
   reminders,
   events,
   canFinance,
+  dental,
   start,
   end,
   professionalId,
@@ -130,6 +131,7 @@ export function AppointmentDialog({
   reminders: ReminderRow[];
   events: AgendaEvent[];
   canFinance: boolean;
+  dental: boolean;
   start: string;
   end: string;
   professionalId: string;
@@ -459,14 +461,14 @@ export function AppointmentDialog({
                 </label>
                 <label>Tipo de atendimento
                   <select value={visitKind} onChange={(input) => setVisitKind(input.target.value)}>
-                    {VISIT_GROUPS.map((group) => (
+                    {visitGroups(dental).map((group) => (
                       <optgroup key={group.label} label={group.label}>
                         {group.items.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </optgroup>
                     ))}
                   </select>
                 </label>
-                <label>Dentista
+                <label>Profissional
                   <select value={person} onChange={(input) => setPerson(input.target.value)}>
                     {professionals.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
@@ -488,7 +490,7 @@ export function AppointmentDialog({
                 <button type="button" onClick={() => setShowCapture((value) => !value)}>+ Indicar captação</button>
                 {showCapture ? <label>Origem ou indicação<input value={capture} onChange={(input) => setCapture(input.target.value)} /></label> : null}
                 <label>Convênio do paciente
-                  <select value={convenio} onChange={(input) => setConvenio(input.target.value)}>{CONVENIOS.map((item) => <option key={item}>{item}</option>)}</select>
+                  <select value={convenio} onChange={(input) => setConvenio(input.target.value)}>{(convenio && !CONVENIOS.includes(convenio) ? [convenio, ...CONVENIOS] : CONVENIOS).map((item) => <option key={item}>{item}</option>)}</select>
                 </label>
                 <label className="ag-check"><input data-testid="ag-skip" type="checkbox" checked={skip} onChange={(input) => setSkip(input.target.checked)} /> Não validar disponibilidade</label>
               </div>
@@ -581,7 +583,7 @@ export function AppointmentDialog({
                     <label>Fim<input type="time" value={endTime} onChange={(input) => setEndTime(input.target.value)} /></label>
                   </>
                 )}
-                <label>Dentista
+                <label>Profissional
                   <select value={person} onChange={(input) => setPerson(input.target.value)}>{professionals.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
                 </label>
               </div>

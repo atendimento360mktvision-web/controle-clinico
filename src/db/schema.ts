@@ -121,6 +121,7 @@ export const professionals = pgTable("professionals", {
   council: text("council"),
   color: text("color").notNull(),
   commissionPercent: integer("commission_percent").notNull().default(0),
+  commissionBasis: text("commission_basis").notNull().default("recebido"),
   active: boolean("active").notNull().default(true),
 });
 

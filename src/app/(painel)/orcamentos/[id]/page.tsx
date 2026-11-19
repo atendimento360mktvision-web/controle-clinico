@@ -42,7 +42,7 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
                 <ActionForm action={updateBudgetItem} submitLabel="Corrigir nome e região">
                   <input type="hidden" name="itemId" value={item.id} />
                   <Field label="Nome"><input name="name" defaultValue={item.name} className={controlClass} /></Field>
-                  <Field label="Dente ou região"><input name="regionCode" defaultValue={item.regionCode ?? ""} className={controlClass} /></Field>
+                  <Field label="Região"><input name="regionCode" defaultValue={item.regionCode ?? ""} className={controlClass} /></Field>
                 </ActionForm>
                 {item.status === "contratado" ? (
                   <div className="mt-3">
