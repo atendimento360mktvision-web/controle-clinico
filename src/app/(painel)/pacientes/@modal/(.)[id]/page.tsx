@@ -11,10 +11,9 @@ export default async function InterceptedChart({
   const { id } = await params;
   if (id === "novo") {
     return (
-      <>
-        <div className="chart-dim" />
-        <div className="cadastro-pop"><NewPatientWizard /></div>
-      </>
+      <div className="cadastro-overlay">
+        <NewPatientWizard />
+      </div>
     );
   }
   const { aba, sec, novo } = await searchParams;

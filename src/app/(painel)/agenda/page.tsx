@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import { getContext } from "@/lib/context";
+import { db, schema } from "@/db";
 import { loadBundle } from "@/server/queries";
 import { AgendaBoard } from "@/components/agenda-board";
 import { SPECIALTY_LABEL, type Specialty } from "@/lib/constants";
@@ -9,6 +11,9 @@ export default async function AgendaPage() {
   if (!ctx?.clinic) return null;
   const bundle = await loadBundle(ctx.clinic.id);
   const patients = new Map(bundle.patients.map((patient) => [patient.id, patient]));
+  const blocks = await db.select().from(schema.agendaBlocks).where(eq(schema.agendaBlocks.clinicId, ctx.clinic.id));
+  const [link] = await db.select().from(schema.publicScheduleLinks).where(eq(schema.publicScheduleLinks.clinicId, ctx.clinic.id)).limit(1);
+  const procedureOf = new Map(bundle.links.map((linkRow) => [linkRow.appointmentId, linkRow.name]));
   return (
     <AgendaBoard
       professionals={bundle.professionals.filter((person) => person.active).map((person) => ({
@@ -43,8 +48,27 @@ export default async function AgendaPage() {
           type: appointment.type,
           notes: appointment.notes,
           convenio: patient?.origin === "plano",
+          procedure: procedureOf.get(appointment.id) ?? "",
+          block: false,
         };
-      })}
+      }).concat(blocks.map((block) => ({
+        id: block.id,
+        title: block.title,
+        start: block.startAt.toISOString(),
+        end: block.endAt.toISOString(),
+        professionalId: block.professionalId,
+        roomId: block.roomId,
+        status: "confirmado",
+        patientId: "",
+        patientName: "",
+        phone: "",
+        code: "",
+        type: "compromisso",
+        notes: block.title,
+        convenio: false,
+        procedure: "",
+        block: true,
+      })))}
       waiting={bundle.waiting.map((entry) => ({
         id: entry.id,
         patientId: entry.patientId,
@@ -68,6 +92,7 @@ export default async function AgendaPage() {
       }))}
       catalog={bundle.catalog.filter((item) => item.active).map((item) => ({ id: item.id, name: item.name }))}
       initialDay={todayISO()}
+      publicHref={link ? `/horario/${link.token}` : ""}
     />
   );
 }

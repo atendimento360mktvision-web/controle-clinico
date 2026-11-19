@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clinicParts, parseClinicDateTime, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
-import { withinWorkingHours } from "@/lib/rules";
-import { addWaiting, concludeAppointment, deleteAppointment, markAbsence, saveAppointment, setAppointmentStatus } from "@/server/actions/clinical";
+import { addWaiting, concludeAppointment, deleteAgendaBlock, deleteAppointment, markAbsence, saveAgendaBlock, saveAppointment, setAppointmentStatus } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
 import { Field, controlClass } from "./fields";
 
@@ -24,6 +23,8 @@ type EventDto = {
   type: string;
   notes: string | null;
   convenio: boolean;
+  procedure: string;
+  block: boolean;
 };
 
 type Person = { id: string; name: string; color: string; specialty: string };
@@ -94,6 +95,7 @@ export function AgendaBoard({
   items,
   catalog,
   initialDay,
+  publicHref,
 }: {
   professionals: Person[];
   rooms: Room[];
@@ -105,6 +107,7 @@ export function AgendaBoard({
   items: { id: string; patientId: string; name: string; regionCode: string | null }[];
   catalog: { id: string; name: string }[];
   initialDay: string;
+  publicHref: string;
 }) {
   const router = useRouter();
   const [day, setDay] = useState(initialDay);
@@ -118,7 +121,8 @@ export function AgendaBoard({
   const menuRef = useRef<HTMLDivElement>(null);
   const [edit, setEdit] = useState<EventDto | null>(null);
   const [novo, setNovo] = useState<{ start: string; end: string; professionalId: string } | null>(null);
-  const [compromisso, setCompromisso] = useState(false);
+  const [compromisso, setCompromisso] = useState<{ start: string; end: string; professionalId: string } | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; lines: string[] } | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [chosenPatient, setChosenPatient] = useState("");
@@ -195,10 +199,10 @@ export function AgendaBoard({
     router.refresh();
   }
 
-  async function remove(id: string) {
+  async function remove(event: EventDto) {
     const data = new FormData();
-    data.set("id", id);
-    const result = await deleteAppointment(data);
+    data.set("id", event.id);
+    const result = event.block ? await deleteAgendaBlock(data) : await deleteAppointment(data);
     setHint(result.ok ? "Excluído." : result.error);
     setMenu(null);
     router.refresh();
@@ -359,6 +363,26 @@ export function AgendaBoard({
               <>
                 <h2>{filterDay === "hoje" ? "Aguardando Para Hoje" : filterDay === "ontem" ? "Agendados de Ontem" : "Agendados de Amanhã"}</h2>
                 <p className="ag202-total">{filtered.length} Total de Agendamentos</p>
+                <div className="ag-bars">
+                  {[
+                    ["Compromissos", filtered.filter((event) => event.type === "compromisso").length],
+                    ["Confirmados", filtered.filter((event) => event.status === "confirmado").length],
+                    ["Desmarcados", filtered.filter((event) => event.status === "cancelado").length],
+                    ["Atendidos", filtered.filter((event) => event.status === "concluido").length],
+                    ["Faltas", filtered.filter((event) => event.status === "faltou").length],
+                    ["Particular", filtered.filter((event) => !event.convenio && event.type !== "compromisso").length],
+                    ["Convênios", filtered.filter((event) => event.convenio).length],
+                  ].map(([label, count]) => (
+                    <div key={String(label)}><span>{label}</span><i style={{ width: `${filtered.length ? Math.round((Number(count) / filtered.length) * 100) : 0}%` }} /><b>{count}</b></div>
+                  ))}
+                </div>
+                <div className="ag-bars">
+                  <strong>Atendentes</strong>
+                  {professionals.map((person) => {
+                    const count = filtered.filter((event) => event.professionalId === person.id).length;
+                    return <div key={person.id}><span>{person.name}</span><i style={{ width: `${filtered.length ? Math.round((count / filtered.length) * 100) : 0}%` }} /><b>{filtered.length ? Math.round((count / filtered.length) * 100) : 0}%</b></div>;
+                  })}
+                </div>
                 <ul>
                   {filtered.map((event) => (
                     <li key={event.id}>{clock(saoPaulo(event.start).minutes)} · {event.patientName} · {event.status}</li>
@@ -369,7 +393,7 @@ export function AgendaBoard({
           </div>
         </section>
       ) : mapa ? (
-        <Mapa professionals={aba === "consultorio" ? [] : professionals} rooms={aba === "consultorio" ? rooms : []} events={visible} hours={hours} />
+        <Mapa day={day} professionals={aba === "consultorio" ? [] : professionals} rooms={aba === "consultorio" ? rooms : []} events={visible} hours={hours} />
       ) : (
         <div className="ag202-body">
           <aside className="ag202-side">
@@ -462,6 +486,17 @@ export function AgendaBoard({
                             className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""}`}
                             style={{ ...cardLook(event.status, event.type), top, height, left: `calc(${event.col * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                             onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}
+                            onMouseEnter={(hover) => setTip({
+                              x: hover.clientX,
+                              y: hover.clientY,
+                              lines: [
+                                event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName} — ${event.code}`,
+                                event.status === "concluido" ? "Já foi Atendido" : event.status === "faltou" ? "Faltou" : event.status === "cancelado" ? "Foi Desmarcado" : event.status === "confirmado" ? "(CONFIRMADO)" : "(PENDENTE)",
+                                `${clock(event.startMin).replace(/^0/, "")} a ${clock(event.endMin).replace(/^0/, "")}`,
+                                event.procedure || event.notes || "Sem procedimento",
+                              ],
+                            })}
+                            onMouseLeave={() => setTip(null)}
                           >
                             <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} — ${event.code}`}</strong>
                             {grade === "detalhado" ? <em>{clock(event.startMin).replace(/^0/, "")} a {clock(event.endMin).replace(/^0/, "")} ({event.endMin - event.startMin}min)</em> : null}
@@ -501,7 +536,7 @@ export function AgendaBoard({
           <button type="button" onClick={() => { setEdit(menu.event); setMenu(null); }}>Editar</button>
           <button type="button" disabled={menu.event.status === "confirmado" || menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "confirmado")}>Confirmar</button>
           <button type="button" disabled={menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "cancelado")}>Desmarcar</button>
-          <button type="button" className="danger" onClick={() => remove(menu.event.id)}>Excluir</button>
+          <button type="button" className="danger" onClick={() => remove(menu.event)}>Excluir</button>
         </div>
       ) : null}
 
@@ -519,7 +554,7 @@ export function AgendaBoard({
               ))}
             </ul>
             <div className="ag202-modal-actions">
-              <button type="button" className="purple" onClick={() => { setCompromisso(true); setNovo(null); }}>Criar Compromisso</button>
+              <button type="button" className="purple" onClick={() => { setCompromisso(novo); setNovo(null); }}>Criar Compromisso</button>
               <button type="button" onClick={() => setNovo(null)}>Fechar</button>
             </div>
             {chosenPatient ? (
@@ -541,12 +576,24 @@ export function AgendaBoard({
         </div>
       ) : null}
 
+      {tip ? (
+        <div className="ag202-tip" style={{ left: tip.x, top: tip.y }}>
+          {tip.lines.map((line) => <p key={line}>{line}</p>)}
+        </div>
+      ) : null}
+
       {compromisso ? (
         <div className="ag-modal" role="dialog" aria-modal="true">
           <div className="ag-dialog">
             <h2 className="co-title text-[22px]">Criar Compromisso</h2>
-            <Field label="Título"><input className={controlClass} placeholder="reunião de equipe" /></Field>
-            <button type="button" onClick={() => setCompromisso(false)}>Fechar</button>
+            <p>Sem paciente. O horário fica bloqueado na agenda.</p>
+            <ActionForm action={saveAgendaBlock} submitLabel="Salvar compromisso" onSuccess={() => setCompromisso(null)}>
+              <input type="hidden" name="professionalId" value={compromisso.professionalId} />
+              <input type="hidden" name="start" value={compromisso.start} />
+              <input type="hidden" name="end" value={compromisso.end} />
+              <Field label="Título"><input name="title" className={controlClass} placeholder="reunião de equipe" required /></Field>
+            </ActionForm>
+            <button type="button" onClick={() => setCompromisso(null)}>Fechar</button>
           </div>
         </div>
       ) : null}
@@ -555,6 +602,8 @@ export function AgendaBoard({
         <div className="ag-modal" role="dialog" aria-modal="true">
           <div className="ag-dialog">
             <h2 className="co-title text-[22px]">Gerar link público</h2>
+            <p>A página mostra só os horários livres. Nenhum nome de paciente aparece.</p>
+            {publicHref ? <a className="text-[#0F4A9A]" href={publicHref}>{publicHref}</a> : <p>O link desta clínica ainda não foi publicado.</p>}
             <button type="button" onClick={() => setLinkOpen(false)}>Fechar</button>
           </div>
         </div>
@@ -583,7 +632,7 @@ export function AgendaBoard({
               <input type="hidden" name="status" value={edit.status === "cancelado" ? "agendado" : edit.status} />
             </ActionForm>
             <div className="ag202-modal-actions">
-              <button type="button" className="danger" onClick={() => remove(edit.id)}>Excluir</button>
+              <button type="button" className="danger" onClick={() => remove(edit)}>Excluir</button>
               <button type="button" onClick={() => setEdit(null)}>Fechar</button>
             </div>
             <details>
@@ -624,38 +673,56 @@ export function AgendaBoard({
 }
 
 function Mapa({
-  professionals,
-  rooms,
+  day,
   events,
-  hours,
 }: {
+  day: string;
   professionals: Person[];
   rooms: Room[];
   events: EventDto[];
   hours: { professionalId: string; weekday: number; startMin: number; endMin: number }[];
 }) {
-  const slots = Array.from({ length: ((21 * 60) - START_MIN) / 15 }, (_, index) => START_MIN + index * 15);
-  const base = shift(events[0] ? saoPaulo(events[0].start).date : new Date().toISOString().slice(0, 10), 0);
-  const days = [0, 1, 2, 3, 4].map((offset) => shift(base.iso, base.dow === 0 ? -6 + offset : 1 - base.dow + offset));
+  const base = shift(day, 0);
+  const monday = shift(base.iso, base.dow === 0 ? -6 : 1 - base.dow);
+  const days = [0, 1, 2, 3, 4].map((offset) => shift(monday.iso, offset));
+  const quarters = [0, 15, 30, 45];
   return (
     <div className="ag202-map">
-      <h2>Mapa Disponibilidade{rooms.length ? " por consultório" : ""}</h2>
+      <h2>Mapa Disponibilidade</h2>
       <table>
         <thead>
-          <tr><th>Horário</th>{days.map((item) => <th key={item.iso}>{item.week}</th>)}</tr>
+          <tr>
+            <th>Horário</th>
+            {days.map((item) => (
+              <th key={item.iso}>
+                <small>{item.week}</small>
+                <b>{item.num}</b>
+                <small>{item.mon.toUpperCase()}/{item.iso.slice(2, 4)}</small>
+                <span className="ag-map-quarters">{quarters.map((quarter) => <em key={quarter}>{String(quarter).padStart(2, "0")}</em>)}</span>
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody>
-          {slots.filter((_, index) => index % 4 === 0).map((minutes) => (
-            <tr key={minutes}>
-              <td>{clock(minutes)}</td>
-              {days.map((item) => {
-                const count = events.filter((event) => {
-                  const when = saoPaulo(event.start);
-                  return when.date === item.iso && when.minutes >= minutes && when.minutes < minutes + 60 && event.status !== "cancelado";
-                }).length;
-                const open = professionals.length === 0 || professionals.some((person) => withinWorkingHours(hours.filter((hour) => hour.professionalId === person.id), parseClinicDateTime(`${item.iso}T${clock(minutes)}`)!, new Date(parseClinicDateTime(`${item.iso}T${clock(minutes)}`)!.getTime() + 60 * 60 * 1000)));
-                return <td key={item.iso} className={count && open ? "busy" : ""}>{count && open ? count : ""}</td>;
-              })}
+          {Array.from({ length: 14 }, (_, index) => START_MIN + index * 60).map((hour) => (
+            <tr key={hour}>
+              <td>{clock(hour)}</td>
+              {days.map((item) => (
+                <td key={item.iso}>
+                  <span className="ag-map-quarters">
+                    {quarters.map((quarter) => {
+                      const start = hour + quarter;
+                      const count = events.filter((event) => {
+                        const when = saoPaulo(event.start);
+                        const end = saoPaulo(event.end);
+                        return event.status !== "cancelado" && when.date === item.iso && when.minutes < start + 15 && end.minutes > start;
+                      }).length;
+                      const label = `${item.num}-${item.mon} / ${clock(start)} às ${clock(start + 15)}`;
+                      return <em key={quarter} className={count ? "busy" : "free"} title={`Agendamentos deste intervalo / ${label}`}>{count || ""}</em>;
+                    })}
+                  </span>
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

@@ -6,6 +6,10 @@ import { addDaysISO, clinicParts, displayChartNumber, formatCents, formatCpf, fo
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { ScreenTools } from "@/components/screen-tools";
+import { PatientSuggest } from "@/components/patient-suggest";
+import { TemplateBoard } from "@/components/template-board";
+import { db, schema } from "@/db";
+import { eq } from "drizzle-orm";
 
 function yearsOld(iso: string) {
   const now = clinicParts(new Date());
@@ -134,6 +138,11 @@ export async function PatientDirectory({
     ...bundle.items.filter((item) => item.status === "contratado").map((item) => bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId ?? ""),
   ]);
   const forms = bundle.questionnaires;
+  const templates = await db.select().from(schema.questionnaireTemplates).where(eq(schema.questionnaireTemplates.clinicId, ctx.clinic.id));
+  const page = Math.max(1, Number(params.pagina ?? "1") || 1);
+  const pageSize = 25;
+  const birthdayPage = birthdayShown.slice((page - 1) * pageSize, page * pageSize);
+  const birthdayPages = Math.max(1, Math.ceil(birthdayShown.length / pageSize));
   const keep = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) if (value && key !== "aba" && key !== "letra" && key !== "quando") keep.set(key, value);
   const href = (extra: Record<string, string | null>) => {
@@ -165,11 +174,11 @@ export async function PatientDirectory({
         <Panel>
           <div className="co-tabs">
             {birthdayTabs.map(([key, label]) => (
-              <Link key={key} href={href({ aba: "aniversariantes", quando: key })} className={quando === key ? "is-on" : ""}>{label}</Link>
+              <Link key={key} href={href({ aba: "aniversariantes", quando: key, pagina: null })} className={quando === key ? "is-on" : ""}>{label}</Link>
             ))}
           </div>
           <h2 className="co-title">🎂 Aniversariantes de {birthdayLabel}</h2>
-          {birthdayShown.length === 0 ? <EmptyState title="Nenhum aniversariante neste período" body="Quando o nascimento cai no intervalo escolhido, a pessoa aparece aqui." /> : birthdayShown.map((patient) => (
+          {birthdayShown.length === 0 ? <EmptyState title="Nenhum aniversariante neste período" body="Quando o nascimento cai no intervalo escolhido, a pessoa aparece aqui." /> : birthdayPage.map((patient) => (
             <article key={patient.id} className="bday-row">
               <span className="bday-date"><strong>{patient.birthDate?.slice(8, 10)}</strong><small>{shortMonths[Number(patient.birthDate?.slice(5, 7))]}</small><small>{patient.birthDate?.slice(0, 4)}</small></span>
               <div>
@@ -179,7 +188,11 @@ export async function PatientDirectory({
               </div>
             </article>
           ))}
-          <p className="home-lead">{birthdayShown.length}/{birthdayShown.length} Aniversariantes · 25 registros</p>
+          <p className="home-lead">
+            {Math.min(page * pageSize, birthdayShown.length)}/{birthdayShown.length} Aniversariantes · 25 registros
+            {page > 1 ? <Link href={href({ aba: "aniversariantes", quando, pagina: String(page - 1) })}> Anterior</Link> : null}
+            {page < birthdayPages ? <Link href={href({ aba: "aniversariantes", quando, pagina: String(page + 1) })}> Próxima</Link> : null}
+          </p>
         </Panel>
       ) : null}
       {aba === "lgpd" ? (
@@ -202,7 +215,14 @@ export async function PatientDirectory({
       ) : null}
       {aba === "questionarios" ? (
         <Panel>
-          {forms.length === 0 ? <EmptyState title="Nenhum questionário" body="A anamnese é preenchida dentro da ficha, em Dados clínicos." /> : forms.map((form) => {
+          <TemplateBoard templates={templates.map((template) => ({
+            id: template.id,
+            title: template.title,
+            description: template.description,
+            category: template.category,
+            questions: template.questions,
+          }))} />
+          {forms.length === 0 ? null : forms.map((form) => {
             const patient = bundle.patients.find((item) => item.id === form.patientId);
             return (
               <div key={form.id} className="record patient-card">
@@ -232,7 +252,7 @@ export async function PatientDirectory({
                 <div className="grid gap-2 md:grid-cols-4">
                   <input name="prontuario" defaultValue={params.prontuario} placeholder="Nº Prontuário" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                   <input name="etiqueta" defaultValue={params.etiqueta} placeholder="Nº Etiqueta" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
-                  <input name="q" defaultValue={params.q} placeholder="Nome" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
+                  {advanced ? <input name="q" defaultValue={params.q} placeholder="Nome" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" /> : <PatientSuggest name="q" defaultValue={params.q ?? ""} options={bundle.patients.map((patient) => ({ id: patient.id, label: patient.fullName }))} />}
                   <input name="cpf" defaultValue={params.cpf} placeholder="CPF" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                   <input name="email" defaultValue={params.email} placeholder="E-mail" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                   <select name="origem" defaultValue={params.origem ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">

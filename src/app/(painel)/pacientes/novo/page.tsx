@@ -9,8 +9,7 @@ export default function NewPatientPage({
   return (
     <>
       <PatientDirectory searchParams={searchParams} />
-      <div className="chart-dim" />
-      <div className="cadastro-pop">
+      <div className="cadastro-overlay">
         <NewPatientWizard />
       </div>
     </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { concludeAppointment, moveFlow } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
 import { Field, Panel, controlClass } from "./fields";
@@ -23,7 +24,9 @@ export function FlowBoard({
   catalog: { id: string; name: string }[];
   professionals: { id: string; name: string }[];
 }) {
+  const router = useRouter();
   const [list, setList] = useState(false);
+  const [dropColumn, setDropColumn] = useState<string | null>(null);
   const [concludeId, setConcludeId] = useState<string | null>(null);
   const [professionalFilter, setProfessionalFilter] = useState("todos");
   const [waitQuery, setWaitQuery] = useState("");
@@ -35,6 +38,22 @@ export function FlowBoard({
   const consultAvg = consults.length ? Math.round(consults.reduce((sum, row) => sum + row.durationMin, 0) / consults.length) : 0;
   const done = rows.filter((row) => row.status === "concluido").length;
   const late = rows.filter((row) => row.late).length;
+  const now = new Date(Date.now() - 3 * 60 * 60 * 1000);
+  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const nowLabel = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`;
+  async function dropOn(columnTitle: string, id: string) {
+    const row = rows.find((item) => item.id === id);
+    const target = columnTitle.startsWith("Aguardando") ? "confirmado" : columnTitle.startsWith("Em Espera") ? "chegou" : "em_atendimento";
+    const same = columnTitle.startsWith("Aguardando")
+      ? row && ["agendado", "confirmado"].includes(row.status)
+      : row?.status === target;
+    if (!row || same) return;
+    const data = new FormData();
+    data.set("id", id);
+    data.set("status", target);
+    await moveFlow(data);
+    router.refresh();
+  }
 
   return (
     <div className="grid gap-4">
@@ -78,7 +97,13 @@ export function FlowBoard({
       ) : (
         <div className="flow-cols">
           {COLUMNS.map((column) => (
-            <section key={column.title} className={`flow-col ${column.title.startsWith("Aguardando") ? "is-scroll" : ""}`}>
+            <section
+              key={column.title}
+              className={`flow-col ${column.title.startsWith("Aguardando") ? "is-scroll" : ""} ${dropColumn === column.title ? "is-drop" : ""}`}
+              onDragOver={(event) => { event.preventDefault(); setDropColumn(column.title); }}
+              onDragLeave={() => setDropColumn((current) => current === column.title ? null : current)}
+              onDrop={(event) => { event.preventDefault(); setDropColumn(null); void dropOn(column.title, event.dataTransfer.getData("text/plain")); }}
+            >
               <h2>{column.title} <span className="count-seal">{rows.filter((row) => column.statuses.includes(row.status)).length}</span></h2>
               {column.title.startsWith("Aguardando") ? (
                 <div className="flow-tools">
@@ -90,38 +115,52 @@ export function FlowBoard({
                 </div>
               ) : null}
               <div className="flow-scroll">
-                {rows.filter((row) => {
-                  if (!column.statuses.includes(row.status)) return false;
-                  if (professionalFilter !== "todos" && row.professionalName !== professionalFilter) return false;
-                  if (!column.title.startsWith("Aguardando")) return true;
-                  if (waitQuery.trim() && !row.patientName.toLowerCase().includes(waitQuery.trim().toLowerCase())) return false;
-                  return true;
-                }).filter((row, index, list) => !column.title.startsWith("Aguardando") || list.findIndex((item) => item.patientId === row.patientId && item.time === row.time) === index).map((row) => (
-                  <article key={row.id} className="flow-card text-sm">
-                    <div>
-                      {row.status === "confirmado" ? <span className="seal-ok">Confirmado</span> : null}
-                      <p className="font-medium text-[#173942]">{row.time} · {row.patientName}</p>
-                      <p className="text-[#5C6B78]">{row.professionalName} · {row.roomName}</p>
-                      <p className="text-[#2267B8]">{row.procedureName}{row.procedureValue ? ` · ${row.procedureValue}` : ""}</p>
-                      <p className="text-[#5e6278]">{row.budgetTitle}</p>
-                    </div>
-                    <div className="flow-side flow-outline">
-                      <a className="round" href="/fluxo" aria-label="Entrar"><span className="ms">login</span></a>
-                      <button type="button" className="round" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
-                      <a className="round" href="/conversas" aria-label="Conversas"><span className="ms">chat</span></a>
-                      {row.status !== "concluido" && !column.next ? (
-                        <button type="button" className="flow-next" onClick={() => setConcludeId(row.id)}>Concluir</button>
-                      ) : null}
-                      {column.next ? (
-                        <form action={async (formData) => { await moveFlow(formData); }}>
-                          <input type="hidden" name="id" value={row.id} />
-                          <input type="hidden" name="status" value={column.next} />
-                          <button className="flow-next" type="submit">{column.nextLabel}</button>
-                        </form>
-                      ) : null}
-                    </div>
-                  </article>
-                ))}
+                {(() => {
+                  const visible = rows.filter((row) => {
+                    if (!column.statuses.includes(row.status)) return false;
+                    if (professionalFilter !== "todos" && row.professionalName !== professionalFilter) return false;
+                    if (!column.title.startsWith("Aguardando")) return true;
+                    if (waitQuery.trim() && !row.patientName.toLowerCase().includes(waitQuery.trim().toLowerCase())) return false;
+                    return true;
+                  }).filter((row, index, listRows) => !column.title.startsWith("Aguardando") || listRows.findIndex((item) => item.patientId === row.patientId && item.time === row.time) === index)
+                    .sort((a, b) => a.time.localeCompare(b.time));
+                  let marked = false;
+                  const cards = visible.flatMap((row) => {
+                    const minutes = Number(row.time.slice(0, 2)) * 60 + Number(row.time.slice(3, 5));
+                    const marker = !marked && column.title.startsWith("Aguardando") && minutes >= nowMinutes
+                      ? <div key="agora" className="flow-now">Agora {nowLabel}</div>
+                      : null;
+                    if (marker) marked = true;
+                    return [
+                      marker,
+                      <article key={row.id} className="flow-card text-sm" draggable onDragStart={(event) => event.dataTransfer.setData("text/plain", row.id)}>
+                        <div>
+                          <p className="font-medium text-[#173942]">{row.time}</p>
+                          <p>{row.patientName}</p>
+                          <p className="text-[#5C6B78]">{row.professionalName}</p>
+                          <p className="text-[#2267B8]">{row.procedureName}</p>
+                        </div>
+                        <div className="flow-side flow-outline">
+                          <a className="round" href="/fluxo" aria-label="Entrar"><span className="ms">login</span></a>
+                          <button type="button" className="round" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
+                          <a className="round" href="/conversas" aria-label="Conversas"><span className="ms">chat</span></a>
+                          {row.status !== "concluido" && !column.next ? (
+                            <button type="button" className="flow-next" onClick={() => setConcludeId(row.id)}>Concluir</button>
+                          ) : null}
+                          {column.next ? (
+                            <form action={async (formData) => { await moveFlow(formData); }}>
+                              <input type="hidden" name="id" value={row.id} />
+                              <input type="hidden" name="status" value={column.next} />
+                              <button className="flow-next" type="submit">{column.nextLabel}</button>
+                            </form>
+                          ) : null}
+                        </div>
+                      </article>,
+                    ];
+                  });
+                  if (!marked && column.title.startsWith("Aguardando")) cards.push(<div key="agora" className="flow-now">Agora {nowLabel}</div>);
+                  return cards;
+                })()}
                 {rows.filter((row) => column.statuses.includes(row.status)).length === 0 ? (
                   <p className="px-2 py-4 text-xs text-[#5C6B78]">{column.title.startsWith("Aguardando") ? "Nenhum agendamento neste filtro" : column.title.startsWith("Em Espera") ? "Nenhum Paciente em Espera" : "Nenhum Paciente sendo Atendido"}</p>
                 ) : null}

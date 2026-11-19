@@ -305,6 +305,40 @@ export const contracts = pgTable("contracts", {
   createdAt: timestamps.createdAt,
 });
 
+export const agendaBlocks = pgTable("agenda_blocks", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  professionalId: text("professional_id")
+    .notNull()
+    .references(() => professionals.id),
+  roomId: text("room_id").references(() => rooms.id),
+  startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+  endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const publicScheduleLinks = pgTable("public_schedule_links", {
+  clinicId: text("clinic_id")
+    .primaryKey()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+});
+
+export const questionnaireTemplates = pgTable("questionnaire_templates", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  category: text("category").notNull().default("Anamnese"),
+  questions: jsonb("questions").$type<string[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const appointments = pgTable("appointments", {
   id: text("id").primaryKey(),
   clinicId: text("clinic_id")

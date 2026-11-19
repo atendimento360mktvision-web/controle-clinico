@@ -85,6 +85,14 @@ async function assertSlot(input: {
     );
     if (roomHit) return "Este consultório já está ocupado neste horário.";
   }
+  const blocks = await db.select().from(schema.agendaBlocks).where(eq(schema.agendaBlocks.clinicId, input.clinicId));
+  const blockHit = blocks.find(
+    (row) =>
+      row.id !== input.ignoreId &&
+      row.professionalId === input.professionalId &&
+      intervalsOverlap(input.start, input.end, row.startAt, row.endAt),
+  );
+  if (blockHit) return "Este horário está reservado para um compromisso.";
   return null;
 }
 
@@ -347,6 +355,92 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
   });
   refresh();
   return { ok: true, id: saved };
+}
+
+export async function saveAgendaBlock(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const clinic = access.ctx.clinic;
+  const title = str(formData, "title");
+  if (title.length < 3) return { ok: false, error: "Dê um título ao compromisso." };
+  const start = parseClinicDateTime(str(formData, "start"));
+  const end = parseClinicDateTime(str(formData, "end"));
+  if (!start || !end) return { ok: false, error: "Informe data e hora de início e fim." };
+  const professionalId = str(formData, "professionalId");
+  const [professional] = await db
+    .select()
+    .from(schema.professionals)
+    .where(and(eq(schema.professionals.id, professionalId), eq(schema.professionals.clinicId, clinic.id)))
+    .limit(1);
+  if (!professional) return { ok: false, error: "Profissional não encontrado nesta clínica." };
+  const slotError = await assertSlot({ clinicId: clinic.id, professionalId, roomId: null, start, end, type: "compromisso" });
+  if (slotError) return { ok: false, error: slotError };
+  const id = crypto.randomUUID();
+  await db.insert(schema.agendaBlocks).values({
+    id,
+    clinicId: clinic.id,
+    professionalId,
+    roomId: null,
+    startAt: start,
+    endAt: end,
+    title,
+    createdAt: new Date(),
+  });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function deleteAgendaBlock(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const id = str(formData, "id");
+  await db.delete(schema.agendaBlocks).where(and(eq(schema.agendaBlocks.id, id), eq(schema.agendaBlocks.clinicId, access.ctx.clinic.id)));
+  refresh();
+  return { ok: true, message: "Excluído." };
+}
+
+export async function saveQuestionnaireTemplate(formData: FormData): Promise<ActionResult> {
+  const access = await guard("pacientes");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const title = str(formData, "title");
+  if (title.length < 3) return { ok: false, error: "Informe o título do modelo." };
+  const questions = str(formData, "questions").split("\n").map((line) => line.trim()).filter(Boolean);
+  if (questions.length === 0) return { ok: false, error: "Inclua ao menos uma pergunta." };
+  const id = str(formData, "id") || crypto.randomUUID();
+  const values = {
+    title,
+    description: str(formData, "description"),
+    category: str(formData, "category") || "Anamnese",
+    questions,
+  };
+  const [current] = await db
+    .select()
+    .from(schema.questionnaireTemplates)
+    .where(and(eq(schema.questionnaireTemplates.id, id), eq(schema.questionnaireTemplates.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (current) {
+    await db.update(schema.questionnaireTemplates).set(values).where(eq(schema.questionnaireTemplates.id, id));
+  } else {
+    await db.insert(schema.questionnaireTemplates).values({
+      id,
+      clinicId: access.ctx.clinic.id,
+      ...values,
+      createdAt: new Date(),
+    });
+  }
+  refresh();
+  return { ok: true, id };
+}
+
+export async function deleteQuestionnaireTemplate(formData: FormData): Promise<ActionResult> {
+  const access = await guard("pacientes");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const id = str(formData, "id");
+  await db
+    .delete(schema.questionnaireTemplates)
+    .where(and(eq(schema.questionnaireTemplates.id, id), eq(schema.questionnaireTemplates.clinicId, access.ctx.clinic.id)));
+  refresh();
+  return { ok: true, message: "Modelo excluído." };
 }
 
 export async function addWaiting(formData: FormData): Promise<ActionResult> {
