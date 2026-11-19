@@ -255,6 +255,151 @@ export async function receivePayment(formData: FormData): Promise<ActionResult> 
   return { ok: true, id };
 }
 
+function canManage(role: string | null | undefined) {
+  return role === "administrador" || role === "gestor";
+}
+
+export async function saveProfessional(formData: FormData): Promise<ActionResult> {
+  const access = await guard("catalogo");
+  if (!access.ctx?.clinic || !canManage(access.ctx.role)) return { ok: false, error: "Somente a administração cadastra profissionais." };
+  const name = str(formData, "name");
+  if (name.length < 5) return { ok: false, error: "Informe o nome do profissional." };
+  const id = str(formData, "id") || crypto.randomUUID();
+  const values = {
+    name,
+    specialty: str(formData, "specialty") || "outro",
+    council: str(formData, "council") || null,
+    color: str(formData, "color") || "#2267B8",
+    commissionPercent: Math.min(100, Math.max(0, Number(str(formData, "commission") || 0))),
+    active: formData.get("active") === "on",
+    userId: str(formData, "userId") || null,
+  };
+  const [current] = await db.select().from(schema.professionals).where(and(eq(schema.professionals.id, id), eq(schema.professionals.clinicId, access.ctx.clinic.id))).limit(1);
+  if (current) await db.update(schema.professionals).set(values).where(eq(schema.professionals.id, id));
+  else await db.insert(schema.professionals).values({ id, clinicId: access.ctx.clinic.id, ...values });
+  await db.delete(schema.professionalHours).where(eq(schema.professionalHours.professionalId, id));
+  const rows = [1, 2, 3, 4, 5, 6, 0].flatMap((weekday) => {
+    if (formData.get(`day-${weekday}`) !== "on") return [];
+    const start = Number(str(formData, `start-${weekday}`) || 8) * 60;
+    const end = Number(str(formData, `end-${weekday}`) || 18) * 60;
+    const breakStart = Number(str(formData, `breakStart-${weekday}`) || 0) * 60;
+    const breakEnd = Number(str(formData, `breakEnd-${weekday}`) || 0) * 60;
+    const windows = breakEnd > breakStart && breakStart > start && breakEnd < end
+      ? [[start, breakStart], [breakEnd, end]]
+      : [[start, end]];
+    return windows.filter(([from, to]) => to > from).map(([from, to], index) => ({
+      id: `ph_${id}_${weekday}_${index}`,
+      professionalId: id,
+      weekday,
+      startMin: from,
+      endMin: to,
+    }));
+  });
+  if (rows.length) await db.insert(schema.professionalHours).values(rows);
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveRoomRecord(formData: FormData): Promise<ActionResult> {
+  const access = await guard("catalogo");
+  if (!access.ctx?.clinic || !canManage(access.ctx.role)) return { ok: false, error: "Somente a administração cadastra consultórios." };
+  const name = str(formData, "name");
+  if (name.length < 2) return { ok: false, error: "Informe o nome da sala." };
+  const id = str(formData, "id") || crypto.randomUUID();
+  const values = {
+    name,
+    color: str(formData, "color") || "#2267B8",
+    equipment: str(formData, "equipment"),
+    active: formData.get("active") === "on",
+  };
+  const [current] = await db.select().from(schema.rooms).where(and(eq(schema.rooms.id, id), eq(schema.rooms.clinicId, access.ctx.clinic.id))).limit(1);
+  if (current) await db.update(schema.rooms).set(values).where(eq(schema.rooms.id, id));
+  else await db.insert(schema.rooms).values({ id, clinicId: access.ctx.clinic.id, ...values });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveCatalogRecord(formData: FormData): Promise<ActionResult> {
+  const access = await guard("catalogo");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };
+  const name = str(formData, "name");
+  if (isGenericProcedureName(name)) return { ok: false, error: "Não cadastre procedimento com nome genérico." };
+  const price = parseMoneyToCents(str(formData, "priceReais"));
+  if (!price) return { ok: false, error: "Informe o preço." };
+  const id = str(formData, "id") || crypto.randomUUID();
+  const values = {
+    name,
+    specialty: str(formData, "specialty") || "outro",
+    requiresRegion: formData.get("requiresRegion") === "on",
+    priceCents: price,
+    durationMin: Number(str(formData, "durationMin") || 30),
+    active: formData.get("active") === "on",
+  };
+  const [current] = await db.select().from(schema.catalogItems).where(and(eq(schema.catalogItems.id, id), eq(schema.catalogItems.clinicId, access.ctx.clinic.id))).limit(1);
+  if (current) await db.update(schema.catalogItems).set(values).where(eq(schema.catalogItems.id, id));
+  else await db.insert(schema.catalogItems).values({ id, clinicId: access.ctx.clinic.id, ...values });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveListItem(formData: FormData): Promise<ActionResult> {
+  const access = await guard("catalogo");
+  if (!access.ctx?.clinic || !canManage(access.ctx.role)) return { ok: false, error: "Somente a administração altera estas tabelas." };
+  const kind = str(formData, "kind");
+  const name = str(formData, "name");
+  if (!["tipo", "convenio", "pagamento", "fornecedor", "origem", "tag", "feriado"].includes(kind)) return { ok: false, error: "Tipo de cadastro inválido." };
+  if (name.length < 2) return { ok: false, error: "Informe o nome." };
+  const id = str(formData, "id") || crypto.randomUUID();
+  const values = { kind, name, detail: str(formData, "detail"), color: str(formData, "color") || null, active: formData.get("active") === "on" };
+  const [current] = await db.select().from(schema.clinicLists).where(and(eq(schema.clinicLists.id, id), eq(schema.clinicLists.clinicId, access.ctx.clinic.id))).limit(1);
+  if (current) await db.update(schema.clinicLists).set(values).where(eq(schema.clinicLists.id, id));
+  else await db.insert(schema.clinicLists).values({ id, clinicId: access.ctx.clinic.id, ...values, createdAt: new Date() });
+  refresh();
+  return { ok: true, id };
+}
+
+export async function updateMember(formData: FormData): Promise<ActionResult> {
+  const access = await guard("admin");
+  if (!access.ctx?.clinic || access.ctx.role !== "administrador") return { ok: false, error: "Somente o administrador altera acessos." };
+  const id = str(formData, "id");
+  const role = str(formData, "role") as Role;
+  if (!ROLES.includes(role)) return { ok: false, error: "Perfil inválido." };
+  await db.update(schema.clinicMembers).set({ role, active: formData.get("active") === "on" }).where(and(eq(schema.clinicMembers.id, id), eq(schema.clinicMembers.clinicId, access.ctx.clinic.id)));
+  const professionalId = str(formData, "professionalId");
+  if (professionalId) {
+    await db.update(schema.professionals).set({ userId: str(formData, "userId") || null }).where(and(eq(schema.professionals.id, professionalId), eq(schema.professionals.clinicId, access.ctx.clinic.id)));
+  }
+  refresh();
+  return { ok: true, id };
+}
+
+export async function saveUnit(formData: FormData): Promise<ActionResult> {
+  const access = await guard("admin");
+  if (!access.ctx?.clinic || access.ctx.role !== "administrador") return { ok: false, error: "Somente o administrador abre uma unidade." };
+  const name = str(formData, "name");
+  if (name.length < 3) return { ok: false, error: "Informe o nome da unidade." };
+  const id = crypto.randomUUID();
+  await db.insert(schema.clinics).values({
+    id,
+    organizationId: access.ctx.clinic.organizationId,
+    name,
+    city: str(formData, "city") || access.ctx.clinic.city,
+    phone: str(formData, "phone") || access.ctx.clinic.phone,
+    specialties: access.ctx.clinic.specialties,
+    odontogramEnabled: false,
+    createdAt: new Date(),
+  });
+  await db.insert(schema.clinicMembers).values({
+    id: crypto.randomUUID(),
+    clinicId: id,
+    userId: access.ctx.user.id,
+    role: "administrador",
+    active: true,
+  });
+  refresh();
+  return { ok: true, id, message: "Unidade criada. Troque a unidade no menu para operar nela." };
+}
+
 export async function generateReminders(): Promise<ActionResult> {
   const access = await guard("lembretes");
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };

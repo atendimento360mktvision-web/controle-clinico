@@ -10,6 +10,10 @@ export type DashboardView = {
   cards: Record<DashPeriod, { ticket: DashCard; novos: DashCard; vencidos: DashCard; abertos: DashCard }>;
   days: { label: string; agendados: number; faltas: number; atendidos: number; orto: number }[];
   boxes: { agendamentos: number; cancelados: number; atendidos: number; orto: number };
+  professionals: { id: string; name: string }[];
+  clinics: { id: string; name: string }[];
+  professionalId: string;
+  clinicId: string;
 };
 
 const PERIODS: DashPeriod[] = ["hoje", "ontem", "semana", "mes", "mesAnterior", "dias30"];
@@ -34,10 +38,11 @@ function inside(iso: string, start: string, end: string) {
   return iso >= start && iso <= end;
 }
 
-export async function loadDashboard(): Promise<DashboardView | null> {
+export async function loadDashboard(professionalId = ""): Promise<DashboardView | null> {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const bundle = await loadBundle(ctx.clinic.id);
+  const appointments = professionalId ? bundle.appointments.filter((item) => item.professionalId === professionalId) : bundle.appointments;
   const today = todayISO();
   const moneyOf = (budgetId: string) => bundle.items.filter((item) => item.budgetId === budgetId && item.status !== "cancelado").reduce((sum, item) => sum + item.priceCents, 0);
   const cards = {} as DashboardView["cards"];
@@ -63,7 +68,7 @@ export async function loadDashboard(): Promise<DashboardView | null> {
   for (let cursor = today; days.length < 15; cursor = addDaysISO(cursor, -1)) {
     const weekday = new Date(`${cursor}T12:00:00Z`).getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
-    const rows = bundle.appointments.filter((item) => clinicParts(item.startAt).isoDate === cursor && item.type !== "compromisso");
+    const rows = appointments.filter((item) => clinicParts(item.startAt).isoDate === cursor && item.type !== "compromisso");
     const orto = rows.filter((item) => isOrto(item)).length;
     days.push({
       label: cursor.slice(8, 10),
@@ -75,7 +80,7 @@ export async function loadDashboard(): Promise<DashboardView | null> {
   }
   days.reverse();
   const windowStart = days[0] ? addDaysISO(today, -21) : today;
-  const span = bundle.appointments.filter((item) => {
+  const span = appointments.filter((item) => {
     const iso = clinicParts(item.startAt).isoDate;
     return iso >= windowStart && iso <= today && item.type !== "compromisso";
   });
@@ -88,5 +93,9 @@ export async function loadDashboard(): Promise<DashboardView | null> {
       atendidos: span.filter((item) => item.status === "concluido").length,
       orto: span.filter((item) => isOrto(item)).length,
     },
+    professionals: bundle.professionals.filter((person) => person.active).map((person) => ({ id: person.id, name: person.name })),
+    clinics: ctx.clinics.map((clinic) => ({ id: clinic.id, name: clinic.name })),
+    professionalId,
+    clinicId: ctx.clinic.id,
   };
 }

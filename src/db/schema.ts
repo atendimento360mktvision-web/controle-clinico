@@ -89,6 +89,8 @@ export const rooms = pgTable("rooms", {
     .notNull()
     .references(() => clinics.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  color: text("color").notNull().default("#2267B8"),
+  equipment: text("equipment").notNull().default(""),
   active: boolean("active").notNull().default(true),
 });
 
@@ -118,6 +120,7 @@ export const professionals = pgTable("professionals", {
   specialty: text("specialty").notNull(),
   council: text("council"),
   color: text("color").notNull(),
+  commissionPercent: integer("commission_percent").notNull().default(0),
   active: boolean("active").notNull().default(true),
 });
 
@@ -140,6 +143,8 @@ export const patients = pgTable("patients", {
   cpf: text("cpf"),
   birthDate: date("birth_date"),
   phone: text("phone"),
+  phone2: text("phone2"),
+  phone2Alert: boolean("phone2_alert").notNull().default(true),
   phoneOwner: text("phone_owner").notNull().default("paciente"),
   email: text("email"),
   sex: text("sex"),
@@ -317,6 +322,32 @@ export const agendaBlocks = pgTable("agenda_blocks", {
   startAt: timestamp("start_at", { withTimezone: true }).notNull(),
   endAt: timestamp("end_at", { withTimezone: true }).notNull(),
   title: text("title").notNull(),
+  notes: text("notes"),
+  allDay: boolean("all_day").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const clinicLists = pgTable("clinic_lists", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  detail: text("detail").notNull().default(""),
+  color: text("color"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const appointmentConfirmations = pgTable("appointment_confirmations", {
+  token: text("token").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  appointmentId: text("appointment_id")
+    .notNull()
+    .references(() => appointments.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -354,6 +385,8 @@ export const appointments = pgTable("appointments", {
   startAt: timestamp("start_at", { withTimezone: true }).notNull(),
   endAt: timestamp("end_at", { withTimezone: true }).notNull(),
   type: text("type").notNull(),
+  visitKind: text("visit_kind"),
+  insurance: text("insurance"),
   status: text("status").notNull(),
   notes: text("notes"),
   absenceContact: text("absence_contact"),
@@ -481,6 +514,8 @@ export const payments = pgTable("payments", {
     .notNull()
     .references(() => patients.id, { onDelete: "cascade" }),
   contractId: text("contract_id").references(() => contracts.id),
+  budgetId: text("budget_id").references(() => budgets.id, { onDelete: "set null" }),
+  appointmentId: text("appointment_id").references(() => appointments.id, { onDelete: "set null" }),
   amountCents: integer("amount_cents").notNull(),
   method: text("method").notNull(),
   status: text("status").notNull(),

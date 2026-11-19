@@ -92,6 +92,20 @@
       "when": 1795000000000,
       "tag": "0012_curva_futuro",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795010000000,
+      "tag": "0013_agendamento",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795020000000,
+      "tag": "0014_cadastros",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,8 @@ import { db, schema } from "@/db";
 import { loadBundle } from "@/server/queries";
 import { AgendaBoard } from "@/components/agenda-board";
 import { SPECIALTY_LABEL, type Specialty } from "@/lib/constants";
-import { formatPhone, todayISO } from "@/lib/format";
+import { can } from "@/lib/permissions";
+import { displayChartNumber, formatPhone, todayISO } from "@/lib/format";
 
 export default async function AgendaPage() {
   const ctx = await getContext();
@@ -22,12 +23,18 @@ export default async function AgendaPage() {
         color: person.color,
         specialty: SPECIALTY_LABEL[person.specialty as Specialty] ?? person.specialty,
       }))}
-      rooms={bundle.rooms.filter((room) => room.active).map((room) => ({ id: room.id, name: room.name }))}
-      patients={bundle.patients.map((patient, index) => ({
+      rooms={bundle.rooms.filter((room) => room.active).map((room) => ({ id: room.id, name: room.name, color: room.color }))}
+      patients={bundle.patients.map((patient) => ({
         id: patient.id,
         name: patient.fullName,
         phone: patient.phone ? formatPhone(patient.phone) : "",
-        code: String(1000 + index),
+        phone2: patient.phone2 ? formatPhone(patient.phone2) : "",
+        email: patient.email ?? "",
+        birthDate: patient.birthDate ?? "",
+        code: displayChartNumber(patient.chartNumber, patient.id),
+        insurance: patient.insurance ?? "",
+        active: patient.active,
+        phoneAlert: patient.phoneOwner,
       }))}
       hours={bundle.hours.map((hour) => ({ professionalId: hour.professionalId, weekday: hour.weekday, startMin: hour.startMin, endMin: hour.endMin }))}
       events={bundle.appointments.map((appointment) => {
@@ -50,6 +57,7 @@ export default async function AgendaPage() {
           convenio: patient?.origin === "plano",
           procedure: procedureOf.get(appointment.id) ?? "",
           block: false,
+          visitKind: appointment.visitKind,
         };
       }).concat(blocks.map((block) => ({
         id: block.id,
@@ -68,6 +76,8 @@ export default async function AgendaPage() {
         convenio: false,
         procedure: "",
         block: true,
+        visitKind: null,
+        allDay: block.allDay,
       })))}
       waiting={bundle.waiting.map((entry) => ({
         id: entry.id,
@@ -79,18 +89,37 @@ export default async function AgendaPage() {
       }))}
       returns={bundle.returns.filter((item) => item.status === "pendente" || item.status === "vencido").map((item) => ({
         id: item.id,
+        patientId: item.patientId,
         patientName: patients.get(item.patientId)?.fullName ?? "Paciente",
         dueDate: item.dueDate,
         reason: item.reason,
         notes: item.notes,
+        status: item.status,
       }))}
-      items={bundle.items.filter((item) => item.status === "contratado").map((item) => ({
+      items={bundle.items.filter((item) => item.status !== "cancelado").map((item) => ({
         id: item.id,
         patientId: bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId ?? "",
         name: item.name,
-        regionCode: item.regionCode,
+        status: item.status,
       }))}
-      catalog={bundle.catalog.filter((item) => item.active).map((item) => ({ id: item.id, name: item.name }))}
+      money={[
+        ...bundle.budgets.map((budget) => ({ id: budget.id, patientId: budget.patientId, title: `${budget.number} ${budget.title}`, status: budget.status, kind: "orcamento" as const })),
+        ...bundle.contracts.map((contract) => ({ id: contract.id, patientId: contract.patientId, title: String(contract.number), status: contract.status, kind: "contrato" as const })),
+      ]}
+      payments={bundle.payments.map((payment) => ({
+        id: payment.id,
+        patientId: payment.patientId,
+        appointmentId: payment.appointmentId,
+        amountCents: payment.amountCents,
+        method: payment.method,
+        status: payment.status,
+      }))}
+      reminders={bundle.reminders.map((reminder) => ({
+        appointmentId: reminder.appointmentId,
+        body: reminder.body,
+        when: reminder.scheduledFor.toISOString(),
+      }))}
+      canFinance={Boolean(ctx.role && can(ctx.role, "financeiro"))}
       initialDay={todayISO()}
       publicHref={link ? `/horario/${link.token}` : ""}
     />

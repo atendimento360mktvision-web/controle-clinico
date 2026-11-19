@@ -3,7 +3,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { can } from "@/lib/permissions";
-import { parseClinicDateTime, parseMoneyToCents, todayISO, toIsoDate, zonedParts } from "@/lib/format";
+import { onlyDigits, parseClinicDateTime, parseMoneyToCents, todayISO, toIsoDate, zonedParts } from "@/lib/format";
 import {
   absenceIssues,
   baixaIssues,
@@ -11,11 +11,13 @@ import {
   contractDateIssues,
   intervalsOverlap,
   isGenericProcedureName,
+  isValidBrPhone,
   patientIssues,
   regionIssues,
   withinWorkingHours,
   type PatientInput,
 } from "@/lib/rules";
+import { coarseType } from "@/lib/visit-kinds";
 import { writeAudit } from "../audit";
 import { guard, patientInClinic, refresh, type ActionResult } from "../guard";
 
@@ -47,9 +49,12 @@ async function assertSlot(input: {
   end: Date;
   type: string;
   ignoreId?: string;
+  skipAvailability?: boolean;
+  allowLong?: boolean;
 }) {
   if (input.end <= input.start) return "O horário final precisa ser depois do início.";
-  if (input.end.getTime() - input.start.getTime() > 4 * 60 * 60 * 1000) {
+  if (input.skipAvailability) return null;
+  if (!input.allowLong && input.end.getTime() - input.start.getTime() > 4 * 60 * 60 * 1000) {
     return "Um atendimento não pode passar de 4 horas.";
   }
   const hours = await db
@@ -58,6 +63,7 @@ async function assertSlot(input: {
     .where(eq(schema.professionalHours.professionalId, input.professionalId));
   if (
     input.type !== "encaixe" &&
+    input.type !== "compromisso" &&
     !withinWorkingHours(
       hours.map((hour) => ({ weekday: hour.weekday, startMin: hour.startMin, endMin: hour.endMin })),
       input.start,
@@ -93,6 +99,12 @@ async function assertSlot(input: {
       intervalsOverlap(input.start, input.end, row.startAt, row.endAt),
   );
   if (blockHit) return "Este horário está reservado para um compromisso.";
+  const day = zonedParts(input.start).isoDate;
+  const holidays = await db
+    .select()
+    .from(schema.clinicLists)
+    .where(and(eq(schema.clinicLists.clinicId, input.clinicId), eq(schema.clinicLists.kind, "feriado"), eq(schema.clinicLists.active, true)));
+  if (holidays.some((item) => item.detail === day)) return "A clínica está fechada neste feriado.";
   return null;
 }
 
@@ -275,24 +287,28 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
   const clinic = access.ctx.clinic;
   const patient = await patientInClinic(clinic.id, str(formData, "patientId"));
   if (!patient) return { ok: false, error: "Escolha um paciente desta clínica." };
-  const issues = patientIssues({
-    fullName: patient.fullName,
-    cpf: patient.cpf ?? "",
-    birthDate: patient.birthDate ?? "",
-    phone: patient.phone ?? "",
-    origin: patient.origin ?? "",
-    originDetail: patient.originDetail ?? "",
-    guardianName: patient.guardianName ?? "",
-    guardianPhone: patient.guardianPhone ?? "",
-    lgpdConsent: patient.lgpdConsent,
-  });
-  if (issues.length) return { ok: false, error: `Cadastro incompleto. ${issues[0]}` };
+  const quick = formData.get("agendaRapida") === "1";
+  if (!quick) {
+    const issues = patientIssues({
+      fullName: patient.fullName,
+      cpf: patient.cpf ?? "",
+      birthDate: patient.birthDate ?? "",
+      phone: patient.phone ?? "",
+      origin: patient.origin ?? "",
+      originDetail: patient.originDetail ?? "",
+      guardianName: patient.guardianName ?? "",
+      guardianPhone: patient.guardianPhone ?? "",
+      lgpdConsent: patient.lgpdConsent,
+    });
+    if (issues.length) return { ok: false, error: `Cadastro incompleto. ${issues[0]}` };
+  }
   const start = parseClinicDateTime(str(formData, "start"));
   const end = parseClinicDateTime(str(formData, "end"));
   if (!start || !end) return { ok: false, error: "Informe data e hora de início e fim." };
   const professionalId = str(formData, "professionalId");
   const roomId = str(formData, "roomId") || null;
-  const type = str(formData, "type") || "avaliacao";
+  const visitKind = str(formData, "visitKind");
+  const type = visitKind ? coarseType(visitKind) : str(formData, "type") || "avaliacao";
   const id = str(formData, "id");
   const [professional] = await db
     .select()
@@ -300,6 +316,7 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
     .where(and(eq(schema.professionals.id, professionalId), eq(schema.professionals.clinicId, clinic.id)))
     .limit(1);
   if (!professional) return { ok: false, error: "Profissional não encontrado nesta clínica." };
+  const skipAvailability = formData.get("skipAvailability") === "1";
   const slotError = await assertSlot({
     clinicId: clinic.id,
     professionalId,
@@ -308,13 +325,31 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
     end,
     type,
     ignoreId: id || undefined,
+    skipAvailability,
   });
   if (slotError) return { ok: false, error: slotError };
   const status = str(formData, "status") || "agendado";
   if (["concluido", "faltou"].includes(status)) {
     return { ok: false, error: "Use a conclusão ou o registro de falta, que exigem procedimento e reagendamento." };
   }
+  const email = str(formData, "email");
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "E-mail inválido." };
+  const phone = onlyDigits(str(formData, "phone"));
+  const phone2 = onlyDigits(str(formData, "phone2"));
+  if (phone && !isValidBrPhone(phone)) return { ok: false, error: "Telefone inválido. Use DDD e celular com 11 dígitos." };
+  if (phone2 && !isValidBrPhone(phone2)) return { ok: false, error: "O segundo telefone precisa ser um celular com DDD." };
+  const birthDate = toIsoDate(str(formData, "birthDate"));
+  if (birthDate && (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || birthDate > todayISO())) {
+    return { ok: false, error: "Data de nascimento inválida." };
+  }
+  const amountRaw = str(formData, "amount");
+  const amountCents = amountRaw ? parseMoneyToCents(amountRaw) : null;
+  if (amountRaw && amountCents == null) return { ok: false, error: "Informe o valor no formato 150,00." };
+  if (amountCents != null && amountCents > 0 && !can(access.ctx.role, "financeiro")) {
+    return { ok: false, error: "Seu perfil não lança valores. O financeiro fica com a gestão." };
+  }
   const now = new Date();
+  const insurance = str(formData, "convenio");
   const values = {
     patientId: patient.id,
     professionalId,
@@ -322,6 +357,8 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
     startAt: start,
     endAt: end,
     type,
+    visitKind: visitKind || null,
+    insurance: insurance || null,
     status,
     notes: str(formData, "notes") || null,
     updatedAt: now,
@@ -344,6 +381,86 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
       createdAt: now,
     });
   }
+  const captacao = str(formData, "captacao");
+  await db.update(schema.patients).set({
+    email: email || null,
+    phone: phone || patient.phone,
+    phone2: phone2 || null,
+    phone2Alert: str(formData, "phone2Alert") !== "nao",
+    phoneOwner: str(formData, "phoneAlert") === "nao" ? "nao_avisar" : patient.phoneOwner === "familiar" ? "familiar" : "paciente",
+    birthDate: birthDate || patient.birthDate,
+    insurance: insurance && insurance !== "Particular" ? insurance : insurance === "Particular" ? "Particular" : patient.insurance,
+    ...(captacao ? { origin: "indicacao", originDetail: captacao } : {}),
+    updatedAt: now,
+  }).where(eq(schema.patients.id, patient.id));
+  const returnId = str(formData, "returnId");
+  if (returnId) {
+    await db.update(schema.returns).set({ status: "agendado", appointmentId: saved }).where(and(
+      eq(schema.returns.id, returnId),
+      eq(schema.returns.clinicId, clinic.id),
+      eq(schema.returns.patientId, patient.id),
+    ));
+  }
+  const itemId = str(formData, "itemId");
+  if (itemId) {
+    const [item] = await db.select().from(schema.budgetItems).where(eq(schema.budgetItems.id, itemId)).limit(1);
+    const [budget] = item
+      ? await db.select().from(schema.budgets).where(and(eq(schema.budgets.id, item.budgetId), eq(schema.budgets.patientId, patient.id))).limit(1)
+      : [];
+    if (item && budget) {
+      await db.delete(schema.appointmentProcedures).where(eq(schema.appointmentProcedures.appointmentId, saved));
+      await db.insert(schema.appointmentProcedures).values({
+        id: `lnk_${saved}`,
+        appointmentId: saved,
+        budgetItemId: item.id,
+        name: item.name,
+      });
+    }
+  }
+  const reminderBody = str(formData, "lembreteTexto");
+  if (formData.get("lembrete") === "1" && reminderBody.length >= 3) {
+    const when = parseClinicDateTime(str(formData, "lembreteQuando")) ?? start;
+    const [existing] = await db.select().from(schema.reminders).where(and(
+      eq(schema.reminders.appointmentId, saved),
+      eq(schema.reminders.clinicId, clinic.id),
+    )).limit(1);
+    if (existing) {
+      await db.update(schema.reminders).set({ body: reminderBody, scheduledFor: when, status: "agendado" }).where(eq(schema.reminders.id, existing.id));
+    } else {
+      await db.insert(schema.reminders).values({
+        id: crypto.randomUUID(),
+        clinicId: clinic.id,
+        patientId: patient.id,
+        appointmentId: saved,
+        channel: "whatsapp",
+        body: reminderBody,
+        status: "agendado",
+        providerMessageId: `lembrete-${saved}`,
+        scheduledFor: when,
+        createdAt: now,
+      });
+    }
+  }
+  if (amountCents != null && amountCents > 0 && can(access.ctx.role, "financeiro")) {
+    const link = str(formData, "financeLink");
+    const budgetId = link.startsWith("bud_") ? link : null;
+    const contractId = link.startsWith("con_") ? link : null;
+    await db.insert(schema.payments).values({
+      id: crypto.randomUUID(),
+      clinicId: clinic.id,
+      patientId: patient.id,
+      contractId,
+      budgetId,
+      appointmentId: saved,
+      amountCents,
+      method: str(formData, "method") || "pix",
+      status: "pendente",
+      dueDate: toIsoDate(str(formData, "start").slice(0, 10)) || todayISO(),
+      paidAt: null,
+      notes: "Lançado no agendamento.",
+      createdAt: now,
+    });
+  }
   await writeAudit({
     organizationId: clinic.organizationId,
     clinicId: clinic.id,
@@ -357,15 +474,46 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
   return { ok: true, id: saved };
 }
 
+export async function createQuickPatient(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const fullName = str(formData, "fullName");
+  if (fullName.length < 5) return { ok: false, error: "Informe o nome completo do paciente." };
+  const phone = onlyDigits(str(formData, "phone"));
+  if (!isValidBrPhone(phone)) return { ok: false, error: "Telefone inválido. Use DDD e celular com 11 dígitos." };
+  const birthDate = toIsoDate(str(formData, "birthDate"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || birthDate > todayISO()) {
+    return { ok: false, error: "Informe a data de nascimento." };
+  }
+  const insurance = str(formData, "convenio") || "Particular";
+  const now = new Date();
+  const id = crypto.randomUUID();
+  await db.insert(schema.patients).values({
+    id,
+    clinicId: access.ctx.clinic.id,
+    fullName,
+    phone,
+    birthDate,
+    insurance,
+    origin: insurance === "Particular" ? "indicacao" : "plano",
+    originDetail: "Captação na agenda",
+    phoneOwner: "paciente",
+    lgpdConsent: false,
+    active: true,
+    chartNumber: String(100000 + Math.floor(Math.random() * 899999)),
+    createdAt: now,
+    updatedAt: now,
+  });
+  refresh();
+  return { ok: true, id };
+}
+
 export async function saveAgendaBlock(formData: FormData): Promise<ActionResult> {
   const access = await guard("agenda");
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const clinic = access.ctx.clinic;
   const title = str(formData, "title");
   if (title.length < 3) return { ok: false, error: "Dê um título ao compromisso." };
-  const start = parseClinicDateTime(str(formData, "start"));
-  const end = parseClinicDateTime(str(formData, "end"));
-  if (!start || !end) return { ok: false, error: "Informe data e hora de início e fim." };
   const professionalId = str(formData, "professionalId");
   const [professional] = await db
     .select()
@@ -373,21 +521,81 @@ export async function saveAgendaBlock(formData: FormData): Promise<ActionResult>
     .where(and(eq(schema.professionals.id, professionalId), eq(schema.professionals.clinicId, clinic.id)))
     .limit(1);
   if (!professional) return { ok: false, error: "Profissional não encontrado nesta clínica." };
-  const slotError = await assertSlot({ clinicId: clinic.id, professionalId, roomId: null, start, end, type: "compromisso" });
-  if (slotError) return { ok: false, error: slotError };
-  const id = crypto.randomUUID();
-  await db.insert(schema.agendaBlocks).values({
-    id,
+  const allDay = formData.get("allDay") === "1";
+  const notes = str(formData, "notes") || null;
+  const existingId = str(formData, "id");
+  const lines = str(formData, "occurrences").split("\n").map((line) => line.trim()).filter(Boolean);
+  const pairs = (lines.length ? lines : [`${str(formData, "start")}|${str(formData, "end")}`]).slice(0, 60);
+  const parsed = pairs.map((pair) => {
+    const [startRaw, endRaw] = pair.split("|");
+    return { startRaw, endRaw, start: parseClinicDateTime(startRaw ?? ""), end: parseClinicDateTime(endRaw ?? "") };
+  });
+  if (parsed.some((item) => !item.start || !item.end)) return { ok: false, error: "Informe data e hora de início e fim." };
+  for (const item of parsed) {
+    const slotError = await assertSlot({
+      clinicId: clinic.id,
+      professionalId,
+      roomId: null,
+      start: item.start!,
+      end: item.end!,
+      type: "compromisso",
+      ignoreId: existingId || undefined,
+      allowLong: allDay,
+    });
+    if (slotError) return { ok: false, error: slotError };
+  }
+  const now = new Date();
+  if (existingId) {
+    const first = parsed[0];
+    await db.update(schema.agendaBlocks).set({
+      professionalId,
+      startAt: first.start!,
+      endAt: first.end!,
+      title,
+      notes,
+      allDay,
+    }).where(and(eq(schema.agendaBlocks.id, existingId), eq(schema.agendaBlocks.clinicId, clinic.id)));
+    refresh();
+    return { ok: true, id: existingId, ids: [existingId], message: "Compromisso atualizado." };
+  }
+  const ids = parsed.map(() => crypto.randomUUID());
+  await db.insert(schema.agendaBlocks).values(parsed.map((item, index) => ({
+    id: ids[index],
     clinicId: clinic.id,
     professionalId,
     roomId: null,
-    startAt: start,
-    endAt: end,
+    startAt: item.start!,
+    endAt: item.end!,
     title,
-    createdAt: new Date(),
-  });
+    notes,
+    allDay,
+    createdAt: now,
+  })));
   refresh();
-  return { ok: true, id };
+  return { ok: true, id: ids[0], ids, message: `${ids.length} compromisso${ids.length === 1 ? "" : "s"}.` };
+}
+
+export async function createAppointmentLink(formData: FormData): Promise<ActionResult> {
+  const access = await guard("agenda");
+  if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
+  const appointmentId = str(formData, "id");
+  const [appointment] = await db.select().from(schema.appointments).where(and(
+    eq(schema.appointments.id, appointmentId),
+    eq(schema.appointments.clinicId, access.ctx.clinic.id),
+  )).limit(1);
+  if (!appointment) return { ok: false, error: "Salve o agendamento antes de gerar o link." };
+  const [current] = await db.select().from(schema.appointmentConfirmations).where(eq(schema.appointmentConfirmations.appointmentId, appointmentId)).limit(1);
+  const token = current?.token ?? crypto.randomUUID().replace(/-/g, "");
+  if (!current) {
+    await db.insert(schema.appointmentConfirmations).values({
+      token,
+      clinicId: access.ctx.clinic.id,
+      appointmentId,
+      createdAt: new Date(),
+    });
+  }
+  refresh();
+  return { ok: true, href: `/confirmar/${token}`, message: "Link de confirmação pronto." };
 }
 
 export async function deleteAgendaBlock(formData: FormData): Promise<ActionResult> {

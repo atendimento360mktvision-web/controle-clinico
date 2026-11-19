@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { setActiveClinic } from "@/server/actions/admin";
 import { formatCents } from "@/lib/format";
 import { ScreenTools } from "./screen-tools";
 import type { DashPeriod, DashboardView } from "@/server/dashboard-data";
@@ -23,6 +25,7 @@ const CARDS = [
 ] as const;
 
 export function DashboardScreen({ data }: { data: DashboardView }) {
+  const router = useRouter();
   const [period, setPeriod] = useState<Record<(typeof CARDS)[number][0], DashPeriod>>({
     ticket: "dias30",
     novos: "dias30",
@@ -48,6 +51,19 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
       <div className="home-welcome-row">
         <h1 className="co-title"><span className="ms">monitoring</span> Dashboard</h1>
         <ScreenTools help="Ambiente 200. Cada cartão tem o próprio período. O fluxo mostra os últimos 15 dias úteis." />
+      </div>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <label className="text-sm">Profissional
+          <select aria-label="Filtrar profissional" className="ml-2 h-9 rounded-lg border px-2" value={data.professionalId} onChange={(event) => router.push(event.target.value ? `/dashboard?prof=${event.target.value}` : "/dashboard")}>
+            <option value="">Todos</option>
+            {data.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select>
+        </label>
+        <form action={setActiveClinic} className="text-sm">Unidade
+          <select aria-label="Filtrar unidade" name="clinicId" className="ml-2 h-9 rounded-lg border px-2" defaultValue={data.clinicId} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
+            {data.clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}
+          </select>
+        </form>
       </div>
       <div className="dash-cards">
         {CARDS.map(([key, title, icon, tone]) => {

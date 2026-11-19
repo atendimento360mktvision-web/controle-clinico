@@ -5,11 +5,12 @@ import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
 import { ScreenTools } from "@/components/screen-tools";
 import { FunnelPair, MonthLine, YearBars } from "@/components/gestao-charts";
 
-export default async function GestaoPage({ searchParams }: { searchParams: Promise<{ aba?: string; visao?: string; funil?: string; dias?: string }> }) {
+export default async function GestaoPage({ searchParams }: { searchParams: Promise<{ aba?: string; visao?: string; funil?: string; dias?: string; prof?: string }> }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const params = await searchParams;
-  const aba = params.aba === "aquisicao" ? "aquisicao" : "geral";
+  const aba = params.aba === "aquisicao" ? "aquisicao" : params.aba === "producao" ? "producao" : "geral";
+  const prof = params.prof ?? "";
   const visao = params.visao === "situacao" || params.visao === "calor" ? params.visao : "cidades";
   const funil = params.funil === "conversoes" || params.funil === "indicacoes" ? params.funil : "funis";
   const bundle = await loadBundle(ctx.clinic.id);
@@ -74,7 +75,31 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
       <div className="co-tabs">
         <Link href="/gestao" className={aba === "geral" ? "is-on" : ""}>Visão Geral</Link>
         <Link href="/gestao?aba=aquisicao" className={aba === "aquisicao" ? "is-on" : ""}>Aquisição & Conversão</Link>
+        <Link href="/gestao?aba=producao" className={aba === "producao" ? "is-on" : ""}>Produção</Link>
       </div>
+      {aba === "producao" ? (
+        <section>
+          <h2 className="co-title">Produção e ocupação</h2>
+          <form className="mb-3"><label>Profissional <select name="prof" defaultValue={prof}><option value="">Todos</option>{bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label><input type="hidden" name="aba" value="producao" /><button type="submit">Filtrar</button></form>
+          <table className="w-full text-sm">
+            <thead><tr><th>Profissional</th><th>Atendidos</th><th>Recebido</th><th>Comissão</th></tr></thead>
+            <tbody>
+              {bundle.professionals.filter((person) => person.active && (!prof || person.id === prof)).map((person) => {
+                const visits = bundle.appointments.filter((item) => item.professionalId === person.id && item.status === "concluido");
+                const cents = bundle.payments.filter((payment) => payment.status === "recebido" && payment.appointmentId && visits.some((visit) => visit.id === payment.appointmentId)).reduce((sum, payment) => sum + payment.amountCents, 0);
+                return <tr key={person.id}><td>{person.name}</td><td>{visits.length}</td><td>{(cents / 100).toFixed(2)}</td><td>{(cents * person.commissionPercent / 10000).toFixed(2)} ({person.commissionPercent}%)</td></tr>;
+              })}
+            </tbody>
+          </table>
+          <h3 className="mt-4 font-semibold">Ocupação por consultório</h3>
+          <ul>
+            {bundle.rooms.filter((room) => room.active).map((room) => {
+              const minutes = bundle.appointments.filter((item) => item.roomId === room.id && item.status !== "cancelado").reduce((sum, item) => sum + Math.max(0, (item.endAt.getTime() - item.startAt.getTime()) / 60000), 0);
+              return <li key={room.id}>{room.name}: {Math.round(minutes)} min ocupados</li>;
+            })}
+          </ul>
+        </section>
+      ) : null}
       {aba === "geral" ? (
         <>
           <h2 className="co-title">Visão Geral</h2>

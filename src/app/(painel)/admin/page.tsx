@@ -1,33 +1,52 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
 import { can } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
 import { ROLE_LABEL, ROLES, SPECIALTIES, SPECIALTY_LABEL } from "@/lib/constants";
-import { formatCents, formatDateTime } from "@/lib/format";
-import { saveCatalog, saveMember, saveRoom, updateClinic } from "@/server/actions/admin";
+import { formatDateTime } from "@/lib/format";
+import { saveCatalogRecord, saveListItem, saveMember, saveProfessional, saveRoomRecord, saveUnit, updateClinic, updateMember } from "@/server/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { Field, PageHeader, Panel, controlClass } from "@/components/fields";
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+const LIST_KINDS = [
+  ["tipo", "Tipos de atendimento"],
+  ["convenio", "Convênios"],
+  ["pagamento", "Formas de pagamento"],
+  ["fornecedor", "Fornecedores"],
+  ["origem", "Captação"],
+  ["tag", "Tags"],
+  ["feriado", "Feriados"],
+] as const;
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ aba?: string; q?: string; kind?: string }> }) {
   const ctx = await getContext();
   if (!ctx?.clinic || !ctx.role || !can(ctx.role, "auditoria")) return null;
-  const { aba = "clinica" } = await searchParams;
+  const params = await searchParams;
+  const aba = params.aba ?? "clinica";
+  const query = (params.q ?? "").trim().toLowerCase();
+  const kind = LIST_KINDS.some(([id]) => id === params.kind) ? params.kind! : "convenio";
   const bundle = await loadBundle(ctx.clinic.id);
+  const lists = await db.select().from(schema.clinicLists).where(eq(schema.clinicLists.clinicId, ctx.clinic.id));
   const members = await db
-    .select({ name: schema.user.name, email: schema.user.email, role: schema.clinicMembers.role })
+    .select({ id: schema.clinicMembers.id, userId: schema.user.id, name: schema.user.name, email: schema.user.email, role: schema.clinicMembers.role, active: schema.clinicMembers.active })
     .from(schema.clinicMembers)
     .innerJoin(schema.user, eq(schema.clinicMembers.userId, schema.user.id))
-    .where(and(eq(schema.clinicMembers.clinicId, ctx.clinic.id), eq(schema.clinicMembers.active, true)));
+    .where(eq(schema.clinicMembers.clinicId, ctx.clinic.id));
   const tabs = [
     ["clinica", "Clínica"],
-    ["equipe", "Equipe"],
-    ["catalogo", "Catálogo"],
+    ["profissionais", "Profissionais"],
+    ["salas", "Consultórios"],
+    ["equipe", "Usuários"],
+    ["catalogo", "Procedimentos"],
+    ["tabelas", "Tabelas"],
     ["auditoria", "Auditoria"],
   ] as const;
+  const matches = (value: string) => !query || value.toLowerCase().includes(query);
   return (
     <div>
-      <PageHeader title="Administração" description="Unidade, perfis, catálogo e trilha de auditoria. Ponto, metas e convênios ficam na fase 2." />
+      <PageHeader title="Administração" description="Unidades, profissionais, salas, perfis e tabelas da clínica." />
+      <form className="mb-3"><input name="q" defaultValue={params.q ?? ""} placeholder="Buscar" className={controlClass} /><input type="hidden" name="aba" value={aba} /></form>
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map(([id, label]) => (
           <a key={id} href={`/admin?aba=${id}`} className={`rounded-full px-3 py-1 text-sm ${aba === id ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`}>{label}</a>
@@ -55,10 +74,89 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </ActionForm>
           </Panel>
           <Panel>
-            <h2 className="mb-2 font-semibold">Consultórios</h2>
-            <ul className="mb-3 text-sm">{bundle.rooms.map((room) => <li key={room.id}>{room.name}</li>)}</ul>
-            <ActionForm action={saveRoom} submitLabel="Adicionar consultório">
+            <h2 className="mb-2 font-semibold">Nova unidade</h2>
+            <ActionForm action={saveUnit} submitLabel="Criar unidade">
               <Field label="Nome"><input name="name" className={controlClass} /></Field>
+              <Field label="Cidade"><input name="city" className={controlClass} /></Field>
+              <Field label="Telefone"><input name="phone" className={controlClass} /></Field>
+            </ActionForm>
+          </Panel>
+        </div>
+      ) : null}
+      {aba === "profissionais" ? (
+        <div className="grid gap-3">
+          {bundle.professionals.filter((person) => matches(person.name)).map((person) => {
+            const windows = bundle.hours.filter((hour) => hour.professionalId === person.id);
+            return (
+              <Panel key={person.id}>
+                <ActionForm action={saveProfessional} submitLabel="Salvar profissional">
+                  <input type="hidden" name="id" value={person.id} />
+                  <Field label="Nome"><input name="name" defaultValue={person.name} className={controlClass} /></Field>
+                  <Field label="Especialidade"><select name="specialty" defaultValue={person.specialty} className={controlClass}>{SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{SPECIALTY_LABEL[specialty]}</option>)}</select></Field>
+                  <Field label="Registro no conselho"><input name="council" defaultValue={person.council ?? ""} className={controlClass} /></Field>
+                  <Field label="Cor na agenda"><input name="color" type="color" defaultValue={person.color} className={controlClass} /></Field>
+                  <Field label="Comissão %"><input name="commission" type="number" defaultValue={person.commissionPercent} className={controlClass} /></Field>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={person.active} /> Ativo</label>
+                  <Field label="Usuário vinculado">
+                    <select name="userId" defaultValue={person.userId ?? ""} className={controlClass}>
+                      <option value="">Sem usuário</option>
+                      {members.map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
+                    </select>
+                  </Field>
+                  {[0, 1, 2, 3, 4, 5, 6].map((weekday) => {
+                    const day = windows.filter((hour) => hour.weekday === weekday).sort((a, b) => a.startMin - b.startMin);
+                    return (
+                      <label key={weekday} className="flex flex-wrap items-center gap-2 text-sm">
+                        <input type="checkbox" name={`day-${weekday}`} defaultChecked={day.length > 0} />
+                        {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"][weekday]}
+                        <input name={`start-${weekday}`} type="number" defaultValue={day[0] ? day[0].startMin / 60 : 8} className="w-16 rounded border px-1" />
+                        às
+                        <input name={`end-${weekday}`} type="number" defaultValue={day.at(-1) ? day.at(-1)!.endMin / 60 : 18} className="w-16 rounded border px-1" />
+                        intervalo
+                        <input name={`breakStart-${weekday}`} type="number" defaultValue={day.length > 1 ? day[0].endMin / 60 : 0} className="w-16 rounded border px-1" />
+                        <input name={`breakEnd-${weekday}`} type="number" defaultValue={day.length > 1 ? day[1].startMin / 60 : 0} className="w-16 rounded border px-1" />
+                      </label>
+                    );
+                  })}
+                </ActionForm>
+              </Panel>
+            );
+          })}
+          <Panel>
+            <h2 className="mb-2 font-semibold">Novo profissional</h2>
+            <ActionForm action={saveProfessional} submitLabel="Cadastrar">
+              <Field label="Nome"><input name="name" className={controlClass} /></Field>
+              <Field label="Especialidade"><select name="specialty" className={controlClass}>{SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{SPECIALTY_LABEL[specialty]}</option>)}</select></Field>
+              <Field label="Conselho"><input name="council" className={controlClass} /></Field>
+              <Field label="Cor"><input name="color" defaultValue="#2267B8" className={controlClass} /></Field>
+              <Field label="Comissão %"><input name="commission" type="number" defaultValue={0} className={controlClass} /></Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativo</label>
+              <input type="hidden" name="day-1" value="on" />
+              <input type="hidden" name="start-1" value="8" />
+              <input type="hidden" name="end-1" value="12" />
+            </ActionForm>
+          </Panel>
+        </div>
+      ) : null}
+      {aba === "salas" ? (
+        <div className="grid gap-3">
+          {bundle.rooms.filter((room) => matches(room.name)).map((room) => (
+            <Panel key={room.id}>
+              <ActionForm action={saveRoomRecord} submitLabel="Salvar sala">
+                <input type="hidden" name="id" value={room.id} />
+                <Field label="Nome"><input name="name" defaultValue={room.name} className={controlClass} /></Field>
+                <Field label="Cor"><input name="color" type="color" defaultValue={room.color} className={controlClass} /></Field>
+                <Field label="Equipamentos"><input name="equipment" defaultValue={room.equipment} className={controlClass} /></Field>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={room.active} /> Ativa</label>
+              </ActionForm>
+            </Panel>
+          ))}
+          <Panel>
+            <ActionForm action={saveRoomRecord} submitLabel="Nova sala">
+              <Field label="Nome"><input name="name" className={controlClass} /></Field>
+              <Field label="Cor"><input name="color" defaultValue="#2267B8" className={controlClass} /></Field>
+              <Field label="Equipamentos"><input name="equipment" className={controlClass} /></Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativa</label>
             </ActionForm>
           </Panel>
         </div>
@@ -68,12 +166,23 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <Panel>
             <h2 className="mb-2 font-semibold">Quem acessa</h2>
             <ul className="grid gap-2 text-sm">
-              {members.map((member) => (
-                <li key={member.email}>
-                  {member.name} · {ROLE_LABEL[member.role as keyof typeof ROLE_LABEL] ?? member.role}
-                  <span className="block text-[#5C6B78]">{member.email}</span>
+              {members.filter((member) => matches(member.name)).map((member) => (
+                <li key={member.id}>
+                  <ActionForm action={updateMember} submitLabel="Salvar perfil">
+                    <input type="hidden" name="id" value={member.id} />
+                    <input type="hidden" name="userId" value={member.userId} />
+                    <p>{member.name}</p>
+                    <p className="text-[#5C6B78]">{member.email}</p>
+                    <select name="role" defaultValue={member.role} className={controlClass}>{ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}</select>
+                    <select name="professionalId" defaultValue={bundle.professionals.find((person) => person.userId === member.userId)?.id ?? ""} className={controlClass}>
+                      <option value="">Sem profissional</option>
+                      {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                    </select>
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={member.active} /> Ativo</label>
+                  </ActionForm>
                 </li>
               ))}
+              <li className="text-sm text-[#5C6B78]">Administrador vê tudo. Gestor opera a clínica sem o caixa exclusivo. Recepção agenda e cadastra. Profissional atende e dá baixa. Financeiro vê valores e não a agenda clínica.</li>
             </ul>
             <ul className="mt-3 grid gap-1 text-sm text-[#5C6B78]">
               {bundle.professionals.map((person) => <li key={person.id}>{person.name} · {SPECIALTY_LABEL[person.specialty as keyof typeof SPECIALTY_LABEL] ?? person.specialty}</li>)}
@@ -106,14 +215,26 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <table className="w-full text-sm">
               <thead className="bg-[#E8EEF6] text-left"><tr><th className="px-2 py-2">Procedimento</th><th className="px-2 py-2">Preço</th><th className="px-2 py-2">Região</th></tr></thead>
               <tbody>
-                {bundle.catalog.map((item) => (
-                  <tr key={item.id} className="border-t"><td className="px-2 py-2">{item.name}</td><td className="px-2 py-2">{formatCents(item.priceCents)}</td><td className="px-2 py-2">{item.requiresRegion ? "Exige" : "Não"}</td></tr>
+                {bundle.catalog.filter((item) => matches(item.name)).map((item) => (
+                  <tr key={item.id} className="border-t">
+                    <td className="px-2 py-2" colSpan={3}>
+                      <ActionForm action={saveCatalogRecord} submitLabel="Salvar">
+                        <input type="hidden" name="id" value={item.id} />
+                        <input name="name" defaultValue={item.name} className={controlClass} />
+                        <input name="priceReais" defaultValue={(item.priceCents / 100).toFixed(2)} className={controlClass} />
+                        <input name="durationMin" type="number" defaultValue={item.durationMin} className={controlClass} />
+                        <input type="hidden" name="specialty" value={item.specialty} />
+                        <label className="text-sm"><input type="checkbox" name="requiresRegion" defaultChecked={item.requiresRegion} /> Exige região</label>
+                        <label className="text-sm"><input type="checkbox" name="active" value="on" defaultChecked={item.active} /> Ativo</label>
+                      </ActionForm>
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>
           </Panel>
           <Panel>
-            <ActionForm action={saveCatalog} submitLabel="Incluir no catálogo">
+            <ActionForm action={saveCatalogRecord} submitLabel="Incluir no catálogo">
               <Field label="Nome"><input name="name" className={controlClass} /></Field>
               <Field label="Especialidade">
                 <select name="specialty" className={controlClass}>
@@ -123,6 +244,33 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <Field label="Preço"><input name="priceReais" className={controlClass} /></Field>
               <Field label="Duração em minutos"><input name="durationMin" type="number" defaultValue={30} className={controlClass} /></Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige dente ou região</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativo</label>
+            </ActionForm>
+          </Panel>
+        </div>
+      ) : null}
+      {aba === "tabelas" ? (
+        <div className="grid gap-3">
+          <div className="flex flex-wrap gap-2">
+            {LIST_KINDS.map(([id, label]) => <a key={id} href={`/admin?aba=tabelas&kind=${id}`} className={`rounded-full px-3 py-1 text-sm ${kind === id ? "bg-[#2267B8] text-white" : "bg-white"}`}>{label}</a>)}
+          </div>
+          {lists.filter((item) => item.kind === kind && matches(item.name)).map((item) => (
+            <Panel key={item.id}>
+              <ActionForm action={saveListItem} submitLabel="Salvar">
+                <input type="hidden" name="id" value={item.id} />
+                <input type="hidden" name="kind" value={item.kind} />
+                <Field label="Nome"><input name="name" defaultValue={item.name} className={controlClass} /></Field>
+                <Field label={item.kind === "feriado" ? "Data" : "Detalhe"}><input name="detail" defaultValue={item.detail} className={controlClass} /></Field>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={item.active} /> Ativo</label>
+              </ActionForm>
+            </Panel>
+          ))}
+          <Panel>
+            <ActionForm action={saveListItem} submitLabel="Incluir">
+              <input type="hidden" name="kind" value={kind} />
+              <Field label="Nome"><input name="name" className={controlClass} /></Field>
+              <Field label={kind === "feriado" ? "Data aaaa-mm-dd" : "Detalhe"}><input name="detail" className={controlClass} /></Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativo</label>
             </ActionForm>
           </Panel>
         </div>

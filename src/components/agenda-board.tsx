@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clinicParts, parseClinicDateTime, toDateTimeLocal } from "@/lib/format";
+import { clinicParts, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
-import { addWaiting, concludeAppointment, deleteAgendaBlock, deleteAppointment, markAbsence, saveAgendaBlock, saveAppointment, setAppointmentStatus } from "@/server/actions/clinical";
+import { visitColor } from "@/lib/visit-kinds";
+import { addWaiting, deleteAgendaBlock, deleteAppointment, setAppointmentStatus } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
 import { Field, controlClass } from "./fields";
+import { AppointmentDialog, type AgendaPatient } from "./appointment-dialog";
 
 type EventDto = {
   id: string;
@@ -25,11 +27,13 @@ type EventDto = {
   convenio: boolean;
   procedure: string;
   block: boolean;
+  visitKind?: string | null;
+  allDay?: boolean;
 };
 
 type Person = { id: string; name: string; color: string; specialty: string };
-type Room = { id: string; name: string };
-type PatientOpt = { id: string; name: string; phone: string; code: string };
+type Room = { id: string; name: string; color?: string };
+type PatientOpt = AgendaPatient;
 
 const START_MIN = 8 * 60;
 const END_MIN = 23 * 60;
@@ -55,13 +59,13 @@ function clock(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function cardLook(status: string, type: string) {
-  if (type === "compromisso") return { background: "#fff", borderLeft: "4px dashed #8B5CF6", boxShadow: "inset 0 0 0 1.5px #8B5CF6", fontStyle: "italic" as const };
-  if (status === "cancelado") return { background: "#FCECBE", borderLeft: "4px solid #808080" };
-  if (status === "faltou") return { background: "#F8D8D5", borderLeft: "4px solid #008000" };
-  if (status === "concluido" || status === "em_atendimento" || status === "chegou") return { background: "#C2E9D7", borderLeft: "4px solid #008000" };
-  if (status === "confirmado") return { background: "#EEEEEE", borderLeft: "4px solid #008000" };
-  return { background: "#F7F7F8", borderLeft: "4px solid #D9DADF" };
+function cardLook(status: string, type: string, visitKind?: string | null) {
+  if (type === "compromisso") return { background: "#F4F5F7", borderLeft: "4px dashed #8B5CF6" };
+  const bar = status === "cancelado" ? "#808080" : visitColor(visitKind, type);
+  if (status === "cancelado") return { background: "#FCECBE", borderLeft: `4px solid ${bar}` };
+  if (status === "faltou") return { background: "#F8D8D5", borderLeft: `4px solid ${bar}` };
+  if (status === "concluido" || status === "em_atendimento" || status === "chegou") return { background: "#C2E9D7", borderLeft: `4px solid ${bar}` };
+  return { background: "#EEEEEE", borderLeft: `4px solid ${bar}` };
 }
 
 function place<T extends { startMin: number; endMin: number }>(events: T[]) {
@@ -93,7 +97,10 @@ export function AgendaBoard({
   waiting,
   returns,
   items,
-  catalog,
+  money,
+  payments,
+  reminders,
+  canFinance,
   initialDay,
   publicHref,
 }: {
@@ -103,9 +110,12 @@ export function AgendaBoard({
   hours: { professionalId: string; weekday: number; startMin: number; endMin: number }[];
   events: EventDto[];
   waiting: { id: string; patientId: string; patientName: string; notes: string | null; preferredDate: string | null; status: string }[];
-  returns: { id: string; patientName: string; dueDate: string; reason: string; notes: string | null }[];
-  items: { id: string; patientId: string; name: string; regionCode: string | null }[];
-  catalog: { id: string; name: string }[];
+  returns: { id: string; patientId: string; patientName: string; dueDate: string; reason: string; notes: string | null; status: string }[];
+  items: { id: string; patientId: string; name: string; status: string }[];
+  money: { id: string; patientId: string; title: string; status: string; kind: "orcamento" | "contrato" }[];
+  payments: { id: string; patientId: string; appointmentId: string | null; amountCents: number; method: string; status: string }[];
+  reminders: { appointmentId: string | null; body: string; when: string }[];
+  canFinance: boolean;
   initialDay: string;
   publicHref: string;
 }) {
@@ -120,12 +130,14 @@ export function AgendaBoard({
   const [menu, setMenu] = useState<{ event: EventDto; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [edit, setEdit] = useState<EventDto | null>(null);
-  const [novo, setNovo] = useState<{ start: string; end: string; professionalId: string } | null>(null);
+  const [novo, setNovo] = useState<{ start: string; end: string; professionalId: string; roomId: string; patientId?: string; returnId?: string } | null>(null);
+  const [localEvents, setLocalEvents] = useState(events);
+  const [localPatients, setLocalPatients] = useState(patients);
+  useEffect(() => setLocalEvents(events), [events]);
+  useEffect(() => setLocalPatients(patients), [patients]);
   const [compromisso, setCompromisso] = useState<{ start: string; end: string; professionalId: string } | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; lines: string[] } | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [chosenPatient, setChosenPatient] = useState("");
   const [filterDay, setFilterDay] = useState<"hoje" | "ontem" | "amanha">("hoje");
   const [filaAba, setFilaAba] = useState<"pendentes" | "hoje">("pendentes");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -139,7 +151,44 @@ export function AgendaBoard({
   const weekMode = aba === "profissional" && personId !== "todos" && !mapa && topo !== "retornos";
   const roomWeek = aba === "consultorio" && roomId !== "mapa" && roomId !== "todos" && !mapa;
 
-  const visible = events;
+  const visible = localEvents;
+
+  function openSlot(iso: string, minutes: number, person: string, room: string, duration: number, extra?: { patientId?: string; returnId?: string }) {
+    const endMin = Math.min(minutes + duration, END_MIN);
+    setEdit(null);
+    setCompromisso(null);
+    setNovo({
+      start: `${iso}T${clock(minutes)}`,
+      end: `${iso}T${clock(endMin)}`,
+      professionalId: person || professionals[0]?.id || "",
+      roomId: room || rooms[0]?.id || "",
+      patientId: extra?.patientId,
+      returnId: extra?.returnId,
+    });
+  }
+
+  function nextFree(fromIso: string, preferred: string) {
+    const person = preferred && preferred !== "todos" ? preferred : professionals[0]?.id ?? "";
+    const now = clinicParts(new Date());
+    for (let offset = 0; offset < 21; offset += 1) {
+      const iso = shift(fromIso, offset).iso;
+      const dow = shift(iso, 0).dow;
+      const windows = hours.filter((hour) => hour.professionalId === person && hour.weekday === dow);
+      for (const window of windows) {
+        for (let start = window.startMin; start + 30 <= window.endMin; start += 15) {
+          if (iso === now.isoDate && start < now.minutes) continue;
+          const busy = localEvents.some((event) => {
+            if (event.professionalId !== person || event.status === "cancelado") return false;
+            const begin = saoPaulo(event.start);
+            const finish = saoPaulo(event.end);
+            return begin.date === iso && begin.minutes < start + 30 && finish.minutes > start;
+          });
+          if (!busy) return { iso, start };
+        }
+      }
+    }
+    return { iso: fromIso, start: START_MIN };
+  }
 
   useEffect(() => {
     if (!menu) return;
@@ -193,6 +242,7 @@ export function AgendaBoard({
     const data = new FormData();
     data.set("id", id);
     data.set("status", status);
+    setLocalEvents((current) => current.map((item) => item.id === id ? { ...item, status } : item));
     const result = await setAppointmentStatus(data);
     setHint(result.ok ? result.message ?? "Atualizado." : result.error);
     setMenu(null);
@@ -207,12 +257,6 @@ export function AgendaBoard({
     setMenu(null);
     router.refresh();
   }
-
-  const foundPatients = useMemo(() => {
-    const text = query.trim().toLowerCase();
-    if (!text) return patients.slice(0, 6);
-    return patients.filter((patient) => `${patient.name} ${patient.phone} ${patient.code}`.toLowerCase().includes(text)).slice(0, 8);
-  }, [patients, query]);
 
   return (
     <div className="ag202" onClick={() => setMenu(null)}>
@@ -231,7 +275,7 @@ export function AgendaBoard({
           <span className="ms">assignment_return</span>
           {returns.length > 0 ? <b>{returns.length}</b> : null}
         </button>
-        <button type="button" className="ag202-plus" aria-label="Novo Agendamento" onClick={() => { setNovo({ start: `${day}T08:00`, end: `${day}T08:30`, professionalId: personId !== "todos" ? personId : professionals[0]?.id ?? "" }); setChosenPatient(""); setQuery(""); }}>
+        <button type="button" className="ag202-plus" aria-label="Novo Agendamento" onClick={() => { const slot = nextFree(day, personId); openSlot(slot.iso, slot.start, personId !== "todos" ? personId : professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30); }}>
           <span className="ms">add</span>
         </button>
         <button type="button" className="ag202-plus" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">link</span></button>
@@ -252,7 +296,8 @@ export function AgendaBoard({
                   {Array.from({ length: startPad }, (_, index) => <i key={`e-${index}`} />)}
                   {Array.from({ length: days }, (_, index) => {
                     const iso = `${month.year}-${String(month.month + 1).padStart(2, "0")}-${String(index + 1).padStart(2, "0")}`;
-                    return <button key={iso} type="button" className={iso === day ? "is-on" : ""} onClick={() => setDay(iso)}>{index + 1}</button>;
+                    const count = localEvents.filter((event) => saoPaulo(event.start).date === iso && event.status !== "cancelado").length;
+                    return <button key={iso} type="button" className={iso === day ? "is-on" : ""} onClick={() => { setDay(iso); setTopo("tempo"); }}>{index + 1}{count ? <small>{count}</small> : null}</button>;
                   })}
                 </div>
               </div>
@@ -297,6 +342,7 @@ export function AgendaBoard({
                 <b>{item.patientName}</b>
                 <p>{item.reason}</p>
                 {item.notes ? <p>{item.notes}</p> : null}
+                <button type="button" onClick={() => openSlot(item.dueDate < initialDay ? initialDay : item.dueDate, 9 * 60, professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30, { patientId: item.patientId, returnId: item.id })}>Agendar</button>
               </div>
             </article>
           ))}
@@ -314,7 +360,7 @@ export function AgendaBoard({
               <div>
                 <b>{entry.patientName}</b>
                 <p>{entry.notes} {entry.preferredDate ? `· ${entry.preferredDate.split("-").reverse().join("/")}` : ""}</p>
-                {filaAba === "pendentes" ? <button type="button" onClick={() => { setChosenPatient(entry.patientId); setNovo({ start: `${day}T08:00`, end: `${day}T08:30`, professionalId: professionals[0]?.id ?? "" }); }}>Encaixar</button> : null}
+                {filaAba === "pendentes" ? <button type="button" onClick={() => openSlot(day, START_MIN, professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30, { patientId: entry.patientId })}>Encaixar</button> : null}
               </div>
             </article>
           ))}
@@ -463,44 +509,51 @@ export function AgendaBoard({
                   });
                   const placed = place(list);
                   return (
-                    <div key={column.key} className="ag202-track" style={{ height: trackHeight }} onClick={(event) => {
-                      if ((event.target as HTMLElement).closest(".ag202-card")) return;
-                      const bounds = event.currentTarget.getBoundingClientRect();
-                      const ratio = (event.clientY - bounds.top) / bounds.height;
-                      const minutes = START_MIN + Math.floor((ratio * (END_MIN - START_MIN)) / 15) * 15;
-                      const start = parseClinicDateTime(`${column.iso}T${clock(Math.min(minutes, END_MIN - 15))}`);
-                      const end = start ? new Date(start.getTime() + 30 * 60 * 1000) : null;
-                      if (start && end) {
-                        setChosenPatient("");
-                        setNovo({ start: toDateTimeLocal(start), end: toDateTimeLocal(end), professionalId: column.personId || professionals[0]?.id || "" });
-                      }
-                    }}>
-                      {Array.from({ length: slotCount }, (_, index) => <i key={index} className={index % 4 === 0 ? "hour" : "quarter"} style={{ top: index * slotPx }} />)}
+                    <div key={column.key} className="ag202-track" style={{ height: trackHeight }}>
+                      {Array.from({ length: slotCount }, (_, index) => {
+                        const minutes = START_MIN + index * 15;
+                        const when = shift(column.iso, 0);
+                        const hint = `Marcar Agendamento para ${when.iso.slice(8)}-${when.iso.slice(5, 7)}-${when.iso.slice(0, 4)} ${when.weekLong} ${clock(minutes)} às ${clock(minutes + 15)}`;
+                        return (
+                          <button
+                            key={index}
+                            type="button"
+                            className={`ag202-slot ${index % 4 === 0 ? "hour" : "quarter"}`}
+                            style={{ top: index * slotPx, height: slotPx }}
+                            title={hint}
+                            data-hint={hint}
+                            onClick={() => openSlot(column.iso, minutes, column.personId, column.roomId, 15)}
+                          >
+                            <span>+</span>
+                          </button>
+                        );
+                      })}
                       {placed.map((event) => {
                         const top = ((Math.max(event.startMin, START_MIN) - START_MIN) / 15) * slotPx;
                         const height = Math.max(grade === "simples" ? 20 : slotPx, ((event.endMin - event.startMin) / 15) * slotPx);
                         const width = 100 / event.cols;
+                        const span = `${clock(event.startMin).replace(/^0/, "")} a ${clock(event.endMin).replace(/^0/, "")} (${event.endMin - event.startMin}min)`;
                         return (
                           <button
                             key={event.id}
                             type="button"
                             className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""}`}
-                            style={{ ...cardLook(event.status, event.type), top, height, left: `calc(${event.col * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
+                            style={{ ...cardLook(event.status, event.type, event.visitKind), top, height, left: `calc(${event.col * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
                             onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}
                             onMouseEnter={(hover) => setTip({
                               x: hover.clientX,
                               y: hover.clientY,
                               lines: [
-                                event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName} — ${event.code}`,
+                                event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName} - ${event.code}`,
                                 event.type === "compromisso" || event.block ? "Compromisso" : event.status === "concluido" ? "Já foi Atendido" : event.status === "faltou" ? "Faltou" : event.status === "cancelado" ? "Foi Desmarcado" : event.status === "confirmado" ? "(CONFIRMADO)" : "(PENDENTE)",
-                                `${clock(event.startMin).replace(/^0/, "")} a ${clock(event.endMin).replace(/^0/, "")}`,
+                                event.allDay ? "Dia todo" : span,
                                 event.procedure || event.notes || "Sem procedimento",
                               ],
                             })}
                             onMouseLeave={() => setTip(null)}
                           >
-                            <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} — ${event.code}`}</strong>
-                            {grade === "detalhado" ? <em>{clock(event.startMin).replace(/^0/, "")} a {clock(event.endMin).replace(/^0/, "")} ({event.endMin - event.startMin}min)</em> : null}
+                            <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} - ${event.code}`}</strong>
+                            {grade === "detalhado" ? <em>{event.allDay ? "Dia todo" : span}</em> : null}
                             {grade === "detalhado" && event.phone && event.type !== "compromisso" ? <em>{event.phone}</em> : null}
                             <span className="ag202-more" aria-hidden="true">⋮</span>
                           </button>
@@ -538,65 +591,52 @@ export function AgendaBoard({
           <button type="button" onClick={() => { setEdit(menu.event); setMenu(null); }}>Editar</button>
           <button type="button" disabled={menu.event.status === "confirmado" || menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "confirmado")}>Confirmar</button>
           <button type="button" disabled={menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "cancelado")}>Desmarcar</button>
-          <button type="button" className="danger" onClick={() => remove(menu.event)}>Excluir</button>
+          <button type="button" className="danger" onClick={() => { if (window.confirm(menu.event.block ? "Excluir este compromisso?" : "Excluir este agendamento?")) void remove(menu.event); }}>Excluir</button>
         </div>
       ) : null}
 
-      {novo ? (
-        <div className="ag-modal" role="dialog" aria-modal="true">
-          <div className="ag-dialog">
-            <h2 className="co-title text-[22px]">Novo Agendamento</h2>
-            <p>{professionals.find((person) => person.id === novo.professionalId)?.name} · {novo.start.slice(0, 16).replace("T", " ")} – {novo.end.slice(11, 16)}</p>
-            <label className="ag202-searchlabel">PESQUISAR PACIENTE
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome, código ou telefone" />
-            </label>
-            <ul className="ag202-results">
-              {foundPatients.map((patient) => (
-                <li key={patient.id}><button type="button" onClick={() => setChosenPatient(patient.id)}>{patient.name} · {patient.code} {patient.phone}</button></li>
-              ))}
-            </ul>
-            <div className="ag202-modal-actions">
-              <button type="button" className="purple" onClick={() => { setCompromisso(novo); setNovo(null); }}>Criar Compromisso</button>
-              <button type="button" onClick={() => setNovo(null)}>Fechar</button>
-            </div>
-            {chosenPatient ? (
-              <ActionForm action={saveAppointment} submitLabel="Agendar" onSuccess={() => setNovo(null)}>
-                <input type="hidden" name="patientId" value={chosenPatient} />
-                <input type="hidden" name="professionalId" value={novo.professionalId} />
-                <input type="hidden" name="start" value={novo.start} />
-                <input type="hidden" name="end" value={novo.end} />
-                <Field label="Consultório">
-                  <select name="roomId" className={controlClass}>{rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select>
-                </Field>
-                <Field label="Tipo">
-                  <select name="type" className={controlClass} defaultValue="avaliacao">{APPOINTMENT_TYPES.map((type) => <option key={type} value={type}>{APPOINTMENT_TYPE_LABEL[type]}</option>)}</select>
-                </Field>
-                <Field label="Observação"><input name="notes" className={controlClass} /></Field>
-              </ActionForm>
-            ) : null}
-          </div>
-        </div>
+      {novo || edit || compromisso ? (
+        <AppointmentDialog
+          patients={localPatients}
+          professionals={professionals}
+          rooms={rooms}
+          items={items}
+          returns={returns}
+          money={money}
+          payments={payments}
+          reminders={reminders}
+          events={localEvents}
+          canFinance={canFinance}
+          start={(edit ? toDateTimeLocal(new Date(edit.start)) : compromisso?.start ?? novo?.start) ?? `${day}T08:00`}
+          end={(edit ? toDateTimeLocal(new Date(edit.end)) : compromisso?.end ?? novo?.end) ?? `${day}T08:30`}
+          professionalId={edit?.professionalId ?? compromisso?.professionalId ?? novo?.professionalId ?? ""}
+          roomId={edit?.roomId ?? novo?.roomId ?? rooms[0]?.id ?? ""}
+          patientId={novo?.patientId}
+          returnId={novo?.returnId}
+          event={edit}
+          block={Boolean(compromisso || edit?.block)}
+          onClose={() => { setNovo(null); setEdit(null); setCompromisso(null); }}
+          onPatient={(patient) => setLocalPatients((current) => current.some((item) => item.id === patient.id) ? current : [patient, ...current])}
+          onSaved={(saved) => {
+            setLocalEvents((current) => [...current.filter((item) => item.id !== saved.id), saved]);
+            setNovo(null);
+            setEdit(null);
+            setCompromisso(null);
+            router.refresh();
+          }}
+          onMany={(saved) => {
+            setLocalEvents((current) => [...current.filter((item) => !saved.some((next) => next.id === item.id)), ...saved]);
+            setNovo(null);
+            setEdit(null);
+            setCompromisso(null);
+            router.refresh();
+          }}
+        />
       ) : null}
 
       {tip ? (
         <div className="ag202-tip" style={{ left: tip.x, top: tip.y }}>
           {tip.lines.map((line) => <p key={line}>{line}</p>)}
-        </div>
-      ) : null}
-
-      {compromisso ? (
-        <div className="ag-modal" role="dialog" aria-modal="true">
-          <div className="ag-dialog">
-            <h2 className="co-title text-[22px]">Criar Compromisso</h2>
-            <p>Sem paciente. O horário fica bloqueado na agenda.</p>
-            <ActionForm action={saveAgendaBlock} submitLabel="Salvar compromisso" onSuccess={() => setCompromisso(null)}>
-              <input type="hidden" name="professionalId" value={compromisso.professionalId} />
-              <input type="hidden" name="start" value={compromisso.start} />
-              <input type="hidden" name="end" value={compromisso.end} />
-              <Field label="Título"><input name="title" className={controlClass} placeholder="reunião de equipe" required /></Field>
-            </ActionForm>
-            <button type="button" onClick={() => setCompromisso(null)}>Fechar</button>
-          </div>
         </div>
       ) : null}
 
@@ -611,65 +651,6 @@ export function AgendaBoard({
         </div>
       ) : null}
 
-      {edit ? (
-        <div className="ag-modal" role="dialog" aria-modal="true">
-          <div className="ag-dialog">
-            <h2 className="co-title text-[22px]">Alterar Compromisso</h2>
-            <p>{professionals.find((person) => person.id === edit.professionalId)?.name} · {toDateTimeLocal(new Date(edit.start)).replace("T", " ")} – {toDateTimeLocal(new Date(edit.end)).slice(11, 16)}</p>
-            <ActionForm action={saveAppointment} submitLabel="Salvar">
-              <input type="hidden" name="id" value={edit.id} />
-              <input type="hidden" name="patientId" value={edit.patientId} />
-              <Field label="Título / observação"><input name="notes" defaultValue={edit.notes ?? ""} className={controlClass} /></Field>
-              <Field label="Profissional">
-                <select name="professionalId" defaultValue={edit.professionalId} className={controlClass}>{professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
-              </Field>
-              <Field label="Consultório">
-                <select name="roomId" defaultValue={edit.roomId ?? ""} className={controlClass}>{rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select>
-              </Field>
-              <Field label="Início"><input type="datetime-local" name="start" defaultValue={toDateTimeLocal(new Date(edit.start))} className={controlClass} /></Field>
-              <Field label="Fim"><input type="datetime-local" name="end" defaultValue={toDateTimeLocal(new Date(edit.end))} className={controlClass} /></Field>
-              <Field label="Tipo">
-                <select name="type" defaultValue={edit.type} className={controlClass}>{APPOINTMENT_TYPES.map((type) => <option key={type} value={type}>{APPOINTMENT_TYPE_LABEL[type]}</option>)}</select>
-              </Field>
-              <input type="hidden" name="status" value={edit.status === "cancelado" ? "agendado" : edit.status} />
-            </ActionForm>
-            <div className="ag202-modal-actions">
-              <button type="button" className="danger" onClick={() => remove(edit)}>Excluir</button>
-              <button type="button" onClick={() => setEdit(null)}>Fechar</button>
-            </div>
-            <details>
-              <summary>Concluir ou registrar falta</summary>
-              <ActionForm action={concludeAppointment} submitLabel="Concluir atendimento">
-                <input type="hidden" name="appointmentId" value={edit.id} />
-                <Field label="Dar baixa nestes procedimentos">
-                  <select name="itemIds" className={controlClass} defaultValue="">
-                    <option value="">Nenhum item de contrato</option>
-                    {items.filter((item) => item.patientId === edit.patientId).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
-                </Field>
-                <Field label="Ou vincular do catálogo">
-                  <select name="catalogId" className={controlClass} defaultValue=""><option value="">Não vincular</option>{catalog.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-                </Field>
-                <Field label="Próximo início"><input type="datetime-local" name="nextStart" className={controlClass} /></Field>
-                <Field label="Próximo fim"><input type="datetime-local" name="nextEnd" className={controlClass} /></Field>
-                <Field label="Profissional do próximo">
-                  <select name="nextProfessionalId" defaultValue={edit.professionalId} className={controlClass}>{professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
-                </Field>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="discharge" value="sim" /> Alta do tratamento</label>
-              </ActionForm>
-              <ActionForm action={markAbsence} submitLabel="Registrar falta">
-                <input type="hidden" name="appointmentId" value={edit.id} />
-                <Field label="Contato realizado"><input name="contactNote" className={controlClass} /></Field>
-                <Field label="Novo início"><input type="datetime-local" name="nextStart" className={controlClass} /></Field>
-                <Field label="Novo fim"><input type="datetime-local" name="nextEnd" className={controlClass} /></Field>
-                <Field label="Profissional">
-                  <select name="nextProfessionalId" defaultValue={edit.professionalId} className={controlClass}>{professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
-                </Field>
-              </ActionForm>
-            </details>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

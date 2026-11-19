@@ -4,7 +4,7 @@ import { getContext, type AppContext } from "@/lib/context";
 import { can } from "@/lib/permissions";
 import { db, schema } from "@/db";
 
-export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
+export type ActionResult = { ok: true; message?: string; id?: string; ids?: string[]; href?: string } | { ok: false; error: string };
 
 export async function guard(action: string): Promise<{ ctx: AppContext; error: null } | { ctx: null; error: string }> {
   const ctx = await getContext();

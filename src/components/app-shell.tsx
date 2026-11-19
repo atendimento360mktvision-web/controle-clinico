@@ -57,7 +57,7 @@ const MODULES: {
       { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
       { href: "/movimentacoes", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes" },
       { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
-      { href: "/em-breve?titulo=Consultar Remunerações", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes", permission: "somente_admin" },
+      { href: "/gestao?aba=producao", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes" },
       { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
     ],
   },
@@ -67,7 +67,7 @@ const MODULES: {
     label: "Compras e Estoque",
     permission: "estoque",
     items: [
-      { href: "/em-breve?titulo=Fornecedores", label: "Fornecedores", icon: "local_shipping", testid: "nav-fornecedores" },
+      { href: "/admin?aba=tabelas&kind=fornecedor", label: "Fornecedores", icon: "local_shipping", testid: "nav-fornecedores" },
       { href: "/em-breve?titulo=Produtos e Patrimônios", label: "Produtos e Patrimônios", icon: "category", testid: "nav-produtos" },
       { href: "/estoque", label: "Inventário de Estoque", icon: "inventory", testid: "nav-estoque" },
       { href: "/em-breve?titulo=Compras", label: "Compras", icon: "shopping_cart", testid: "nav-compras" },
