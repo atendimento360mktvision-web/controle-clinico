@@ -219,7 +219,7 @@ export function AgendaBoard({
         </div>
       </header>
       <div className="ag202-modes">
-        <button type="button" className={topo === "tempo" ? "pill is-on" : "pill"} onClick={() => setTopo("tempo")}>Linha do Tempo</button>
+        <button type="button" className={topo === "tempo" ? "pill is-on" : "pill"} onClick={() => setTopo("tempo")}><span className="ms">calendar_view_day</span> Linha do Tempo</button>
         <button type="button" className={topo === "calendario" ? "icon is-on" : "icon"} aria-label="Calendário de meses" onClick={() => setTopo("calendario")}><span className="ms">calendar_month</span></button>
         <button type="button" className={topo === "retornos" ? "icon is-on" : "icon"} aria-label="Retornos" onClick={() => setTopo("retornos")}>
           <span className="ms">assignment_return</span>
@@ -228,7 +228,7 @@ export function AgendaBoard({
         <button type="button" className="ag202-plus" aria-label="Novo Agendamento" onClick={() => { setNovo({ start: `${day}T08:00`, end: `${day}T08:30`, professionalId: personId !== "todos" ? personId : professionals[0]?.id ?? "" }); setChosenPatient(""); setQuery(""); }}>
           <span className="ms">add</span>
         </button>
-        <button type="button" className="ag202-plus" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">link</span></button>
+        <button type="button" className="ag202-plus" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">play_arrow</span></button>
       </div>
 
       {topo === "calendario" ? (
@@ -408,6 +408,7 @@ export function AgendaBoard({
                 </div>
               </div>
             )}
+            {!(weekMode || roomWeek) ? <p className="ag202-onedate">{selected.num}-{selected.mon} ({selected.weekLong})</p> : null}
             <div className="ag202-scroll">
               <div className="ag202-cols" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(180px, 1fr))` }}>
                 <div className="ag202-corner" />
@@ -415,7 +416,7 @@ export function AgendaBoard({
                   const when = shift(column.iso, 0);
                   return (
                     <header key={`${column.key}-h`} className={weekMode || roomWeek ? "is-day" : "is-person"}>
-                      {weekMode || roomWeek ? <><em>{when.weekUp}</em><b>{when.num}</b><small>{when.mon.toUpperCase()}/{when.iso.slice(2, 4)}</small></> : <><b>{column.title}</b><small>{selected.num}-{selected.mon} ({selected.weekLong})</small></>}
+                      {weekMode || roomWeek ? <><em>{when.weekUp}</em><b>{when.num}</b><small>{when.mon.toUpperCase()}/{when.iso.slice(2, 4)}</small></> : <b>{column.title}</b>}
                     </header>
                   );
                 })}
@@ -458,6 +459,7 @@ export function AgendaBoard({
                             <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} — ${event.code}`}</strong>
                             {grade === "detalhado" ? <em>{clock(event.startMin).replace(/^0/, "")} a {clock(event.endMin).replace(/^0/, "")} ({event.endMin - event.startMin}min)</em> : null}
                             {grade === "detalhado" && event.phone && event.type !== "compromisso" ? <em>{event.phone}</em> : null}
+                            <span className="ag202-more" aria-hidden="true">⋮</span>
                           </button>
                         );
                       })}

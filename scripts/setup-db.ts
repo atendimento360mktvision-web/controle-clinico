@@ -757,6 +757,32 @@ async function seedFluxos() {
     body: "Confirmar os retornos da semana na recepção.",
     createdAt: now,
   }).onConflictDoNothing();
+  await sql.unsafe(`
+    UPDATE appointments
+    SET notes = trim(both ' ' FROM coalesce(notes, '') || ' manutenção orto')
+    WHERE clinic_id = 'clinic_centro'
+      AND type <> 'compromisso'
+      AND start_at <= now()
+      AND coalesce(notes, '') NOT ILIKE '%orto%'
+      AND id IN (
+        SELECT id FROM appointments
+        WHERE clinic_id = 'clinic_centro' AND type <> 'compromisso' AND start_at <= now()
+        ORDER BY start_at DESC
+        LIMIT 5
+      )
+  `);
+  await sql.unsafe(`
+    UPDATE patients SET nickname = v.nickname
+    FROM (VALUES
+      ('pat_ana', 'Bia'),
+      ('pat_camila', 'Cami'),
+      ('pat_diego', 'Diego'),
+      ('pat_miguel', 'Miguel'),
+      ('pat_serie_02', 'Igor'),
+      ('pat_serie_06', 'Marcelo')
+    ) AS v(id, nickname)
+    WHERE patients.id = v.id AND (patients.nickname IS NULL OR patients.nickname = '')
+  `);
   await db.insert(schema.internalMessages).values([
     { id: "chat_adm_01", clinicId: "clinic_centro", room: "administrativo", authorName: "Marina Duarte", body: "A sala 1 fica para avaliação até as 11h.", createdAt: now },
     { id: "chat_cli_01", clinicId: "clinic_centro", room: "corpo_clinico", authorName: "Helena Martins", body: "O canal da Camila continua na próxima sessão.", createdAt: now },

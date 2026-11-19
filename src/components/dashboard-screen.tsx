@@ -76,7 +76,7 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
                 <Line type="monotone" dataKey="agendados" name="Agendados" stroke="#3BAC4D" strokeWidth={1.5} dot={false} />
                 <Line type="monotone" dataKey="faltas" name="Faltas" stroke="#CC1233" strokeWidth={1.5} dot={false} />
                 <Line type="monotone" dataKey="atendidos" name="Atendidos" stroke="#2267B8" strokeWidth={1.5} dot={false} />
-                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={1.5} dot={false} />
+                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={2.5} dot={{ r: 2 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

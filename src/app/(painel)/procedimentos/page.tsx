@@ -28,7 +28,8 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
     if (!budget) return false;
     const matchesStatus = status === "manutencao" ? /manuten|sess[aã]o/i.test(item.name)
       : status === "diagnostico" ? /diagn|avalia/i.test(item.name)
-      : status === "aguardando_aprovacao" || status === "em_aberto" ? budget.status === status
+      : status === "aguardando_aprovacao" ? budget.status === "aguardando_aprovacao" && !["em_aberto", "realizado", "contratado"].includes(item.status)
+      : status === "em_aberto" ? item.status === "em_aberto" || budget.status === "em_aberto"
       : item.status === status;
     if (!matchesStatus) return false;
     if (params.nome && !item.name.toLowerCase().includes(params.nome.toLowerCase())) return false;

@@ -3,6 +3,7 @@ import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { addDaysISO, clinicParts, formatCents, formatDateTime, formatIsoDate, todayISO, toIsoDate } from "@/lib/format";
 import { PageHeader, Panel, controlClass } from "@/components/fields";
+import { StatusBadge } from "@/components/status-badge";
 
 const MONTHS = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -83,7 +84,7 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
                       <td>{formatDateTime(item.startAt)}</td>
                       <td><Link className="text-[#0F4A9A]" href={`/pacientes/${item.patientId}`}>{names.get(item.patientId)}</Link></td>
                       <td>{people.get(item.professionalId)}</td>
-                      <td>{item.status}</td>
+                      <td><StatusBadge value={item.status} /></td>
                     </tr>
                   ))}
                 </tbody>

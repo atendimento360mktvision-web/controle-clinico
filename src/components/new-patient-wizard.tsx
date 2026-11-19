@@ -17,12 +17,10 @@ export function NewPatientWizard() {
 
   return (
     <div className="cadastro-modal" role="dialog" aria-modal="true" aria-label="Cadastrar Paciente">
-      <PageHeader
-        title="Novo paciente"
-        description={step === 1 ? "Pesquise antes de cadastrar para evitar duplicidade." : undefined}
-      />
+      <PageHeader title="Novo paciente" />
       {step === 1 ? (
         <Panel>
+          <p className="cadastro-alert"><span className="ms">info</span><span>Pesquise antes de cadastrar para evitar duplicidade.</span></p>
           <form
             className="grid gap-3"
             onSubmit={async (event) => {
@@ -62,8 +60,7 @@ export function NewPatientWizard() {
         </Panel>
       ) : (
         <Panel>
-          <Link href="/pacientes" className="co-btn ghost mb-3">× Fechar</Link>
-          <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}">
+          <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}" besideSubmit={<Link href="/pacientes" className="co-btn ghost">× Fechar</Link>}>
             <input type="hidden" name="cadastroCurto" value="1" />
             <input type="hidden" name="lgpdConsent" value="on" />
             <PatientFields short />

@@ -11,12 +11,14 @@ export function ActionForm({
   submitLabel = "Salvar",
   redirectTo,
   hideSubmit = false,
+  besideSubmit,
 }: {
   action: (formData: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
   submitLabel?: string;
   redirectTo?: string;
   hideSubmit?: boolean;
+  besideSubmit?: React.ReactNode;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -54,9 +56,12 @@ export function ActionForm({
         ) : null}
         {message ? <p className="text-sm text-emerald-800">{message}</p> : null}
         {hideSubmit ? null : (
-          <Button type="submit" className="h-9 w-fit bg-[#0F4A9A] px-4 hover:bg-[#0B244C]">
-            {pending ? "Salvando..." : submitLabel}
-          </Button>
+          <div className="form-actions">
+            {besideSubmit}
+            <Button type="submit" className="h-9 w-fit bg-[#0F4A9A] px-4 hover:bg-[#0B244C]">
+              {pending ? "Salvando..." : submitLabel}
+            </Button>
+          </div>
         )}
       </fieldset>
     </form>

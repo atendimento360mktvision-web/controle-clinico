@@ -105,20 +105,17 @@ export function FlowBoard({
                       <p className="text-[#2267B8]">{row.procedureName}{row.procedureValue ? ` · ${row.procedureValue}` : ""}</p>
                       <p className="text-[#5e6278]">{row.budgetTitle}</p>
                     </div>
-                    <div className="flow-side">
-                      <a className="round blue" href="/fluxo" aria-label="Entrar"><span className="ms">login</span></a>
-                      <a className="round blue" href="/conversas" aria-label="Conversas"><span className="ms">chat</span></a>
-                      <a className="round blue" href={row.phone ? `tel:${row.phone}` : "#"} aria-label="Faltou"><span className="ms">event_busy</span></a>
-                      <button type="button" className="round blue" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
+                    <div className="flow-side flow-outline">
+                      <a className="round" href="/fluxo" aria-label="Entrar"><span className="ms">login</span></a>
+                      <button type="button" className="round" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
                       {column.next ? (
                         <form action={async (formData) => { await moveFlow(formData); }}>
                           <input type="hidden" name="id" value={row.id} />
                           <input type="hidden" name="status" value={column.next} />
-                          <button className="round green" type="submit" aria-label={column.nextLabel}><span className="ms">arrow_forward</span></button>
+                          <button className="round" type="submit" aria-label={column.nextLabel}><span className="ms">arrow_forward</span></button>
                         </form>
-                      ) : null}
-                      {row.status !== "concluido" && !column.next ? (
-                        <button type="button" className="round teal" aria-label="Concluir" onClick={() => setConcludeId(row.id)}><span className="ms">check</span></button>
+                      ) : row.status !== "concluido" ? (
+                        <button type="button" className="round" aria-label="Concluir" onClick={() => setConcludeId(row.id)}><span className="ms">check</span></button>
                       ) : null}
                     </div>
                   </article>

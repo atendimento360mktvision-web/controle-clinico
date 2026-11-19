@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export const controlClass =
   "h-9 w-full rounded-lg border border-[#C9D0D6] bg-white px-2.5 text-sm text-[#173942] outline-none focus:border-[#2267B8]";
 
@@ -15,7 +17,7 @@ export function PageHeader({
   description,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   description?: string;
   children?: React.ReactNode;
 }) {

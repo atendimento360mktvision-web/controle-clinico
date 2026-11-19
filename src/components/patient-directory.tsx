@@ -7,6 +7,15 @@ import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { ScreenTools } from "@/components/screen-tools";
 
+function yearsOld(iso: string) {
+  const now = clinicParts(new Date());
+  const year = Number(iso.slice(0, 4));
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  const before = now.month < month || (now.month === month && now.day < day);
+  return Math.max(0, now.year - year - (before ? 1 : 0));
+}
+
 const GROUPS = [
   ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"], ["F", "F"], ["G", "G"],
   ["H a I", "HI"], ["J a L", "JKL"], ["M", "M"], ["N a Q", "NOPQ"], ["R", "R"],
@@ -104,7 +113,7 @@ export async function PatientDirectory({
 
   return (
     <div>
-      <PageHeader title="Prontuários" description="Pesquisa simples ou avançada, letras e cartões da unidade.">
+      <PageHeader title={<><span className="ms">folder_shared</span> Prontuários</>}>
         <ScreenTools help="Ambiente 301. A coluna à esquerda escolhe a pesquisa simples, a avançada ou a letra." />
       </PageHeader>
       <Button render={<Link href="/pacientes/novo" />} className="mb-3 h-9 border border-[#d9dadf] bg-white text-[#0B244C] hover:bg-white">
@@ -241,8 +250,9 @@ export async function PatientDirectory({
                     <i>{patient.fullName.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</i>
                     <div>
                       <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
-                      <p><span className="count-seal">{displayChartNumber(patient.chartNumber, patient.id)}</span> {patient.nickname ?? ""}</p>
+                      <p><span className="count-seal">{displayChartNumber(patient.chartNumber, patient.id)}</span>{patient.nickname ? ` ${patient.nickname}` : ""}</p>
                       <p className="text-sm">{patient.cpf ? formatCpf(patient.cpf) : "sem CPF"} · {formatIsoDate(patient.birthDate)}</p>
+                      <p className="text-sm italic text-[#8e909a]">{patient.birthDate ? <>há {yearsOld(patient.birthDate)} anos{patient.birthDate.slice(5, 7) === String(clinicParts(new Date()).month).padStart(2, "0") ? <span className="ms">cake</span> : null}</> : ""}</p>
                       <p className="text-sm italic text-[#c47b12]">{lastVisit.get(patient.id) ? formatDay(lastVisit.get(patient.id)!) : "sem atendimento"}</p>
                     </div>
                     <div className="patient-actions">

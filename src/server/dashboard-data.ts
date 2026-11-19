@@ -56,12 +56,15 @@ export async function loadDashboard(): Promise<DashboardView | null> {
       abertos: { valueCents: abertos.reduce((sum, budget) => sum + moneyOf(budget.id), 0), countLabel: `${abertos.length} Orcamentos` },
     };
   }
+  const ortoItems = new Set(bundle.items.filter((item) => /orto|manuten/i.test(item.name)).map((item) => item.id));
+  const ortoAppointments = new Set(bundle.links.filter((link) => link.budgetItemId && ortoItems.has(link.budgetItemId)).map((link) => link.appointmentId));
+  const isOrto = (item: { id: string; notes: string | null }) => ortoAppointments.has(item.id) || /orto/i.test(item.notes ?? "");
   const days: DashboardView["days"] = [];
   for (let cursor = today; days.length < 15; cursor = addDaysISO(cursor, -1)) {
     const weekday = new Date(`${cursor}T12:00:00Z`).getUTCDay();
     if (weekday === 0 || weekday === 6) continue;
     const rows = bundle.appointments.filter((item) => clinicParts(item.startAt).isoDate === cursor && item.type !== "compromisso");
-    const orto = rows.filter((item) => /orto/i.test(item.notes ?? "")).length;
+    const orto = rows.filter((item) => isOrto(item)).length;
     days.push({
       label: cursor.slice(8, 10),
       agendados: rows.filter((item) => item.status === "agendado" || item.status === "confirmado").length,
@@ -83,7 +86,7 @@ export async function loadDashboard(): Promise<DashboardView | null> {
       agendamentos: span.length,
       cancelados: span.filter((item) => item.status === "cancelado").length,
       atendidos: span.filter((item) => item.status === "concluido").length,
-      orto: span.filter((item) => /orto/i.test(item.notes ?? "")).length,
+      orto: span.filter((item) => isOrto(item)).length,
     },
   };
 }

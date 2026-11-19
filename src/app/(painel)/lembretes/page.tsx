@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { staffReminders } from "@/db/schema";
+import { internalMessages, staffReminders } from "@/db/schema";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { formatDateTime } from "@/lib/format";
@@ -11,12 +11,15 @@ import { ActionForm } from "@/components/action-form";
 import { PageHeader, Panel } from "@/components/fields";
 import { StatusBadge } from "@/components/status-badge";
 
-export default async function RemindersPage({ searchParams }: { searchParams: Promise<{ filtro?: string }> }) {
+export default async function RemindersPage({ searchParams }: { searchParams: Promise<{ filtro?: string; aba?: string }> }) {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
-  const filtro = (await searchParams).filtro ?? "pendentes";
+  const params = await searchParams;
+  const filtro = params.filtro ?? "pendentes";
+  const aba = params.aba === "mensagens" ? "mensagens" : "lembretes";
   const bundle = await loadBundle(ctx.clinic.id);
   const team = await db.select().from(staffReminders).where(eq(staffReminders.clinicId, ctx.clinic.id)).orderBy(desc(staffReminders.createdAt));
+  const messages = await db.select().from(internalMessages).where(eq(internalMessages.clinicId, ctx.clinic.id)).orderBy(desc(internalMessages.createdAt));
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   const reminders = bundle.reminders.filter((reminder) => {
     if (filtro === "coordenacao") return reminder.body.toLowerCase().includes("coordenação");
@@ -26,7 +29,22 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
   return (
     <div>
       <PageHeader title="Lembretes e mensagens" description="O WhatsApp está desacoplado. O provedor mock registra a mensagem e não envia nada." />
-      <div className="co-tabs"><span className="is-on">Lembretes</span><span>Mensagens</span></div>
+      <div className="co-tabs">
+        <Link href="/lembretes" className={aba === "lembretes" ? "is-on" : ""}>Lembretes</Link>
+        <Link href="/lembretes?aba=mensagens" className={aba === "mensagens" ? "is-on" : ""}>Mensagens</Link>
+      </div>
+      {aba === "mensagens" ? (
+        <div className="grid gap-3">
+          {messages.length === 0 ? <Panel><p>Nenhuma mensagem interna.</p></Panel> : messages.map((message) => (
+            <Panel key={message.id}>
+              <p className="font-medium">{message.room === "corpo_clinico" ? "Corpo Clínico" : "Administrativo"} · {message.authorName}</p>
+              <p className="text-sm">{message.body}</p>
+              <p className="mt-2 text-xs text-[#5C6B78]">{formatDateTime(message.createdAt)}</p>
+            </Panel>
+          ))}
+        </div>
+      ) : null}
+      {aba === "lembretes" ? (<>
       <div className="screen-split">
       <aside className="side-nav">
         <Link href="/lembretes?filtro=pendentes" className={filtro === "pendentes" ? "is-on" : ""}>Pendentes</Link>
@@ -76,6 +94,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
       )}
       </div>
       </div>
+      </>) : null}
     </div>
   );
 }

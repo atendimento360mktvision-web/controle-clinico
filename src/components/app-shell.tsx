@@ -155,13 +155,12 @@ export function AppShell({
   return (
     <div className="co-shell">
       <aside className="co-rail">
-        <button type="button" aria-label="Trocar" title="Trocar"><span className="ms">swap_horiz</span></button>
-        <Link prefetch={false} href="/dashboard" className={pathname.startsWith("/dashboard") ? "is-on" : ""} title="200 Dashboard" aria-label="200 Dashboard"><span className="ms">monitoring</span></Link>
-        <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} title="201 Fluxo na Clínica" aria-label="201 Fluxo na Clínica"><span className="ms">account_tree</span></Link>
-        <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} title="202 Agendamentos" aria-label="202 Agendamentos"><span className="ms">calendar_month</span></Link>
-        <Link prefetch={false} href="/conversas" className={pathname.startsWith("/conversas") ? "is-on" : ""} title="209 Conversas" aria-label="209 Conversas"><span className="ms">chat</span></Link>
-        <Link prefetch={false} href="/gestao" className={pathname.startsWith("/gestao") ? "is-on" : ""} title="300 Painel de Gestão" aria-label="300 Painel de Gestão"><span className="ms">space_dashboard</span></Link>
-        <Link prefetch={false} href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} title="301 Prontuários" aria-label="301 Prontuários"><span className="ms">folder_shared</span></Link>
+        <Link prefetch={false} href="/dashboard" className={pathname.startsWith("/dashboard") ? "is-on" : ""} title="200 Dashboard" aria-label="200 Dashboard"><span className="ms">speed</span></Link>
+        <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} title="201 Fluxo na Clínica" aria-label="201 Fluxo na Clínica"><span className="ms">swap_horiz</span></Link>
+        <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} title="202 Agendamentos" aria-label="202 Agendamentos"><span className="ms">event_available</span></Link>
+        <Link prefetch={false} href="/conversas" className={pathname.startsWith("/conversas") ? "is-on" : ""} title="209 Conversas" aria-label="209 Conversas"><span className="ms">forum</span></Link>
+        <Link prefetch={false} href="/gestao" className={pathname.startsWith("/gestao") ? "is-on" : ""} title="300 Painel de Gestão" aria-label="300 Painel de Gestão"><span className="ms">speed</span></Link>
+        <Link prefetch={false} href="/pacientes" data-testid="nav-pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} title="301 Prontuários" aria-label="301 Prontuários"><span className="ms">badge</span></Link>
         <Link prefetch={false} href="/" data-testid="nav-inicio" className={`rail-pin ${pathname === "/" ? "is-on" : ""}`} title="001 Bem vindo!" aria-label="001 Bem vindo!"><span className="ms">home</span></Link>
         <span className="rail-flag" title="BRL">BRL</span>
         <button type="button" className="co-avatar-btn rail-avatar" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>{initials}</button>
@@ -223,7 +222,6 @@ export function AppShell({
         </nav>
         {/^\/pacientes\/[^/]+$/.test(pathname) ? (
           <>
-            <p className="co-menu-label">ÚLTIMOS AMBIENTES</p>
             <nav className="co-nav co-recent">
               {recent.length === 0 ? <span className="is-muted">Nenhum prontuário aberto</span> : recent.map((item) => (
                 <Link prefetch={false} key={item.href} href={item.href}><span className="ms">folder_open</span>{item.label}</Link>

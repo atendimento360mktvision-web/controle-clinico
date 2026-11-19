@@ -13,6 +13,69 @@ import { OdontogramPanel } from "@/components/odontogram-panel";
 import { StatusBadge } from "@/components/status-badge";
 import { saveNote, savePatient, saveQuestionnaire } from "@/server/actions/clinical";
 import { markProcedure } from "@/server/actions/flows";
+import { BudgetDraft } from "@/components/budget-draft";
+
+const TAB_ICON: Record<string, string> = {
+  cadastrais: "badge",
+  clinicos: "stethoscope",
+  crm: "handshake",
+  historico: "history",
+  financeiro: "payments",
+};
+
+const SEC_ICON: Record<string, string> = {
+  principais: "person",
+  documentacao: "description",
+  naturalidade: "public",
+  socioeconomico: "groups",
+  formacao: "school",
+  telefones: "call",
+  enderecos: "home_pin",
+  relacionamentos: "diversity_3",
+  convenios: "health_and_safety",
+  acesso: "key",
+  adicionais: "note_add",
+  prontuario: "folder_shared",
+  situacao: "info",
+  lgpd: "policy",
+  caracteristicas: "face",
+  anotacoes: "edit_note",
+  anamnese: "assignment",
+  "anamnese-propria": "edit",
+  odontograma: "dentistry",
+  arquivos: "folder",
+  confidenciais: "lock",
+  albuns: "photo_library",
+  negocios: "handshake",
+  orcamentos: "request_quote",
+  contratos: "contract",
+  correspondencias: "mail",
+  consentimentos: "draw",
+  indicacoes: "campaign",
+  seo: "language",
+  captacao: "ads_click",
+  sms: "sms",
+  whatsapp: "chat",
+  visitas: "event",
+  desenvolvimento: "trending_up",
+  guias: "receipt",
+  procedimentos: "dentistry",
+  proteses: "dentistry",
+  exames: "biotech",
+  prescricoes: "medication",
+  atestados: "description",
+  retornos: "replay",
+  agenda: "calendar_month",
+  titulos: "payments",
+  recebimentos: "paid",
+  faturar: "receipt_long",
+  notas: "receipt",
+  excluidos: "delete",
+  recibos: "description",
+  contas: "account_balance",
+  serasa: "search",
+  credito: "credit_score",
+};
 
 const TABS = [
   ["cadastrais", "Dados cadastrais"],
@@ -96,7 +159,7 @@ function ReadRows({ rows }: { rows: [string, string][] }) {
   );
 }
 
-export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id: string; aba?: string; sec?: string }) {
+export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }: { id: string; aba?: string; sec?: string; novo?: string }) {
   const ctx = await getContext();
   if (!ctx?.clinic || !ctx.role) return null;
   const finance = can(ctx.role, "financeiro");
@@ -152,16 +215,16 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
               <Link href="/agenda" className="round blue" aria-label="Agenda"><span className="ms">calendar_month</span></Link>
               <Link href="/conversas" className="round green" aria-label="Conversas"><span className="ms">chat</span></Link>
             </div>
-            <p className="chart-last">Último Atendimento: {visits[0] ? `${formatDateTime(visits[0].startAt)} · ${professional.get(visits[0].professionalId) ?? ""}` : "—"} <Link href={href("historico", "visitas")}>Acessar</Link> <Link href="/agenda">+</Link></p>
+            <p className="chart-last">Último Atendimento: {visits[0] ? `${formatDateTime(visits[0].startAt)} · ${professional.get(visits[0].professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link href={href("historico", "visitas")}>Acessar</Link><Link href="/agenda">+</Link></span></p>
           </div>
           <div className="chart-tabs">
             {TABS.filter(([key]) => key !== "financeiro" || finance).map(([key, label]) => (
-              <Link key={key} href={href(key, MENUS[key][0][0])} className={aba === key ? "is-on" : ""}>{label}</Link>
+              <Link key={key} href={href(key, MENUS[key][0][0])} className={aba === key ? "is-on" : ""}><span className="ms">{TAB_ICON[key]}</span>{label}</Link>
             ))}
           </div>
           <nav>
             {menu.map(([key, label]) => (
-              <Link key={key} href={href(aba, key)} className={sec === key ? "is-on" : ""}>{label}</Link>
+              <Link key={key} href={href(aba, key)} className={sec === key ? "is-on" : ""}><span className="ms">{SEC_ICON[key] ?? "label"}</span>{label}</Link>
             ))}
           </nav>
           <div className="chart-body">
@@ -289,7 +352,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
               <Panel>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-lg font-semibold">Orçamentos</h2>
-                  <Link href="/orcamentos/novo" className="co-btn">Elaborar</Link>
+                  <Link href={`/pacientes/${id}?aba=crm&sec=orcamentos&novo=1`} className="co-btn">Elaborar</Link>
                 </div>
                 {budgets.length === 0 ? <EmptyState title="Nenhum orçamento neste filtro" body="Elabore um orçamento a partir do catálogo." /> : budgets.map((budget) => (
                   <div key={budget.id} className="record">
@@ -387,6 +450,16 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
             ) : null}
           </div>
         </div>
+        {novo === "1" ? (
+          <BudgetDraft
+            patientId={patient.id}
+            patients={bundle.patients.map((item) => ({ id: item.id, label: item.fullName }))}
+            professionals={bundle.professionals.map((item) => ({ id: item.id, label: item.name }))}
+            catalog={bundle.catalog.map((item) => ({ id: item.id, label: item.name }))}
+            specialties={ctx.clinic.specialties}
+            defaultSpecialty={ctx.clinic.specialties[0] ?? ""}
+          />
+        ) : null}
       </div>
     </>
   );

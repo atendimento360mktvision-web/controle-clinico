@@ -14,12 +14,14 @@ export function BudgetDraft({
   catalog,
   specialties,
   defaultSpecialty,
+  patientId,
 }: {
   patients: Option[];
   professionals: Option[];
   catalog: Option[];
   specialties: string[];
   defaultSpecialty: string;
+  patientId?: string;
 }) {
   const [tab, setTab] = useState<"geral" | "procedimentos" | "pagamento">("geral");
   return (
@@ -35,7 +37,7 @@ export function BudgetDraft({
         <ActionForm action={createBudget} submitLabel="Abrir orçamento" redirectTo="/orcamentos/{id}">
           <div hidden={tab !== "geral"}>
             <Field label="Paciente">
-              <select name="patientId" className={controlClass}>
+              <select name="patientId" className={controlClass} defaultValue={patientId ?? ""}>
                 <option value="">Selecione</option>
                 {patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.label}</option>)}
               </select>
@@ -67,7 +69,7 @@ export function BudgetDraft({
           </div>
           <div hidden={tab !== "pagamento"}>
             <Field label="Valor, se diferente do catálogo"><input name="priceReais" className={controlClass} placeholder="280,00" /></Field>
-            <Field label="Validade"><input name="validUntil" className={controlClass} placeholder="dd/mm/aaaa" /></Field>
+            <Field label="Validade"><input type="date" name="validUntil" className={controlClass} lang="pt-BR" /></Field>
           </div>
         </ActionForm>
       </div>
