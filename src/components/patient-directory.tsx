@@ -252,7 +252,7 @@ export async function PatientDirectory({
                       <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
                       <p><span className="count-seal">{displayChartNumber(patient.chartNumber, patient.id)}</span>{patient.nickname ? ` ${patient.nickname}` : ""}</p>
                       <p className="text-sm">{patient.cpf ? formatCpf(patient.cpf) : "sem CPF"} · {formatIsoDate(patient.birthDate)}</p>
-                      <p className="text-sm italic text-[#8e909a]">{patient.birthDate ? <>há {yearsOld(patient.birthDate)} anos{patient.birthDate.slice(5, 7) === String(clinicParts(new Date()).month).padStart(2, "0") ? <span className="ms">cake</span> : null}</> : ""}</p>
+                      <p className="age-line">{patient.birthDate ? <>há {yearsOld(patient.birthDate)} anos{patient.birthDate.slice(5, 7) === String(clinicParts(new Date()).month).padStart(2, "0") ? <span className="ms">cake</span> : null}</> : ""}</p>
                       <p className="text-sm italic text-[#c47b12]">{lastVisit.get(patient.id) ? formatDay(lastVisit.get(patient.id)!) : "sem atendimento"}</p>
                     </div>
                     <div className="patient-actions">

@@ -108,14 +108,16 @@ export function FlowBoard({
                     <div className="flow-side flow-outline">
                       <a className="round" href="/fluxo" aria-label="Entrar"><span className="ms">login</span></a>
                       <button type="button" className="round" aria-label="Imprimir" onClick={() => window.print()}><span className="ms">print</span></button>
+                      <a className="round" href="/conversas" aria-label="Conversas"><span className="ms">chat</span></a>
+                      {row.status !== "concluido" && !column.next ? (
+                        <button type="button" className="flow-next" onClick={() => setConcludeId(row.id)}>Concluir</button>
+                      ) : null}
                       {column.next ? (
                         <form action={async (formData) => { await moveFlow(formData); }}>
                           <input type="hidden" name="id" value={row.id} />
                           <input type="hidden" name="status" value={column.next} />
-                          <button className="round" type="submit" aria-label={column.nextLabel}><span className="ms">arrow_forward</span></button>
+                          <button className="flow-next" type="submit">{column.nextLabel}</button>
                         </form>
-                      ) : row.status !== "concluido" ? (
-                        <button type="button" className="round" aria-label="Concluir" onClick={() => setConcludeId(row.id)}><span className="ms">check</span></button>
                       ) : null}
                     </div>
                   </article>

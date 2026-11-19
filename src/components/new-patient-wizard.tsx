@@ -41,10 +41,8 @@ export function NewPatientWizard() {
               {field === "nome" ? "Nome" : field === "cpf" ? "CPF" : "Telefone"}
               <input value={query} onChange={(event) => setQuery(event.target.value)} className="h-9 rounded-lg border border-[#C9D0D6] px-2.5" required minLength={2} placeholder={field === "cpf" ? "000.000.000-00" : field === "telefone" ? "(00) 00000-0000" : "Nome do paciente"} />
             </label>
-            <div className="flex flex-wrap gap-2">
-              <button type="submit" className="co-btn">Pesquisar duplicados</button>
-              <button type="button" className="co-btn ghost" onClick={() => setStep(2)}>Já tenho certeza que o paciente não está cadastrado</button>
-            </div>
+            <button type="submit" className="co-btn w-fit">Pesquisar duplicados</button>
+            <button type="button" className="co-btn cadastro-sure" onClick={() => setStep(2)}>Já tenho certeza que o paciente não está cadastrado</button>
           </form>
           {matches ? (
             <div className="mt-4 grid gap-2">

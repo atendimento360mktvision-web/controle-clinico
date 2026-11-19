@@ -56,11 +56,11 @@ function clock(minutes: number) {
 
 function cardLook(status: string, type: string) {
   if (type === "compromisso") return { background: "#fff", borderLeft: "4px dashed #8B5CF6", boxShadow: "inset 0 0 0 1.5px #8B5CF6", fontStyle: "italic" as const };
-  if (status === "cancelado") return { background: "#FCECBE", borderLeft: "4px solid #808080" };
-  if (status === "faltou") return { background: "#F8D8D5", borderLeft: "4px solid #008000" };
-  if (status === "concluido" || status === "em_atendimento" || status === "chegou") return { background: "#C2E9D7", borderLeft: "4px solid #008000" };
-  if (status === "confirmado") return { background: "#EEEEEE", borderLeft: "4px solid #008000" };
-  return { background: "#F7F7F8", borderLeft: "4px solid #D9DADF" };
+  if (status === "cancelado") return { background: "#FCECBE", borderLeft: "4px dashed #808080" };
+  if (status === "faltou") return { background: "#F8D8D5", borderLeft: "4px dashed #008000" };
+  if (status === "concluido" || status === "em_atendimento" || status === "chegou") return { background: "#C2E9D7", borderLeft: "4px dashed #008000" };
+  if (status === "confirmado") return { background: "#EEEEEE", borderLeft: "4px dashed #008000" };
+  return { background: "#F7F7F8", borderLeft: "4px dashed #D9DADF" };
 }
 
 function place<T extends { startMin: number; endMin: number }>(events: T[]) {
@@ -228,7 +228,7 @@ export function AgendaBoard({
         <button type="button" className="ag202-plus" aria-label="Novo Agendamento" onClick={() => { setNovo({ start: `${day}T08:00`, end: `${day}T08:30`, professionalId: personId !== "todos" ? personId : professionals[0]?.id ?? "" }); setChosenPatient(""); setQuery(""); }}>
           <span className="ms">add</span>
         </button>
-        <button type="button" className="ag202-plus" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">play_arrow</span></button>
+        <button type="button" className="ag202-plus" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">link</span></button>
       </div>
 
       {topo === "calendario" ? (

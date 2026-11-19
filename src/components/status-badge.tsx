@@ -54,14 +54,16 @@ const LABELS: Record<string, string> = {
   encaixe: "Encaixe",
 };
 
+export function statusLabel(value: string) {
+  if (LABELS[value]) return LABELS[value];
+  const words = value.replace(/[_-]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : value;
+}
+
 export function StatusBadge({ value }: { value: string }) {
   return (
     <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STYLES[value] ?? "bg-slate-100 text-slate-700"}`}>
-      {LABELS[value] ?? value}
+      {statusLabel(value)}
     </span>
   );
-}
-
-export function statusLabel(value: string) {
-  return LABELS[value] ?? value;
 }

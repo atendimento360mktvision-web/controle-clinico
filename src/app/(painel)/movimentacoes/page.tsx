@@ -97,7 +97,7 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
       {aba === "orcamentos" ? (
         <Panel>
           {budgets.map((budget) => (
-            <p key={budget.id} className="mb-2 text-sm">{label(clinicParts(budget.createdAt).isoDate)} · <Link className="text-[#0F4A9A]" href={`/orcamentos/${budget.id}`}>#{budget.number} {budget.title}</Link> · {names.get(budget.patientId)} · {people.get(budget.professionalId ?? "")} · {budget.status}</p>
+            <p key={budget.id} className="mb-2 flex flex-wrap items-center gap-2 text-sm">{label(clinicParts(budget.createdAt).isoDate)} · <Link className="text-[#0F4A9A]" href={`/orcamentos/${budget.id}`}>#{budget.number} {budget.title}</Link> · {names.get(budget.patientId)} · {people.get(budget.professionalId ?? "")} · <StatusBadge value={budget.status} /></p>
           ))}
           {budgets.length === 0 ? <p>Nenhum orçamento neste período.</p> : null}
         </Panel>
@@ -119,7 +119,7 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
                 <div>
                   <strong>Contrato {contract.number}</strong>
                   <p><Link href={`/pacientes/${contract.patientId}`} className="text-[#0F4A9A]">{names.get(contract.patientId)}</Link> · {people.get(budget?.professionalId ?? "")}</p>
-                  <p>{label(clinicParts(contract.createdAt).isoDate)} · {contract.signed ? "Assinado" : "Contrato não assinado pelo paciente"} · {contract.status}</p>
+                  <p className="flex flex-wrap items-center gap-2">{label(clinicParts(contract.createdAt).isoDate)} · {contract.signed ? "Assinado" : "Contrato não assinado pelo paciente"} · <StatusBadge value={contract.status} /></p>
                   <p>{items.length} procedimentos · {titles.length} títulos · {formatCents(contract.totalCents)}</p>
                 </div>
               </article>

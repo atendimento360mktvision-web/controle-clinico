@@ -193,9 +193,12 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
       <div className="chart-dim" />
       <div className="chart-float" role="dialog" aria-modal="true" aria-label={`Prontuário de ${patient.fullName}`}>
         <div className="chart-windowbar">
-          <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`} aria-label="Atualizar"><span className="ms">refresh</span></Link>
-          <Link href={`/pacientes/${id}`} aria-label="Mover pra área principal"><span className="ms">open_in_full</span></Link>
-          <Link href="/pacientes" aria-label="Fechar"><span className="ms">close</span></Link>
+          <strong>{patient.nickname || patient.fullName}</strong>
+          <div>
+            <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`}><span className="ms">refresh</span> Atualizar</Link>
+            <Link href={`/pacientes/${id}`}><span className="ms">open_in_full</span> Mover pra área principal</Link>
+            <Link href="/pacientes"><span className="ms">close</span> Fechar</Link>
+          </div>
         </div>
         <div className="chart">
           <div className="chart-head chart-idcard" style={{ gridColumn: "1 / -1" }}>

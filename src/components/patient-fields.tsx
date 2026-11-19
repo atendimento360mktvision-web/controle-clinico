@@ -24,18 +24,34 @@ export function PatientFields({
     lgpdConsent: boolean;
   };
 }) {
+  if (short) {
+    return (
+      <div className="grid gap-3 md:grid-cols-2" data-testid="patient-form">
+        <div className="grid gap-3">
+          <Field label="Nome completo"><input name="fullName" required className={controlClass} /></Field>
+          <Field label="Nome Social"><input name="socialName" className={controlClass} /></Field>
+          <Field label="Apelido"><input name="nickname" className={controlClass} /></Field>
+        </div>
+        <div className="grid gap-3">
+          <Field label="Sexo">
+            <select name="sex" defaultValue="masculino" className={controlClass}>
+              <option value="feminino">Feminino</option>
+              <option value="masculino">Masculino</option>
+              <option value="outro">Outro</option>
+            </select>
+          </Field>
+          <Field label="Data de Nascimento"><input name="birthDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>
+          <Field label="CPF"><input name="cpf" required inputMode="numeric" className={controlClass} /></Field>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-3 md:grid-cols-2" data-testid="patient-form">
       {patient ? <input type="hidden" name="id" value={patient.id} /> : null}
       <Field label="Nome completo">
         <input name="fullName" required defaultValue={patient?.fullName} className={controlClass} />
       </Field>
-      {short ? (
-        <>
-          <Field label="Nome Social"><input name="socialName" className={controlClass} /></Field>
-          <Field label="Apelido"><input name="nickname" className={controlClass} /></Field>
-        </>
-      ) : null}
       <Field label="CPF">
         <input name="cpf" required defaultValue={patient?.cpf ?? ""} inputMode="numeric" className={controlClass} />
       </Field>
@@ -43,14 +59,14 @@ export function PatientFields({
         <input name="birthDate" required placeholder="dd/mm/aaaa" defaultValue={patient?.birthDate ? patient.birthDate.split("-").reverse().join("/") : ""} className={controlClass} />
       </Field>
       <Field label="Sexo">
-        <select name="sex" defaultValue={patient?.sex ?? (short ? "masculino" : "")} className={controlClass}>
+        <select name="sex" defaultValue={patient?.sex ?? ""} className={controlClass}>
           <option value="">Não informado</option>
           <option value="feminino">Feminino</option>
           <option value="masculino">Masculino</option>
           <option value="outro">Outro</option>
         </select>
       </Field>
-      {short ? null : (
+      {(
         <>
       <Field label="Telefone do paciente">
         <input name="phone" required defaultValue={patient?.phone ?? ""} className={controlClass} placeholder="DDD e celular com 11 dígitos" />
