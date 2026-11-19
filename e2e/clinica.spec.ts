@@ -32,11 +32,12 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
 
   await page.getByTestId("nav-agenda").click();
   await expect(page.getByRole("heading", { name: "Agendamentos" })).toBeVisible({ timeout: 20_000 });
-  await page.locator(".ag202-card").first().click();
+  const card = page.locator(".ag202-card", { hasText: "ANA BEATRIZ" }).first();
+  await card.click();
   await expect(page.getByRole("button", { name: "Editar" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Editar" })).toHaveCount(0);
-  await page.locator(".ag202-card").first().click();
+  await card.click();
   await page.getByRole("heading", { name: "Agendamentos" }).click();
   await expect(page.getByRole("button", { name: "Editar" })).toHaveCount(0);
   await page.getByRole("button", { name: "Fila de Espera" }).click();

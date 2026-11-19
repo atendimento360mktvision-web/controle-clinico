@@ -53,7 +53,7 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
       </div>
       <Panel className="mb-4">
         <h2 className="mb-3 text-lg font-extrabold">{FILTERS.find(([value]) => value === status)?.[1] ?? "Procedimentos"}</h2>
-        <form className="grid max-w-3xl gap-3" method="get">
+        <form className="filter-row" method="get">
           <input type="hidden" name="status" value={status} />
           <label className="grid gap-1 text-sm">Período
             <select name="periodo" className={controlClass} defaultValue={params.periodo ?? ""}>
@@ -96,7 +96,7 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
                   <div className="mt-3">
                     <ActionForm action={writeOffProcedure} submitLabel="Dar baixa">
                       <input type="hidden" name="itemId" value={item.id} />
-                      <Field label="Data da execução"><input type="date" name="occurredOn" className={controlClass} /></Field>
+                      <Field label="Data da execução"><input name="occurredOn" placeholder="dd/mm/aaaa" className={controlClass} /></Field>
                       <Field label="Profissional">
                         <select name="professionalId" className={controlClass}>
                           {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}

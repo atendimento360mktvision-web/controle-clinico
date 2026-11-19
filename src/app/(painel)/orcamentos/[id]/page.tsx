@@ -48,7 +48,7 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
                   <div className="mt-3">
                     <ActionForm action={writeOffProcedure} submitLabel="Dar baixa">
                       <input type="hidden" name="itemId" value={item.id} />
-                      <Field label="Data"><input type="date" name="occurredOn" className={controlClass} /></Field>
+                      <Field label="Data"><input name="occurredOn" placeholder="dd/mm/aaaa" className={controlClass} /></Field>
                       <Field label="Profissional">
                         <select name="professionalId" className={controlClass}>
                           {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
@@ -85,8 +85,8 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
                 </ActionForm>
                 <ActionForm action={approveBudget} submitLabel="Aprovar e gerar contrato">
                   <input type="hidden" name="budgetId" value={budget.id} />
-                  <Field label="Início do contrato"><input type="date" name="startDate" required className={controlClass} /></Field>
-                  <Field label="Fim do contrato"><input type="date" name="endDate" required className={controlClass} /></Field>
+                  <Field label="Início do contrato"><input name="startDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>
+                  <Field label="Fim do contrato"><input name="endDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="signed" value="sim" /> Contrato assinado antes de iniciar</label>
                 </ActionForm>
                 <ActionForm action={setBudgetStatus} submitLabel="Recusar">

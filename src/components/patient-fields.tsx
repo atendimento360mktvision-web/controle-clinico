@@ -40,7 +40,7 @@ export function PatientFields({
         <input name="cpf" required defaultValue={patient?.cpf ?? ""} inputMode="numeric" className={controlClass} />
       </Field>
       <Field label="Nascimento">
-        <input name="birthDate" type="date" required defaultValue={patient?.birthDate ?? ""} className={controlClass} />
+        <input name="birthDate" required placeholder="dd/mm/aaaa" defaultValue={patient?.birthDate ? patient.birthDate.split("-").reverse().join("/") : ""} className={controlClass} />
       </Field>
       <Field label="Sexo">
         <select name="sex" defaultValue={patient?.sex ?? (short ? "masculino" : "")} className={controlClass}>

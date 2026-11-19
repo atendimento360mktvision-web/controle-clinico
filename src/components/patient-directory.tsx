@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL } from "@/lib/constants";
-import { clinicParts, formatCents } from "@/lib/format";
+import { clinicParts, displayChartNumber, formatCents, formatCpf, formatDay, formatIsoDate, toIsoDate } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { ScreenTools } from "@/components/screen-tools";
@@ -33,8 +33,10 @@ export async function PatientDirectory({
   );
   const alerted = new Set(bundle.alerts.map((alert) => alert.patientId));
   const lastProfessional = new Map<string, string>();
+  const lastVisit = new Map<string, Date>();
   for (const appointment of [...bundle.appointments].sort((a, b) => b.startAt.getTime() - a.startAt.getTime())) {
     if (!lastProfessional.has(appointment.patientId)) lastProfessional.set(appointment.patientId, appointment.professionalId);
+    if (!lastVisit.has(appointment.patientId)) lastVisit.set(appointment.patientId, appointment.startAt);
   }
   const balanceOf = (patientId: string) => bundle.payments.filter((payment) => payment.patientId === patientId && payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0);
   const rows = bundle.patients.filter((patient) => {
@@ -43,8 +45,8 @@ export async function PatientDirectory({
     if (params.origem && patient.origin !== params.origem) return false;
     if (params.sexo && patient.sex !== params.sexo) return false;
     if (params.cidade && !(patient.city ?? "").toLowerCase().includes(params.cidade.toLowerCase())) return false;
-    if (params.nascDe && (!patient.birthDate || patient.birthDate < params.nascDe)) return false;
-    if (params.nascAte && (!patient.birthDate || patient.birthDate > params.nascAte)) return false;
+    if (params.nascDe && (!patient.birthDate || patient.birthDate < toIsoDate(params.nascDe))) return false;
+    if (params.nascAte && (!patient.birthDate || patient.birthDate > toIsoDate(params.nascAte))) return false;
     if (params.lgpd === "sim" && !patient.lgpdConsent) return false;
     if (params.lgpd === "nao" && patient.lgpdConsent) return false;
     if (params.filtro === "sem-agendamento" && future.has(patient.id)) return false;
@@ -54,7 +56,7 @@ export async function PatientDirectory({
     if (params.profissional && lastProfessional.get(patient.id) !== params.profissional) return false;
     const group = GROUPS.find(([label]) => label === letter);
     if (group && !group[1].includes(patient.fullName.trim().charAt(0).toUpperCase())) return false;
-    if (params.prontuario && !(patient.chartNumber ?? "").includes(params.prontuario)) return false;
+    if (params.prontuario && !displayChartNumber(patient.chartNumber, patient.id).includes(params.prontuario.replace(/\D/g, ""))) return false;
     if (params.etiqueta && !(patient.tagNumber ?? "").toLowerCase().includes(params.etiqueta.toLowerCase())) return false;
     if (params.cpf && !(patient.cpf ?? "").includes(params.cpf.replace(/\D/g, ""))) return false;
     if (params.email && !(patient.email ?? "").toLowerCase().includes(params.email.toLowerCase())) return false;
@@ -81,8 +83,8 @@ export async function PatientDirectory({
     if (params.balanca === "negativa" && balance <= 0) return false;
     if (params.balanca === "zerada" && balance !== 0) return false;
     if (params.balanca === "positiva" && balance >= 0) return false;
-    if (params.cadDe && clinicParts(patient.createdAt).isoDate < params.cadDe) return false;
-    if (params.cadAte && clinicParts(patient.createdAt).isoDate > params.cadAte) return false;
+    if (params.cadDe && clinicParts(patient.createdAt).isoDate < toIsoDate(params.cadDe)) return false;
+    if (params.cadAte && clinicParts(patient.createdAt).isoDate > toIsoDate(params.cadAte)) return false;
     return true;
   });
   const month = new Date().toISOString().slice(5, 7);
@@ -113,7 +115,7 @@ export async function PatientDirectory({
         <Link href={href({ aba: "aniversariantes" })} className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
         <Link href={href({ aba: "lgpd" })} className={aba === "lgpd" ? "is-on" : ""}>LGPD</Link>
         <Link href={href({ aba: "questionarios" })} className={aba === "questionarios" ? "is-on" : ""}>Questionários</Link>
-        <span className={ctx.role === "administrador" ? "" : "is-locked"} title="Somente Usuário Administrador">Integrações</span>
+        <span className="is-locked" title="Somente Usuário Administrador">Integrações</span>
       </div>
       {aba === "aniversariantes" ? (
         <Panel>
@@ -154,6 +156,8 @@ export async function PatientDirectory({
       {aba === "pesquisar" ? (
         <div className="screen-split">
           <nav className="letter-nav" aria-label="Letras">
+            <Link href={href({ modo: null })} className={!advanced ? "is-on" : ""}>Pesquisa simples</Link>
+            <Link href={href({ modo: "avancada" })} className={advanced ? "is-on" : ""}>Pesquisa avançada</Link>
             {GROUPS.map(([label]) => (
               <Link key={label} href={href({ letra: label })} className={letter === label ? "is-on" : ""}>{label}</Link>
             ))}
@@ -161,10 +165,6 @@ export async function PatientDirectory({
           <div>
             <Panel className="mb-4">
               <form className="grid gap-2">
-                <div className="flex gap-2">
-                  <Link href={href({ modo: null })} className={!advanced ? "co-btn" : "co-btn ghost"}>Pesquisa simples</Link>
-                  <Link href={href({ modo: "avancada" })} className={advanced ? "co-btn" : "co-btn ghost"}>Pesquisa avançada</Link>
-                </div>
                 {advanced ? <input type="hidden" name="modo" value="avancada" /> : null}
                 {letter ? <input type="hidden" name="letra" value={letter} /> : null}
                 <div className="grid gap-2 md:grid-cols-4">
@@ -201,8 +201,8 @@ export async function PatientDirectory({
                       <input name="telefone" defaultValue={params.telefone ?? ""} placeholder="Telefone" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
                       <select name="situacaoClinica" defaultValue={params.situacaoClinica ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Situação Clínica</option><option value="tratamento">Em Tratamento</option><option value="inicio">Aguardando Início</option></select>
                       <select name="cadastral" defaultValue={params.cadastral ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm"><option value="">Situação Cadastral</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select>
-                      <input name="cadDe" type="date" defaultValue={params.cadDe ?? ""} aria-label="Cadastramento a partir de" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
-                      <input name="cadAte" type="date" defaultValue={params.cadAte ?? ""} aria-label="Cadastramento até" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <input name="cadDe" placeholder="dd/mm/aaaa" defaultValue={params.cadDe ?? ""} aria-label="Cadastramento a partir de" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <input name="cadAte" placeholder="dd/mm/aaaa" defaultValue={params.cadAte ?? ""} aria-label="Cadastramento até" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
                       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="orto" value="sim" defaultChecked={params.orto === "sim"} /> Manutenção Ortodôntica</label>
                       <select name="sexo" defaultValue={params.sexo ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
                         <option value="">Sexo</option>
@@ -211,8 +211,8 @@ export async function PatientDirectory({
                         <option value="outro">Outro</option>
                       </select>
                       <input name="cidade" defaultValue={params.cidade ?? ""} placeholder="Cidade" className="h-9 rounded-lg border border-[#C9D0D6] px-2.5 text-sm" />
-                      <input name="nascDe" type="date" defaultValue={params.nascDe ?? ""} aria-label="Nascimento a partir de" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
-                      <input name="nascAte" type="date" defaultValue={params.nascAte ?? ""} aria-label="Nascimento até" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <input name="nascDe" placeholder="dd/mm/aaaa" defaultValue={params.nascDe ?? ""} aria-label="Nascimento a partir de" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
+                      <input name="nascAte" placeholder="dd/mm/aaaa" defaultValue={params.nascAte ?? ""} aria-label="Nascimento até" className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm" />
                       <select name="lgpd" defaultValue={params.lgpd ?? ""} className="h-9 rounded-lg border border-[#C9D0D6] px-2 text-sm">
                         <option value="">LGPD</option>
                         <option value="sim">Com consentimento</option>
@@ -241,10 +241,9 @@ export async function PatientDirectory({
                     <i>{patient.fullName.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</i>
                     <div>
                       <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
-                      <p><span className="count-seal">{patient.chartNumber ?? "000000"}</span> {patient.nickname ?? ""}</p>
-                      <p className="text-sm">{patient.cpf ?? "sem CPF"} · {patient.birthDate ? patient.birthDate.split("-").reverse().join("/") : "sem aniversário"}</p>
-                      <p className="text-sm italic text-[#8e909a]">{patient.birthDate ? `há ${new Date().getUTCFullYear() - Number(patient.birthDate.slice(0, 4))} anos` : ""}</p>
-                      <p className="text-sm italic text-[#c47b12]">{lastProfessional.get(patient.id) ? "último atendimento registrado" : "sem atendimento"}</p>
+                      <p><span className="count-seal">{displayChartNumber(patient.chartNumber, patient.id)}</span> {patient.nickname ?? ""}</p>
+                      <p className="text-sm">{patient.cpf ? formatCpf(patient.cpf) : "sem CPF"} · {formatIsoDate(patient.birthDate)}</p>
+                      <p className="text-sm italic text-[#c47b12]">{lastVisit.get(patient.id) ? formatDay(lastVisit.get(patient.id)!) : "sem atendimento"}</p>
                     </div>
                     <div className="patient-actions">
                       <Link href={`/pacientes/${patient.id}`}>Prontuário</Link>

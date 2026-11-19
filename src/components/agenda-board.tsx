@@ -320,7 +320,7 @@ export function AgendaBoard({
                 {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
               </select>
             </Field>
-            <Field label="Data preferida"><input type="date" name="preferredDate" className={controlClass} /></Field>
+            <Field label="Data preferida"><input name="preferredDate" placeholder="dd/mm/aaaa" className={controlClass} /></Field>
             <Field label="Observação"><input name="notes" className={controlClass} /></Field>
           </ActionForm>
         </section>
@@ -336,7 +336,7 @@ export function AgendaBoard({
             {searchOpen ? (
               <form className="ag202-search" onSubmit={(event) => event.preventDefault()}>
                 <h2>Pesquisar Agendamentos</h2>
-                <label>Período<input type="date" /> <input type="date" /></label>
+                <label>Período<input placeholder="dd/mm/aaaa" /> <input placeholder="dd/mm/aaaa" /></label>
                 <label>Nome do Paciente<input placeholder="Pesquisar Paciente" /></label>
                 <label>Dentista<select>{professionals.map((person) => <option key={person.id}>{person.name}</option>)}</select></label>
                 <label>Tipo de Atendimento<select>{APPOINTMENT_TYPES.map((type) => <option key={type}>{APPOINTMENT_TYPE_LABEL[type]}</option>)}</select></label>

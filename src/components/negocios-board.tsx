@@ -52,7 +52,7 @@ export function NegociosBoard({ deals, aba }: { deals: DealCard[]; aba: string }
         <input name="value" placeholder="Valor" className="h-9 w-28 rounded-lg border px-2" />
         <button className="co-btn" type="submit">Cadastrar</button>
       </form>
-      <div className="flow-cols" style={{ gridTemplateColumns: "repeat(5, minmax(160px, 1fr))" }}>
+      <div className="flow-cols negocios-cols">
         {STAGES.map(([id, label]) => (
           <section
             key={id}
@@ -71,7 +71,7 @@ export function NegociosBoard({ deals, aba }: { deals: DealCard[]; aba: string }
             <h2>{label} <span className="count-seal">{deals.filter((deal) => deal.stage === id).length}</span></h2>
             <div className="flow-scroll">
               {deals.filter((deal) => deal.stage === id).map((deal) => (
-                <article key={deal.id} className="flow-card" draggable onDragStart={(event) => { setDrag(deal.id); event.dataTransfer.setData("text/plain", deal.id); }}>
+                <article key={deal.id} className="flow-card deal-card" draggable onDragStart={(event) => { setDrag(deal.id); event.dataTransfer.setData("text/plain", deal.id); }}>
                   <strong>{deal.contactName}</strong>
                   <p>{formatCents(deal.valueCents)}</p>
                   <p className="text-xs text-[#8e909a]">{deal.ownerName}</p>

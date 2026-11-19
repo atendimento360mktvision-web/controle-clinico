@@ -34,6 +34,56 @@ export function onlyDigits(value: string) {
   return value.replace(/\D/g, "");
 }
 
+export function toIsoDate(value: string) {
+  const trimmed = value.trim();
+  const br = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  return trimmed;
+}
+
+export function formatIsoDate(value: string | null | undefined) {
+  if (!value) return "—";
+  const iso = toIsoDate(value);
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
+export function ageLabel(value: string | null | undefined) {
+  const iso = toIsoDate(value ?? "");
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return "";
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const now = clinicParts(new Date());
+  let years = now.year - year;
+  let months = now.month - month;
+  let days = now.day - day;
+  if (days < 0) {
+    months -= 1;
+    const previous = new Date(Date.UTC(now.year, now.month - 1, 0)).getUTCDate();
+    days += previous;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  return `${years} anos, ${months} meses e ${days} dias`;
+}
+
+export function chartFromId(id: string) {
+  const step = BigInt(33);
+  const mod = BigInt("4294967296");
+  let hash = BigInt(0);
+  for (const char of id) hash = (hash * step + BigInt(char.charCodeAt(0))) % mod;
+  return String(BigInt(100000) + (hash % BigInt(900000))).padStart(6, "0");
+}
+
+export function displayChartNumber(stored: string | null | undefined, id: string) {
+  if (stored && /^\d{6}$/.test(stored) && stored !== "000000") return stored;
+  return chartFromId(id);
+}
+
 export function formatCpf(value: string) {
   const digits = onlyDigits(value).slice(0, 11);
   return digits

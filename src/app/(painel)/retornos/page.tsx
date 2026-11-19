@@ -74,7 +74,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
                 {bundle.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
               </select>
             </Field>
-            <Field label="Data"><input type="date" name="dueDate" required className={controlClass} /></Field>
+            <Field label="Data"><input name="dueDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>
             <Field label="Motivo"><input name="reason" required className={controlClass} /></Field>
           </ActionForm>
         </Panel>

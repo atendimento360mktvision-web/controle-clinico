@@ -3,7 +3,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { can } from "@/lib/permissions";
-import { parseClinicDateTime, parseMoneyToCents, todayISO, zonedParts } from "@/lib/format";
+import { parseClinicDateTime, parseMoneyToCents, todayISO, toIsoDate, zonedParts } from "@/lib/format";
 import {
   absenceIssues,
   baixaIssues,
@@ -27,7 +27,7 @@ function patientInput(formData: FormData): PatientInput {
   return {
     fullName: str(formData, "fullName"),
     cpf: str(formData, "cpf"),
-    birthDate: str(formData, "birthDate"),
+    birthDate: toIsoDate(str(formData, "birthDate")),
     phone: str(formData, "phone"),
     email: str(formData, "email"),
     origin: str(formData, "origin"),
@@ -372,7 +372,7 @@ export async function addWaiting(formData: FormData): Promise<ActionResult> {
     clinicId: access.ctx.clinic.id,
     patientId: patient.id,
     professionalId: str(formData, "professionalId") || null,
-    preferredDate: str(formData, "preferredDate") || null,
+    preferredDate: toIsoDate(str(formData, "preferredDate")) || null,
     notes: str(formData, "notes") || null,
     status: "aguardando",
   });
@@ -672,7 +672,7 @@ export async function createBudget(formData: FormData): Promise<ActionResult> {
     number,
     title: str(formData, "title") || name,
     status: "em_aberto",
-    validUntil: str(formData, "validUntil") || null,
+    validUntil: toIsoDate(str(formData, "validUntil")) || null,
     notes: null,
     lastFollowUpAt: now,
     createdAt: now,
@@ -812,8 +812,8 @@ export async function approveBudget(formData: FormData): Promise<ActionResult> {
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const clinic = access.ctx.clinic;
   const id = str(formData, "budgetId");
-  const startDate = str(formData, "startDate");
-  const endDate = str(formData, "endDate");
+  const startDate = toIsoDate(str(formData, "startDate"));
+  const endDate = toIsoDate(str(formData, "endDate"));
   const problems = contractDateIssues(startDate, endDate);
   if (str(formData, "signed") !== "sim") {
     problems.push("O contrato precisa estar assinado antes de iniciar o tratamento.");
@@ -888,7 +888,7 @@ export async function writeOffProcedure(formData: FormData): Promise<ActionResul
   if (!access.ctx?.clinic || !access.ctx.role) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const clinic = access.ctx.clinic;
   const itemId = str(formData, "itemId");
-  const occurredOn = str(formData, "occurredOn") || todayISO();
+  const occurredOn = toIsoDate(str(formData, "occurredOn")) || todayISO();
   const [item] = await db.select().from(schema.budgetItems).where(eq(schema.budgetItems.id, itemId)).limit(1);
   if (!item) return { ok: false, error: "Procedimento não encontrado." };
   const [budget] = await db
@@ -963,7 +963,7 @@ export async function saveReturn(formData: FormData): Promise<ActionResult> {
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const patient = await patientInClinic(access.ctx.clinic.id, str(formData, "patientId"));
   if (!patient) return { ok: false, error: "Paciente não encontrado." };
-  const dueDate = str(formData, "dueDate");
+  const dueDate = toIsoDate(str(formData, "dueDate"));
   const reason = str(formData, "reason");
   if (!dueDate || reason.length < 3) return { ok: false, error: "Informe a data e o motivo do retorno." };
   const id = crypto.randomUUID();

@@ -11,6 +11,7 @@ type Match = { id: string; fullName: string; cpf: string | null; phone: string |
 
 export function NewPatientWizard() {
   const [step, setStep] = useState<1 | 2>(1);
+  const [field, setField] = useState<"nome" | "cpf" | "telefone">("nome");
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<Match[] | null>(null);
 
@@ -31,9 +32,16 @@ export function NewPatientWizard() {
               setMatches(await findDuplicatePatients(data));
             }}
           >
+            <div className="segmented" role="tablist" aria-label="Campo da pesquisa">
+              {(["nome", "cpf", "telefone"] as const).map((item) => (
+                <button key={item} type="button" className={field === item ? "is-on" : ""} onClick={() => setField(item)}>
+                  {item === "nome" ? "Nome" : item === "cpf" ? "CPF" : "Telefone"}
+                </button>
+              ))}
+            </div>
             <label className="grid gap-1 text-sm">
-              Nome, CPF ou telefone
-              <input value={query} onChange={(event) => setQuery(event.target.value)} className="h-9 rounded-lg border border-[#C9D0D6] px-2.5" required minLength={2} />
+              {field === "nome" ? "Nome" : field === "cpf" ? "CPF" : "Telefone"}
+              <input value={query} onChange={(event) => setQuery(event.target.value)} className="h-9 rounded-lg border border-[#C9D0D6] px-2.5" required minLength={2} placeholder={field === "cpf" ? "000.000.000-00" : field === "telefone" ? "(00) 00000-0000" : "Nome do paciente"} />
             </label>
             <div className="flex flex-wrap gap-2">
               <button type="submit" className="co-btn">Pesquisar duplicados</button>
@@ -54,7 +62,7 @@ export function NewPatientWizard() {
         </Panel>
       ) : (
         <Panel>
-          <button type="button" className="mb-3 text-sm text-[#0F4A9A]" onClick={() => setStep(1)}>Voltar à pesquisa</button>
+          <Link href="/pacientes" className="co-btn ghost mb-3">× Fechar</Link>
           <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}">
             <input type="hidden" name="cadastroCurto" value="1" />
             <input type="hidden" name="lgpdConsent" value="on" />

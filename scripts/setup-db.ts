@@ -807,6 +807,7 @@ async function main() {
     console.log("Schema aplicado. Seed ignorado porque já existe organização. Use --reset para recarregar a demonstração.");
   }
   await seedFluxos();
+  await sql.unsafe(`UPDATE patients SET chart_number = chart_from_id(id) WHERE chart_number IS NULL OR chart_number = '' OR chart_number = '000000'`);
   await ensureLuiz();
   await sql.end();
 }

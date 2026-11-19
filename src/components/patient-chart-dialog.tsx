@@ -4,9 +4,8 @@ import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
 import { can } from "@/lib/permissions";
-import { formatCents, formatDateTime, formatPhone } from "@/lib/format";
+import { ageLabel, displayChartNumber, formatCents, formatDateTime, formatIsoDate, formatPhone } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
-import { ChartActions } from "@/components/chart-actions";
 import { ChartEditor } from "@/components/chart-editor";
 import { EmptyState, Field, Panel, controlClass } from "@/components/fields";
 import { PatientFields } from "@/components/patient-fields";
@@ -141,8 +140,8 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
               <i>{initials}</i>
               <div>
                 <h1 className="co-title">{patient.fullName}</h1>
-                <p>{patient.chartNumber ?? "000000"} {patient.nickname ? `· ${patient.nickname}` : ""}</p>
-                <p>{patient.birthDate ?? "—"}</p>
+                <p>{displayChartNumber(patient.chartNumber, patient.id)} {patient.nickname ? `· ${patient.nickname}` : ""}</p>
+                <p>{patient.birthDate ? `${formatIsoDate(patient.birthDate)} · ${ageLabel(patient.birthDate)}` : "—"}</p>
                 <p className="finance-seal">Responsável Financeiro: {patient.guardianName || patient.fullName}</p>
               </div>
             </div>
@@ -153,9 +152,8 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec }: { id:
               <Link href="/agenda" className="round blue" aria-label="Agenda"><span className="ms">calendar_month</span></Link>
               <Link href="/conversas" className="round green" aria-label="Conversas"><span className="ms">chat</span></Link>
             </div>
-            <ChartActions patientId={patient.id} />
+            <p className="chart-last">Último Atendimento: {visits[0] ? `${formatDateTime(visits[0].startAt)} · ${professional.get(visits[0].professionalId) ?? ""}` : "—"} <Link href={href("historico", "visitas")}>Acessar</Link> <Link href="/agenda">+</Link></p>
           </div>
-          <p className="chart-last">Último Atendimento: {visits[0] ? `${formatDateTime(visits[0].startAt)} · ${professional.get(visits[0].professionalId) ?? ""}` : "—"} <Link href={href("historico", "visitas")}>Acessar</Link> <Link href="/agenda">+</Link></p>
           <div className="chart-tabs">
             {TABS.filter(([key]) => key !== "financeiro" || finance).map(([key, label]) => (
               <Link key={key} href={href(key, MENUS[key][0][0])} className={aba === key ? "is-on" : ""}>{label}</Link>

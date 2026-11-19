@@ -102,7 +102,17 @@ export async function loadHomeView(): Promise<HomeView | null> {
     done,
     total: ROUTINES.length,
     dash: (done / ROUTINES.length) * 97,
-    official: official.map((alert, index) => ({ key: `${alert.code}-${alert.patientId}-${index}`, owner: alert.owner, title: alert.title, line: line(alert) })),
+    official: [...official.reduce((map, alert) => {
+      const current = map.get(alert.code) ?? { owner: alert.owner, title: alert.title, lines: [] as string[] };
+      current.lines.push(line(alert));
+      map.set(alert.code, current);
+      return map;
+    }, new Map<string, { owner: string; title: string; lines: string[] }>()).entries()].map(([code, alert]) => ({
+      key: code,
+      owner: alert.owner,
+      title: alert.title,
+      line: alert.lines.length > 1 ? `${alert.lines.length} pacientes. ${alert.lines[0]}` : alert.lines[0],
+    })),
     extra: extra.map((alert, index) => ({ key: `${alert.code}-${index}`, owner: alert.owner, title: alert.title, line: line(alert) })),
     birthdays: birthdays.map((patient) => ({ id: patient.id, label: `${patient.fullName} · ${patient.birthDate?.slice(8, 10)}/${patient.birthDate?.slice(5, 7)}` })),
     events: [...bundle.appointments].sort((a, b) => b.startAt.getTime() - a.startAt.getTime()).slice(0, 8).map((appointment) => ({

@@ -39,7 +39,10 @@ export function HomeScreen() {
           <h1 className="co-title home-hi">{`${view.hello}, ${view.firstName}`}</h1>
           <p className="home-access"><strong>{view.accessCount}</strong> {accessLabel}</p>
           <p className="home-sub">{`O último foi nesta sessão (de um outro ip ${view.ip}).`}</p>
-          <div className="profile-bar" aria-label="Percentual de cadastro"><span style={{ width: `${view.profilePercent}%` }} />{view.profilePercent}%</div>
+          <div className="profile-meter">
+            <div className="profile-bar" aria-label="Percentual de cadastro"><span style={{ width: `${view.profilePercent}%` }} /></div>
+            <strong>{view.profilePercent}%</strong>
+          </div>
           {view.missingFields.length > 0 ? (
             <button type="button" className="profile-warn" onClick={() => setProfileOpen((value) => !value)}>
               Seu cadastro está incompleto ▾

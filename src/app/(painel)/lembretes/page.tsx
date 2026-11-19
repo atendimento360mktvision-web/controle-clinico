@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { staffReminders } from "@/db/schema";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { formatDateTime } from "@/lib/format";
@@ -13,6 +16,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
   if (!ctx?.clinic) return null;
   const filtro = (await searchParams).filtro ?? "pendentes";
   const bundle = await loadBundle(ctx.clinic.id);
+  const team = await db.select().from(staffReminders).where(eq(staffReminders.clinicId, ctx.clinic.id)).orderBy(desc(staffReminders.createdAt));
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   const reminders = bundle.reminders.filter((reminder) => {
     if (filtro === "coordenacao") return reminder.body.toLowerCase().includes("coordenação");
@@ -41,12 +45,22 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
           <p className="text-sm text-[#5C6B78]">Também marca retornos pendentes vencidos. A rotina diária faz o mesmo uma vez por dia.</p>
         </ActionForm>
       </Panel>
-      {reminders.length === 0 ? (
+      {filtro === "pendentes" ? team.map((reminder) => (
+        <Panel key={reminder.id} className="mb-3">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="font-medium">Equipe · {reminder.authorName}</p>
+            <StatusBadge value="pendente" />
+          </div>
+          <p className="text-sm text-[#173942]">{reminder.body}</p>
+          <p className="mt-2 text-xs text-[#5C6B78]">{formatDateTime(reminder.createdAt)}</p>
+        </Panel>
+      )) : null}
+      {reminders.length === 0 && (filtro !== "pendentes" || team.length === 0) ? (
         <div className="empty-search">
           <span className="ms">search</span>
           <p>Nenhum lembrete neste filtro</p>
         </div>
-      ) : (
+      ) : reminders.length === 0 ? null : (
         <div className="grid gap-3">
           {reminders.map((reminder) => (
             <Panel key={reminder.id}>

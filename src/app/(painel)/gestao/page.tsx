@@ -109,8 +109,10 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
             <input type="hidden" name="aba" value="aquisicao" />
             <label>Período <select name="mes" defaultValue={month}>{Array.from({ length: 12 }, (_, index) => {
               const [year, monthNumber] = today.split("-").map(Number);
-              const cursor = new Date(Date.UTC(year, monthNumber - 1 - index, 1)).toISOString().slice(0, 7);
-              return <option key={cursor} value={cursor}>{cursor}</option>;
+              const cursorDate = new Date(Date.UTC(year, monthNumber - 1 - index, 1));
+              const cursor = cursorDate.toISOString().slice(0, 7);
+              const label = `${["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"][cursorDate.getUTCMonth()]}/${cursorDate.getUTCFullYear()}`;
+              return <option key={cursor} value={cursor}>{label}</option>;
             })}</select></label>
             <button type="submit">Download</button>
           </form>
@@ -122,7 +124,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
           {funil === "funis" ? (
             <>
               <h2>Conversão Financeira - {financeRate}%</h2>
-              <div className="dash-period">
+              <div className="day-pills">
                 {[15, 30, 60, 90, 120].map((value) => (
                   <Link key={value} href={`/gestao?aba=aquisicao&dias=${value}`} className={dias === value ? "is-on" : ""}>{value}</Link>
                 ))}
