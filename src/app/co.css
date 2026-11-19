@@ -265,7 +265,7 @@ body {
 .dash-menu { position: absolute; z-index: 3; right: 8px; top: 36px; display: grid; background: #fff; border: 1px solid #e6e8ee; border-radius: 8px; }
 .dash-menu button { text-align: left; padding: 6px 10px; }
 .flow-chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
-.flow-plot { height: 280px; min-width: 0; }
+.flow-plot { height: 420px; min-width: 0; }
 .recharts-legend-item svg,
 .recharts-legend-icon { width: 12px !important; height: 12px !important; display: inline-block !important; }
 .recharts-default-legend { font-family: Inter, sans-serif; font-size: 12px; }
@@ -319,7 +319,9 @@ body {
 .dash-cards .is-olive b { color: #6b7c32; }
 .dash-cards .is-red b { color: #cc1233; }
 .dash-cards em { display: block; color: #2267b8; font-style: normal; font-weight: 700; }
-.dash-cards span { display: block; margin-top: 10px; color: #8e909a; font-size: 13px; }
+.dash-cards article > span { display: block; margin-top: 10px; color: #8e909a; font-size: 13px; }
+.dash-cards header button { width: 28px; height: 28px; border-radius: 8px; color: #5e6278; font-weight: 800; }
+.dash-menu { z-index: 8; min-width: 160px; box-shadow: var(--shadow-200); }
 .flow-side article { display: flex; align-items: center; justify-content: space-between; }
 .bar-row { display: grid; grid-template-columns: 160px 1fr 40px; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
 .bar-row i { display: block; height: 10px; border-radius: 999px; background: #2267b8; }
@@ -805,7 +807,7 @@ html.is-window .co-workspace { margin: 0; }
 .chart-stage { position: relative; min-height: 70vh; }
 .chart-under { filter: blur(1px); opacity: .55; padding: 8px; }
 .chart-dim { position: fixed; z-index: 34; top: 64px; right: 265px; bottom: 0; left: 64px; background: rgba(8, 18, 36, .28); }
-.chart-float { position: fixed; z-index: 35; top: 52px; left: 76px; width: min(1040px, calc(100vw - 360px)); bottom: 0; overflow: auto; border-radius: 16px 16px 0 0; background: white; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+.chart-float { position: fixed; z-index: 35; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(980px, calc(100vw - 48px)); height: min(760px, calc(100vh - 48px)); overflow: auto; border-radius: 16px; background: white; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
 .flow-col { background: #fff; border: 1px solid #e6e8ee; border-top-width: 3px; border-radius: 12px; padding: 8px; min-height: 420px; }
 .flow-col:nth-child(1) { border-top-color: #7aa2d6; }
 .flow-col:nth-child(2) { border-top-color: #e2b15a; }
@@ -850,7 +852,8 @@ html.is-window .co-workspace { margin: 0; }
 .ag202-side .person i { width: 34px; height: 34px; border-radius: 99px; display: grid; place-items: center; color: #fff; background: linear-gradient(180deg, #7da9d8, #2267b8); position: relative; }
 .ag202-side .person i:after { content: ""; position: absolute; right: 0; bottom: 0; width: 8px; height: 8px; border-radius: 99px; background: #3bac4d; border: 1.5px solid #fff; }
 .ag202-side .person span { display: grid; }
-.ag202-side .person small { font-size: 11px; color: #8e909a; font-weight: 600; }
+.ag202-side .person small { font-size: 11px; color: #8e909a; font-weight: 700; text-transform: uppercase; }
+.ag202-side .person i:after { background: #e39b3b; }
 .ag202-side .person em { margin-left: auto; min-width: 20px; border-radius: 999px; background: #2267b8; color: #fff; font-style: normal; font-size: 10px; text-align: center; padding: 1px 6px; }
 .ag202-gridbar { justify-content: space-between; padding: 6px 0; }
 .ag202-view { display: flex; gap: 4px; }
@@ -990,7 +993,7 @@ html.is-window .co-workspace { margin: 0; }
 .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
 .kpi { background: white; border-radius: 12px; padding: 10px 12px; border-top: 3px solid #d9dadf; }
 .kpi b { display: block; font-size: 22px; }
-.flow-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.flow-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .seal-ok { display: inline-block; border-radius: 999px; background: #e5f6e8; color: #217a32; font-size: 11px; font-weight: 800; padding: 2px 8px; }
 .co-nav span.is-locked, .co-nav span.is-muted { display: flex; align-items: center; gap: 8px; padding: 8px 10px; color: rgba(255,255,255,.35); font-size: 13px; }
 .co-recent a { font-size: 12px; font-weight: 600; }
@@ -1117,6 +1120,18 @@ html.is-window .co-workspace { margin: 0; }
 .chart-last-actions a { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 1px solid #c9d0d6; border-radius: 8px; background: #fff; font-weight: 700; }
 .cadastro-modal { position: relative; z-index: 40; }
 .cadastro-pop { position: fixed; z-index: 40; top: 72px; left: calc(64px + (100vw - 64px - 265px) / 2); transform: translateX(-50%); width: min(860px, calc(100vw - 380px)); }
+.budget-pop { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.budget-pop .cadastro-modal { pointer-events: auto; width: min(720px, calc(100vw - 48px)); max-height: calc(100vh - 64px); overflow: auto; margin: 0; }
+.chart-alerts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.chart-alerts p { margin: 0; border-radius: 999px; background: #fff6e8; color: #8a5a12; padding: 3px 8px; font-size: 12px; font-weight: 700; }
+.birthday-card { border-radius: 12px; background: #f4f7fb; padding: 12px; }
+.birthday-card ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.birthday-card li { display: flex; align-items: center; gap: 10px; }
+.birthday-card li span { display: grid; width: 42px; text-align: center; color: #0f4a9a; }
+.birthday-card li strong { font-size: 18px; line-height: 1; }
+.donut-wrap.is-compact { width: 72px; height: 72px; margin: 0 0 8px auto; }
+.donut-wrap.is-compact .donut { width: 72px; height: 72px; }
+.donut-wrap.is-compact strong { top: 26px; font-size: 14px; }
 .round.blue, .round.green, .round.teal, .round.navy { color: #fff; }
 .chart-round .round.blue, .chart-round .round.green { background: transparent; }
 .chart-round .round.blue { color: #2267b8; border: 1px solid #2267b8; }

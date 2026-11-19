@@ -79,10 +79,12 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
             <h2 className="mb-3 font-semibold text-[#0B244C]">Andamento</h2>
             {budget.status !== "contratado" ? (
               <div className="grid gap-3">
-                <ActionForm action={setBudgetStatus} submitLabel="Enviar para aprovação">
-                  <input type="hidden" name="budgetId" value={budget.id} />
-                  <input type="hidden" name="status" value="aguardando_aprovacao" />
-                </ActionForm>
+                {budget.status === "aguardando_aprovacao" ? null : (
+                  <ActionForm action={setBudgetStatus} submitLabel="Enviar para aprovação">
+                    <input type="hidden" name="budgetId" value={budget.id} />
+                    <input type="hidden" name="status" value="aguardando_aprovacao" />
+                  </ActionForm>
+                )}
                 <ActionForm action={approveBudget} submitLabel="Aprovar e gerar contrato">
                   <input type="hidden" name="budgetId" value={budget.id} />
                   <Field label="Início do contrato"><input name="startDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>

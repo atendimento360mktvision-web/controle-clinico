@@ -67,16 +67,16 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
         <p className="home-lead">Análise dos últimos 15 dias</p>
         <div className="flow-chart-grid">
           <div className="flow-plot">
-            <ResponsiveContainer width="100%" height={280}>
-              <LineChart data={data.days} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <ResponsiveContainer width="100%" height={420}>
+              <LineChart data={data.days} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="#e6e8ee" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} width={28} tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} width={32} tick={{ fontSize: 11 }} />
                 <Legend />
-                <Line type="monotone" dataKey="agendados" name="Agendados" stroke="#3BAC4D" strokeWidth={1.5} dot={false} />
-                <Line type="monotone" dataKey="faltas" name="Faltas" stroke="#CC1233" strokeWidth={1.5} dot={false} />
-                <Line type="monotone" dataKey="atendidos" name="Atendidos" stroke="#2267B8" strokeWidth={1.5} dot={false} />
-                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={2.5} dot={{ r: 2 }} />
+                <Line type="monotone" dataKey="agendados" name="Agendados" stroke="#3BAC4D" strokeWidth={2.5} dot={false} />
+                <Line type="monotone" dataKey="faltas" name="Faltas" stroke="#CC1233" strokeWidth={2.5} dot={false} />
+                <Line type="monotone" dataKey="atendidos" name="Atendidos" stroke="#2267B8" strokeWidth={2.5} dot={false} />
+                <Line type="monotone" dataKey="orto" name="Manutenção Orto" stroke="#191A1E" strokeWidth={2.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

@@ -516,12 +516,11 @@ export function AgendaBoard({
               <button type="button" onClick={() => setNovo(null)}>Fechar</button>
             </div>
             {chosenPatient ? (
-              <ActionForm action={saveAppointment} submitLabel="Agendar">
+              <ActionForm action={saveAppointment} submitLabel="Agendar" onSuccess={() => setNovo(null)}>
                 <input type="hidden" name="patientId" value={chosenPatient} />
                 <input type="hidden" name="professionalId" value={novo.professionalId} />
                 <input type="hidden" name="start" value={novo.start} />
                 <input type="hidden" name="end" value={novo.end} />
-                <p className="ag202-note">A confirmar: os campos depois de escolher o paciente não vieram no print. O mais próximo é sala, tipo e observação, com as regras de expediente e conflito.</p>
                 <Field label="Consultório">
                   <select name="roomId" className={controlClass}>{rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select>
                 </Field>

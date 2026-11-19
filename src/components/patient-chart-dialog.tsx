@@ -231,9 +231,13 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             ))}
           </nav>
           <div className="chart-body">
-            {alerts.map((alert, index) => (
-              <p key={`${alert.code}-${index}`} className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm">{alert.title}. {alert.message}</p>
-            ))}
+            {alerts.length > 0 ? (
+              <div className="chart-alerts">
+                {alerts.map((alert, index) => (
+                  <p key={`${alert.code}-${index}`}>{alert.title}</p>
+                ))}
+              </div>
+            ) : null}
             {sec === "principais" ? (
               <ChartEditor title="Dados principais" form={form}>
                 <ReadRows rows={[

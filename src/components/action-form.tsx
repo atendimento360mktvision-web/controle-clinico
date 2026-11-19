@@ -12,6 +12,7 @@ export function ActionForm({
   redirectTo,
   hideSubmit = false,
   besideSubmit,
+  onSuccess,
 }: {
   action: (formData: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
@@ -19,6 +20,7 @@ export function ActionForm({
   redirectTo?: string;
   hideSubmit?: boolean;
   besideSubmit?: React.ReactNode;
+  onSuccess?: () => void;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +42,11 @@ export function ActionForm({
         }
         if (redirectTo && result.id) {
           window.location.assign(redirectTo.replace("{id}", result.id));
+          return;
+        }
+        if (onSuccess) {
+          onSuccess();
+          router.refresh();
           return;
         }
         setMessage(result.message ?? "Registro salvo.");

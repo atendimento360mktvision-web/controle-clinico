@@ -8,7 +8,7 @@ import { ScreenTools } from "./screen-tools";
 
 export function HomeScreen() {
   const [view, setView] = useState<HomeView | null>(null);
-  const [aba, setAba] = useState("pendencias");
+  const [aba, setAba] = useState("aniversariantes");
   const [profileOpen, setProfileOpen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -70,44 +70,34 @@ export function HomeScreen() {
           <Link prefetch={false} href="/?aba=eventos" className={aba === "eventos" ? "is-on" : ""}>Últimos Eventos</Link>
         </div>
         {aba === "aniversariantes" ? (
-          <ul className="routine-list">
-            {view.birthdays.length === 0 ? <li className="home-lead">Ninguém faz aniversário neste mês.</li> : view.birthdays.map((patient) => (
-              <li key={patient.id}><Link prefetch={false} href={`/pacientes/${patient.id}`}>{patient.label}</Link></li>
-            ))}
-          </ul>
+          <article className="birthday-card">
+            <h2>🎂 Aniversariantes de {view.birthdayTitle}</h2>
+            {view.birthdays.length === 0 ? <p className="home-lead">Ninguém faz aniversário neste período.</p> : (
+              <ul>
+                {view.birthdays.map((patient) => (
+                  <li key={patient.id}>
+                    <span><strong>{patient.day}</strong><small>{patient.month}</small></span>
+                    <Link prefetch={false} href={`/pacientes/${patient.id}`}>{patient.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
         ) : null}
         {aba === "eventos" ? (
           <ul className="routine-list">
             {view.events.map((item) => <li key={item.id}>{item.label}</li>)}
           </ul>
         ) : null}
+        <div className="donut-wrap is-compact" data-testid="rotina-anel">
+          <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
+            <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${view.dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
+          </svg>
+          <strong>{`${view.done}/${view.total}`}</strong>
+        </div>
         {aba === "pendencias" ? (
           <>
-            {true ? (
-              <>
-                <h2 className="co-title">Pendências</h2>
-                <p className="home-lead">Uma rotina parada desorganiza o dia. O anel conta as rotinas sem alerta oficial nesta clínica.</p>
-                <article className="routine-hero">
-                  <div>
-                    <p className="routine-kicker">ATENÇÃO</p>
-                    <h3>{view.openTitle}</h3>
-                    <p><strong>{view.openCount}</strong>{view.openCount === 1 ? " rotina ainda pede ação hoje." : " rotinas ainda pedem ação hoje."}</p>
-                    <div className="routine-actions">
-                      <Link prefetch={false} href="/agenda" className="co-btn">Abrir a agenda</Link>
-                      <Link prefetch={false} href="/fluxo" className="co-btn ghost">Ver o fluxo</Link>
-                    </div>
-                  </div>
-                  <div className="donut-wrap" data-testid="rotina-anel">
-                    <svg viewBox="0 0 36 36" className="donut" aria-hidden="true">
-                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e7eef8" strokeWidth="3.2" />
-                      <circle cx="18" cy="18" r="15.5" fill="none" stroke="#2267B8" strokeWidth="3.2" strokeDasharray={`${view.dash} 100`} strokeLinecap="round" transform="rotate(-90 18 18)" />
-                    </svg>
-                    <strong>{`${view.done}/${view.total}`}</strong>
-                    <p>{`${view.done} de ${view.total} rotinas em dia`}</p>
-                  </div>
-                </article>
-              </>
-            ) : <h2 className="co-title">Pendências</h2>}
             <div data-testid="alert-list" className="routine-list">
               <header>
                 <span>{`${view.total} rotinas, por impacto`}</span>

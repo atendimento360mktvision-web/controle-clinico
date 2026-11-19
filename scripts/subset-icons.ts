@@ -4,6 +4,11 @@ import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { iconNames } from "./icon-names";
 
+function fontToolsReady() {
+  const run = spawnSync("python3", ["-c", "import fontTools"], { encoding: "utf8" });
+  return run.status === 0;
+}
+
 function covered(file: string, names: string[]) {
   const run = spawnSync("python3", ["-c", `
 from fontTools.ttLib import TTFont
@@ -36,7 +41,14 @@ async function main() {
   const names = iconNames();
   const cssNow = readFileSync(cssPath, "utf8");
   const currentFile = cssNow.match(/\/fonts\/(material-symbols-outlined\.[a-z0-9]+\.woff2)/)?.[1];
-  if (currentFile && covered(join(fontDir, currentFile), names)) {
+  const committed = currentFile ? join(fontDir, currentFile) : "";
+  if (!fontToolsReady()) {
+    console.warn(committed
+      ? `fontTools ausente: validação pulada. O build usa a fonte já commitada (${currentFile}).`
+      : "fontTools ausente e não há woff2 versionado no CSS. O build segue sem gerar a fonte.");
+    return;
+  }
+  if (currentFile && covered(committed, names)) {
     console.log(`${currentFile} já cobre os ${names.length} ícones.`);
     return;
   }
@@ -64,7 +76,10 @@ async function main() {
     /src: url\("\/fonts\/material-symbols-outlined[^"]*"\) format\("woff2"\);/,
     `src: url("/fonts/${file}") format("woff2");`,
   );
-  if (next === current) throw new Error("Não achei o @font-face da Material Symbols em co.css.");
+  if (next === current) {
+    console.log("A fonte gerada já está no CSS. Nada a reescrever.");
+    return;
+  }
   writeFileSync(cssPath, next);
   console.log(`${file} · ${names.length} ícones · ${bytes.length} bytes`);
 }

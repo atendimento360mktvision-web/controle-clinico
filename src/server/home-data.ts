@@ -32,7 +32,8 @@ export type HomeView = {
   dash: number;
   official: { key: string; owner: string; title: string; line: string }[];
   extra: { key: string; owner: string; title: string; line: string }[];
-  birthdays: { id: string; label: string }[];
+  birthdayTitle: string;
+  birthdays: { id: string; label: string; day: string; month: string }[];
   events: { id: string; label: string }[];
   week: { iso: string; lines: string[] }[];
   returns: { id: string; label: string }[];
@@ -53,8 +54,10 @@ export async function loadHomeView(): Promise<HomeView | null> {
   const ip = sessions.find((item) => item.ipAddress)?.ipAddress || "sessão local";
   const today = todayISO();
   const todays = bundle.appointments.filter((appointment) => clinicParts(appointment.startAt).isoDate === today && appointment.status !== "cancelado");
+  const monthNames = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
   const month = today.slice(5, 7);
-  const birthdays = bundle.patients.filter((patient) => patient.birthDate?.slice(5, 7) === month);
+  const nextMonth = month === "12" ? "01" : String(Number(month) + 1).padStart(2, "0");
+  const birthdays = bundle.patients.filter((patient) => patient.birthDate && [month, nextMonth].includes(patient.birthDate.slice(5, 7)));
   const name = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   const professionalName = new Map(bundle.professionals.map((person) => [person.id, person.name]));
   const shiftIso = (iso: string, days: number) => {
@@ -114,7 +117,8 @@ export async function loadHomeView(): Promise<HomeView | null> {
       line: alert.lines.length > 1 ? `${alert.lines.length} pacientes. ${alert.lines[0]}` : alert.lines[0],
     })),
     extra: extra.map((alert, index) => ({ key: `${alert.code}-${index}`, owner: alert.owner, title: alert.title, line: line(alert) })),
-    birthdays: birthdays.map((patient) => ({ id: patient.id, label: `${patient.fullName} · ${patient.birthDate?.slice(8, 10)}/${patient.birthDate?.slice(5, 7)}` })),
+    birthdayTitle: `${monthNames[Number(month)].slice(0, 3)} – ${monthNames[Number(nextMonth)].slice(0, 3)}`,
+    birthdays: birthdays.map((patient) => ({ id: patient.id, label: `${patient.fullName} · ${patient.birthDate?.slice(8, 10)}/${patient.birthDate?.slice(5, 7)}`, day: patient.birthDate?.slice(8, 10) ?? "", month: monthNames[Number(patient.birthDate?.slice(5, 7))].slice(0, 3).toLowerCase() })),
     events: [...bundle.appointments].sort((a, b) => b.startAt.getTime() - a.startAt.getTime()).slice(0, 8).map((appointment) => ({
       id: appointment.id,
       label: `${formatTime(appointment.startAt)} · ${name.get(appointment.patientId) ?? ""} · ${appointment.status}`,

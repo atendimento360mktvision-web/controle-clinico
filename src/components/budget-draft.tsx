@@ -27,6 +27,7 @@ export function BudgetDraft({
   return (
     <>
       <div className="chart-dim" />
+      <div className="budget-pop">
       <div className="cadastro-modal" role="dialog" aria-modal="true" aria-label="Dados do Orçamento">
         <h2 className="co-title">Dados do Orçamento</h2>
         <div className="co-tabs">
@@ -72,6 +73,7 @@ export function BudgetDraft({
             <Field label="Validade"><input type="date" name="validUntil" className={controlClass} lang="pt-BR" /></Field>
           </div>
         </ActionForm>
+      </div>
       </div>
     </>
   );
