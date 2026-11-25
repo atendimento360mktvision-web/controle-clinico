@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { saveNote, savePatient, saveQuestionnaire } from "@/server/actions/clinical";
 import { markProcedure } from "@/server/actions/flows";
 import { BudgetDraft } from "@/components/budget-draft";
+import { Modal } from "@/components/modal";
 
 const TAB_ICON: Record<string, string> = {
   cadastrais: "badge",
@@ -190,9 +191,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
   const href = (nextAba: string, nextSec: string) => `/pacientes/${id}?aba=${nextAba}&sec=${nextSec}`;
 
   return (
-    <>
-      <div className="chart-dim" />
-      <div className="chart-float" role="dialog" aria-modal="true" aria-label={`Prontuário de ${patient.fullName}`}>
+    <Modal label={`Prontuário de ${patient.fullName}`} fallbackHref="/pacientes" panelClassName="chart-float">
         <div className="chart-windowbar">
           <strong>{patient.nickname || patient.fullName}</strong>
           <div>
@@ -453,6 +452,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
         </div>
         {novo === "1" ? (
           <BudgetDraft
+            closeHref={`/pacientes/${id}?aba=crm&sec=orcamentos`}
             patientId={patient.id}
             patients={bundle.patients.map((item) => ({ id: item.id, label: item.fullName }))}
             professionals={bundle.professionals.map((item) => ({ id: item.id, label: item.name }))}
@@ -461,7 +461,6 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             defaultSpecialty={ctx.clinic.specialties[0] ?? ""}
           />
         ) : null}
-      </div>
-    </>
+    </Modal>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Modal } from "@/components/modal";
 import { clinicInstant, formatIsoDate, toDateTimeLocal } from "@/lib/format";
 import { CONVENIOS, PAYMENT_METHODS, QUICK_TAGS, coarseType, visitGroups } from "@/lib/visit-kinds";
 import { createAppointmentLink, createQuickPatient, saveAgendaBlock, saveAppointment } from "@/server/actions/clinical";
@@ -388,8 +389,7 @@ export function AppointmentDialog({
   const band = `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][weekdayOf(date)]}, ${date.slice(8)}/${date.slice(5, 7)} · ${startTime} – ${endTime}`;
 
   return (
-    <div className="ag-modal" role="dialog" aria-modal="true" aria-label={step === "compromisso" ? "Novo Compromisso" : "Novo Agendamento"}>
-      <div className="ag-dialog ag-dialog-wide">
+    <Modal label={step === "compromisso" ? "Novo Compromisso" : event && !event.block ? "Agendamento" : "Novo Agendamento"} onClose={onClose} panelClassName="ag-dialog ag-dialog-wide">
         <header className="ag-dialog-head">
           <h2>{step === "compromisso" ? "Novo Compromisso" : event && !event.block ? "Agendamento" : "Novo Agendamento"}</h2>
           <p data-testid="ag-when">{personName} · {step === "busca" ? band : headerWhen}</p>
@@ -614,7 +614,6 @@ export function AppointmentDialog({
           </>
         ) : null}
         {error ? <p role="alert" data-testid="form-error">{error}</p> : null}
-      </div>
-    </div>
+    </Modal>
   );
 }

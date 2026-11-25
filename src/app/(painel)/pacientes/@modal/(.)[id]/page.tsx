@@ -10,11 +10,7 @@ export default async function InterceptedChart({
 }) {
   const { id } = await params;
   if (id === "novo") {
-    return (
-      <div className="cadastro-overlay">
-        <NewPatientWizard />
-      </div>
-    );
+    return <NewPatientWizard />;
   }
   const { aba, sec, novo } = await searchParams;
   return <PatientChartDialog id={id} aba={aba} sec={sec} novo={novo} />;

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { PageHeader, Panel } from "@/components/fields";
+import { Modal } from "@/components/modal";
 import { PatientFields } from "@/components/patient-fields";
 import { findDuplicatePatients, savePatient } from "@/server/actions/clinical";
 
@@ -16,7 +17,7 @@ export function NewPatientWizard() {
   const [matches, setMatches] = useState<Match[] | null>(null);
 
   return (
-    <div className="cadastro-modal" role="dialog" aria-modal="true" aria-label="Cadastrar Paciente">
+    <Modal label={step === 1 ? "Pesquisar Cadastro" : "Cadastrar Paciente"} fallbackHref="/pacientes" panelClassName="cadastro-modal">
       <PageHeader title={step === 1 ? "Pesquisar Cadastro" : "Cadastrar Paciente"} />
       {step === 1 ? (
         <Panel>
@@ -66,6 +67,6 @@ export function NewPatientWizard() {
           </ActionForm>
         </Panel>
       )}
-    </div>
+    </Modal>
   );
 }

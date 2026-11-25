@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clinicParts, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
@@ -8,6 +8,7 @@ import { visitColor } from "@/lib/visit-kinds";
 import { addWaiting, deleteAgendaBlock, deleteAppointment, setAppointmentStatus } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
 import { Field, controlClass } from "./fields";
+import { Modal } from "@/components/modal";
 import { AppointmentDialog, type AgendaPatient } from "./appointment-dialog";
 
 type EventDto = {
@@ -130,7 +131,6 @@ export function AgendaBoard({
   const [grade, setGrade] = useState<"detalhado" | "simples">("detalhado");
   const [mapa, setMapa] = useState(false);
   const [menu, setMenu] = useState<{ event: EventDto; x: number; y: number } | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   const [edit, setEdit] = useState<EventDto | null>(null);
   const [novo, setNovo] = useState<{ start: string; end: string; professionalId: string; roomId: string; patientId?: string; returnId?: string } | null>(null);
   const [localEvents, setLocalEvents] = useState(events);
@@ -191,22 +191,6 @@ export function AgendaBoard({
     }
     return { iso: fromIso, start: START_MIN };
   }
-
-  useEffect(() => {
-    if (!menu) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenu(null);
-    };
-    const onPointer = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenu(null);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onPointer);
-    };
-  }, [menu]);
 
   function eventsOn(iso: string, professional?: string, room?: string) {
     return visible.filter((event) => {
@@ -589,12 +573,12 @@ export function AgendaBoard({
       {hint ? <p className="ag202-note">{hint}</p> : null}
 
       {menu ? (
-        <div ref={menuRef} className="ag202-menu" style={{ left: Math.min(menu.x, 1100), top: menu.y }} onClick={(event) => event.stopPropagation()}>
+        <Modal variant="menu" label="Ações do bloco" onClose={() => setMenu(null)} panelClassName="ag202-menu" panelStyle={{ left: Math.min(menu.x, 1100), top: menu.y }}>
           <button type="button" onClick={() => { setEdit(menu.event); setMenu(null); }}>Editar</button>
           <button type="button" disabled={menu.event.status === "confirmado" || menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "confirmado")}>Confirmar</button>
           <button type="button" disabled={menu.event.type === "compromisso"} onClick={() => runStatus(menu.event.id, "cancelado")}>Desmarcar</button>
           <button type="button" className="danger" onClick={() => { if (window.confirm(menu.event.block ? "Excluir este compromisso?" : "Excluir este agendamento?")) void remove(menu.event); }}>Excluir</button>
-        </div>
+        </Modal>
       ) : null}
 
       {novo || edit || compromisso ? (
@@ -645,14 +629,11 @@ export function AgendaBoard({
       ) : null}
 
       {linkOpen ? (
-        <div className="ag-modal" role="dialog" aria-modal="true">
-          <div className="ag-dialog">
+        <Modal label="Gerar link público" onClose={() => setLinkOpen(false)} panelClassName="ag-dialog">
             <h2 className="co-title text-[22px]">Gerar link público</h2>
             <p>A página mostra só os horários livres. Nenhum nome de paciente aparece.</p>
             {publicHref ? <a className="text-[#0F4A9A]" href={publicHref}>{publicHref}</a> : <p>O link desta clínica ainda não foi publicado.</p>}
-            <button type="button" onClick={() => setLinkOpen(false)}>Fechar</button>
-          </div>
-        </div>
+        </Modal>
       ) : null}
 
     </div>

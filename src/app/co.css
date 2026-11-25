@@ -1285,6 +1285,18 @@ a.login-forgot {
 .flow-now { margin: 8px 4px; border-top: 2px solid #cc1233; color: #cc1233; font-size: 11px; font-weight: 800; }
 .flow-col.is-drop { outline: 2px dashed #2267b8; }
 .cadastro-overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 48px 16px; background: rgba(8, 18, 36, .45); }
+.app-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 24px 12px; background: rgba(8, 18, 36, .45); }
+.app-modal.is-menu { align-items: stretch; overflow: visible; padding: 0; background: transparent; }
+.app-modal-panel { position: relative; }
+.app-modal-x { position: absolute; top: 8px; right: 8px; z-index: 5; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #d7dbe3; border-radius: 8px; background: #fff; color: #0b244c; font-size: 22px; line-height: 1; }
+.app-modal .chart-float { position: relative; top: auto; left: auto; transform: none; z-index: 1; width: min(980px, calc(100vw - 24px)); height: min(760px, calc(100vh - 72px)); }
+.app-modal .ag202-menu { position: fixed; width: 200px; padding-top: 36px; }
+.app-modal .cadastro-modal, .app-modal .ag-dialog, .app-modal .chart-windowbar { padding-right: 48px; }
+@media (max-width: 700px) {
+  .app-modal { padding: 12px 8px; }
+  .app-modal-x { width: 40px; height: 40px; }
+  .app-modal .chart-float { width: calc(100vw - 16px); height: calc(100vh - 24px); }
+}
 .cadastro-overlay .cadastro-modal { width: min(860px, calc(100vw - 32px)); margin: 0; }
 .suggest { position: relative; }
 .suggest-list { position: absolute; z-index: 5; top: 38px; left: 0; right: 0; display: grid; background: #fff; border-radius: 10px; box-shadow: var(--shadow-200); }

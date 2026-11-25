@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { SPECIALTY_LABEL, type Specialty } from "@/lib/constants";
 import { createBudget } from "@/server/actions/clinical";
 import { ActionForm } from "@/components/action-form";
 import { Field, controlClass } from "@/components/fields";
+import { Modal } from "@/components/modal";
 
 type Option = { id: string; label: string };
 
@@ -16,6 +16,7 @@ export function BudgetDraft({
   specialties,
   defaultSpecialty,
   patientId,
+  closeHref = "/orcamentos",
 }: {
   patients: Option[];
   professionals: Option[];
@@ -23,14 +24,11 @@ export function BudgetDraft({
   specialties: string[];
   defaultSpecialty: string;
   patientId?: string;
+  closeHref?: string;
 }) {
   const [tab, setTab] = useState<"geral" | "procedimentos" | "pagamento">("geral");
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
-  return createPortal(
-    <div className="budget-overlay">
-      <div className="cadastro-modal" role="dialog" aria-modal="true" aria-label="Dados do Orçamento">
+  return (
+    <Modal label="Dados do Orçamento" fallbackHref={closeHref} panelClassName="cadastro-modal">
         <h2 className="co-title">Dados do Orçamento</h2>
         <div className="co-tabs">
           <button type="button" className={tab === "geral" ? "is-on" : ""} onClick={() => setTab("geral")}>Geral</button>
@@ -75,8 +73,6 @@ export function BudgetDraft({
             <Field label="Validade"><input type="date" name="validUntil" className={controlClass} lang="pt-BR" /></Field>
           </div>
         </ActionForm>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
