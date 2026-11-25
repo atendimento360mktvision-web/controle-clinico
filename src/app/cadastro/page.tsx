@@ -23,28 +23,28 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <span>Nome</span>
           <span className="co-field-icon">
             <span className="ms" aria-hidden="true">person</span>
-            <input name="name" required minLength={2} autoComplete="name" placeholder="Seu nome" data-testid="signup-name" />
+            <input className="login-input" name="name" type="text" required minLength={2} autoComplete="name" placeholder="Seu nome" data-testid="signup-name" />
           </span>
         </label>
         <label className="signup-field">
           <span>E-mail</span>
           <span className="co-field-icon">
             <span className="ms" aria-hidden="true">mail</span>
-            <input name="email" type="email" required autoComplete="email" placeholder="Seu e-mail" data-testid="signup-email" />
+            <input className="login-input" name="email" type="email" required autoComplete="email" placeholder="Seu e-mail" data-testid="signup-email" />
           </span>
         </label>
         <label className="signup-field">
           <span>Senha</span>
           <span className="co-field-icon">
             <span className="ms" aria-hidden="true">lock</span>
-            <input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="Senha" data-testid="signup-password" />
+            <input className="login-input" name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="Senha" data-testid="signup-password" />
           </span>
         </label>
         <label className="signup-field">
           <span>Confirme a senha</span>
           <span className="co-field-icon">
             <span className="ms" aria-hidden="true">lock</span>
-            <input name="confirm" type="password" required minLength={8} autoComplete="new-password" placeholder="Confirme a senha" data-testid="signup-confirm" />
+            <input className="login-input" name="confirm" type="password" required minLength={8} autoComplete="new-password" placeholder="Confirme a senha" data-testid="signup-confirm" />
           </span>
         </label>
         <ul className="login-rules">
@@ -53,8 +53,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         <label className="signup-field">
           <span>Nome da clínica</span>
           <span className="co-field-icon">
-            <span className="ms" aria-hidden="true">home</span>
-            <input name="clinic" required minLength={2} placeholder="Nome da clínica" data-testid="signup-clinic" />
+            <span className="ms" aria-hidden="true">apartment</span>
+            <input className="login-input" name="clinic" type="text" required minLength={2} placeholder="Nome da clínica" data-testid="signup-clinic" />
           </span>
         </label>
         {erro && ERRORS[erro] ? <p role="alert" className="login-error">{ERRORS[erro]}</p> : null}

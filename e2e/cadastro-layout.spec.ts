@@ -8,6 +8,7 @@ test("criar conta empilha os campos sem sobrepor", async ({ page }) => {
   for (const width of [1280, 360]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/cadastro");
+    await page.evaluate(() => document.fonts.ready);
     const label = page.getByText("Nome da clínica", { exact: true });
     const confirm = page.getByTestId("signup-confirm");
     const clinic = page.getByTestId("signup-clinic");
@@ -27,5 +28,45 @@ test("criar conta empilha os campos sem sobrepor", async ({ page }) => {
     expect(overlaps(boxes.label, boxes.confirm)).toBeFalsy();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, `${width}px`).toBeLessThanOrEqual(1);
+    const look = async (testId: string) => page.getByTestId(testId).evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        height: style.height,
+        radius: style.borderRadius,
+        border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
+        padding: style.padding,
+        background: style.backgroundColor,
+      };
+    });
+    const email = await look("signup-email");
+    expect(email.height).toBe("48px");
+    expect(email.radius).toBe("10px");
+    for (const id of ["signup-name", "signup-password", "signup-confirm", "signup-clinic"]) {
+      expect(await look(id), `${id} em ${width}px`).toEqual(email);
+    }
+    await page.getByTestId("signup-email").focus();
+    const emailFocus = await page.getByTestId("signup-email").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return `${style.borderTopColor}|${style.boxShadow}`;
+    });
+    for (const id of ["signup-name", "signup-clinic"]) {
+      await page.getByTestId(id).focus();
+      const focused = await page.getByTestId(id).evaluate((el) => {
+        const style = getComputedStyle(el);
+        return `${style.borderTopColor}|${style.boxShadow}`;
+      });
+      expect(focused, `${id} em ${width}px`).toBe(emailFocus);
+    }
+    const nameIcon = page.locator(".signup-field", { has: page.getByTestId("signup-name") }).locator(".ms");
+    const clinicIcon = page.locator(".signup-field", { has: page.getByTestId("signup-clinic") }).locator(".ms");
+    await expect(nameIcon).toHaveText("person");
+    await expect(clinicIcon).toHaveText("apartment");
+    for (const glyph of [nameIcon, clinicIcon]) {
+      const box = (await glyph.boundingBox())!;
+      expect(box.width).toBeLessThan(32);
+      const field = (await glyph.locator("xpath=..").locator("input").boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(field.x);
+      expect(box.x).toBeLessThan(field.x + 40);
+    }
   }
 });

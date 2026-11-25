@@ -3,7 +3,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: block;
-  src: url("/fonts/material-symbols-outlined.a9e6454516.woff2") format("woff2");
+  src: url("/fonts/material-symbols-outlined.283f20d4df.woff2") format("woff2");
 }
 
 @font-face {
@@ -718,17 +718,28 @@ html.is-window .co-workspace { margin: 0; }
   margin-top: 8px;
 }
 
+.login-input,
 .co-login-card input[type="email"],
 .co-login-card input[type="password"],
 .co-login-card input[type="text"] {
+  box-sizing: border-box;
   height: 48px;
   width: 100%;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.05);
-  padding: 0 42px 0 40px;
+  padding: 0 16px 0 40px;
   color: white;
   font-size: 15px;
+  outline: none;
+}
+
+.login-input:focus,
+.co-login-card input[type="email"]:focus,
+.co-login-card input[type="password"]:focus,
+.co-login-card input[type="text"]:focus {
+  border-color: #67aaf9;
+  box-shadow: 0 0 0 3px rgba(103, 170, 249, 0.35);
 }
 
 .login-eye {
@@ -828,8 +839,9 @@ a.login-forgot {
 
 .co-field-icon .ms {
   position: absolute;
-  top: 11px;
-  left: 10px;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
   color: #9fb4d6;
   font-size: 18px;
 }
