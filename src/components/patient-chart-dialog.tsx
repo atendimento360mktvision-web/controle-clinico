@@ -197,7 +197,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
           <div>
             <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`}><span className="ms">refresh</span> Atualizar</Link>
             <Link href={`/pacientes/${id}`}><span className="ms">open_in_full</span> Mover pra área principal</Link>
-            <Link href="/pacientes"><span className="ms">close</span> Fechar</Link>
+            <Link href="/pacientes" replace><span className="ms">close</span> Fechar</Link>
           </div>
         </div>
         <div className="chart">
@@ -214,20 +214,20 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             <div className="chart-round">
               <Link href="/agenda" className="round blue" aria-label="Links"><span className="ms">link</span></Link>
               <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`} className="round blue" aria-label="Imprimir"><span className="ms">print</span></Link>
-              <Link href={href("historico", "visitas")} className="round blue" aria-label="Histórico"><span className="ms">history</span></Link>
+              <Link href={href("historico", "visitas")} replace className="round blue" aria-label="Histórico"><span className="ms">history</span></Link>
               <Link href="/agenda" className="round blue" aria-label="Agenda"><span className="ms">calendar_month</span></Link>
               <Link href="/conversas" className="round green" aria-label="Conversas"><span className="ms">chat</span></Link>
             </div>
-            <p className="chart-last">Último Atendimento: {lastVisit ? `${formatDateTime(lastVisit.startAt)} · ${professional.get(lastVisit.professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link href={href("historico", "visitas")}>Acessar</Link><Link href="/agenda">+</Link></span></p>
+            <p className="chart-last">Último Atendimento: {lastVisit ? `${formatDateTime(lastVisit.startAt)} · ${professional.get(lastVisit.professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link href={href("historico", "visitas")} replace>Acessar</Link><Link href="/agenda">+</Link></span></p>
           </div>
           <div className="chart-tabs">
             {TABS.filter(([key]) => key !== "financeiro" || finance).map(([key, label]) => (
-              <Link key={key} href={href(key, MENUS[key][0][0])} className={aba === key ? "is-on" : ""}><span className="ms">{TAB_ICON[key]}</span>{label}</Link>
+              <Link key={key} href={href(key, MENUS[key][0][0])} replace className={aba === key ? "is-on" : ""}><span className="ms">{TAB_ICON[key]}</span>{label}</Link>
             ))}
           </div>
           <nav>
             {menu.map(([key, label]) => (
-              <Link key={key} href={href(aba, key)} className={sec === key ? "is-on" : ""}><span className="ms">{SEC_ICON[key] ?? "label"}</span>{label}</Link>
+              <Link key={key} href={href(aba, key)} replace className={sec === key ? "is-on" : ""}><span className="ms">{SEC_ICON[key] ?? "label"}</span>{label}</Link>
             ))}
           </nav>
           <div className="chart-body">
@@ -352,7 +352,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
               <Panel>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-lg font-semibold">Orçamentos</h2>
-                  <Link href={`/pacientes/${id}?aba=crm&sec=orcamentos&novo=1`} className="co-btn">Elaborar</Link>
+                  <Link href={`/pacientes/${id}?aba=crm&sec=orcamentos&novo=1`} replace className="co-btn">Elaborar</Link>
                 </div>
                 {budgets.length === 0 ? <EmptyState title="Nenhum orçamento neste filtro" body="Elabore um orçamento a partir do catálogo." /> : budgets.map((budget) => (
                   <div key={budget.id} className="record">

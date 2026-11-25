@@ -24,6 +24,22 @@ test("os modais fecham pelo X, Esc e clique fora", async ({ page }) => {
   await page.goto("/pacientes");
   await page.getByRole("link", { name: "Cadastrar Paciente", exact: true }).click();
   await expect(page).toHaveURL(/\/pacientes\/novo/);
+  await page.getByRole("button", { name: "CPF" }).click();
+  await page.getByRole("button", { name: "Telefone" }).click();
+  await page.getByRole("button", { name: "Já tenho certeza que o paciente não está cadastrado" }).click();
+  await expect(page.getByRole("dialog", { name: "Cadastrar Paciente" })).toBeVisible();
+  const paths: string[] = [];
+  const onNav = (frame: { url: () => string }) => {
+    if (frame === page.mainFrame()) paths.push(new URL(frame.url()).pathname);
+  };
+  page.on("framenavigated", onNav);
+  await page.getByRole("dialog", { name: "Cadastrar Paciente" }).locator(".app-modal-x").click();
+  await expect(page).toHaveURL(/\/pacientes$/);
+  page.off("framenavigated", onNav);
+  expect(paths).toEqual(["/pacientes"]);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Cadastrar Paciente", exact: true }).click();
   await closeBy(page, "Pesquisar Cadastro", "x");
   await expect(page).toHaveURL(/\/pacientes$/);
 

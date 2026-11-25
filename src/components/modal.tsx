@@ -34,8 +34,7 @@ export function Modal({
       onClose();
       return;
     }
-    if (typeof window !== "undefined" && window.history.length > 1) router.back();
-    else if (fallbackHref) router.push(fallbackHref);
+    if (fallbackHref) router.replace(fallbackHref);
   }
 
   closeRef.current = requestClose;

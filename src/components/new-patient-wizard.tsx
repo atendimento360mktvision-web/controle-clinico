@@ -60,7 +60,7 @@ export function NewPatientWizard() {
         </Panel>
       ) : (
         <Panel>
-          <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}" besideSubmit={<Link href="/pacientes" className="co-btn ghost">× Fechar</Link>}>
+          <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}" besideSubmit={<Link href="/pacientes" replace className="co-btn ghost">× Fechar</Link>}>
             <input type="hidden" name="cadastroCurto" value="1" />
             <input type="hidden" name="lgpdConsent" value="on" />
             <PatientFields short />
