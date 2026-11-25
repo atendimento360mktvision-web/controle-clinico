@@ -44,6 +44,7 @@ test("entra, vê alertas, bloqueia cadastro incompleto e abre agenda e fluxo", a
   await page.getByLabel("Nome completo").fill("Paciente Teste E2E");
   await page.getByLabel("CPF").fill("11111111111");
   await page.getByLabel("Nascimento").fill("1990-01-01");
+  await page.getByLabel("Celular").fill("11987650001");
   await page.getByRole("button", { name: "Cadastrar Paciente" }).click();
   await expect(page.getByTestId("form-error")).toContainText(/CPF/);
   const cpf = makeCpf(String(200000000 + (Date.now() % 700000000)));

@@ -16,6 +16,15 @@ function str(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
 }
 
+async function userOutsideOrganization(userId: string, organizationId: string) {
+  const rows = await db
+    .select({ organizationId: schema.clinics.organizationId })
+    .from(schema.clinicMembers)
+    .innerJoin(schema.clinics, eq(schema.clinics.id, schema.clinicMembers.clinicId))
+    .where(eq(schema.clinicMembers.userId, userId));
+  return rows.length === 0 || rows.some((row) => row.organizationId !== organizationId);
+}
+
 export async function setActiveClinic(formData: FormData) {
   const ctx = await getContext();
   const clinicId = str(formData, "clinicId");
@@ -108,6 +117,9 @@ export async function saveMember(formData: FormData): Promise<ActionResult> {
   }
   if (!ROLES.includes(role)) return { ok: false, error: "Perfil inválido." };
   const [existing] = await db.select().from(schema.user).where(eq(schema.user.email, email)).limit(1);
+  if (existing && (await userOutsideOrganization(existing.id, clinic.organizationId))) {
+    return { ok: false, error: "Este e-mail já tem conta em outra clínica. Peça para a pessoa usar outro e-mail." };
+  }
   const userId = existing?.id ?? crypto.randomUUID();
   if (!existing) {
     const now = new Date();
@@ -416,6 +428,9 @@ export async function setMemberPassword(formData: FormData): Promise<ActionResul
     .where(and(eq(schema.clinicMembers.userId, userId), eq(schema.clinicMembers.clinicId, access.ctx.clinic.id)))
     .limit(1);
   if (!member) return { ok: false, error: "Este usuário não faz parte da clínica." };
+  if (await userOutsideOrganization(userId, access.ctx.clinic.organizationId)) {
+    return { ok: false, error: "Este usuário também usa outra clínica. A senha só pode ser trocada por ele em Meu perfil ou em Esqueci minha senha." };
+  }
   const now = new Date();
   const hash = await hashPassword(password);
   const [credential] = await db

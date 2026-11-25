@@ -42,6 +42,7 @@ export function PatientFields({
           </Field>
           <Field label="Data de Nascimento"><input name="birthDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>
           <Field label="CPF"><input name="cpf" required inputMode="numeric" className={controlClass} /></Field>
+          <Field label="Celular"><input name="phone" required inputMode="tel" autoComplete="tel" placeholder="DDD e celular com 11 dígitos" className={controlClass} /></Field>
         </div>
       </div>
     );

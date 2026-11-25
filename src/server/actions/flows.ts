@@ -42,7 +42,7 @@ export async function moveDeal(formData: FormData) {
 }
 
 export async function markProcedure(formData: FormData) {
-  const access = await guard("pacientes");
+  const access = await guard("baixa");
   if (!access.ctx?.clinic) return;
   const itemId = str(formData, "itemId");
   const done = formData.get("done") === "on";

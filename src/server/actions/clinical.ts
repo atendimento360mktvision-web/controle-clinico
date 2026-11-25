@@ -113,7 +113,7 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
   if (!access.ctx) return { ok: false, error: access.error };
   const input = patientInput(formData);
   const curto = formData.get("cadastroCurto") === "1";
-  const issues = patientIssues(input).filter((issue) => !curto || !/Origem|origem|Telefone|celular|consentimento/i.test(issue));
+  const issues = patientIssues(input).filter((issue) => !curto || !/Origem|origem|consentimento/i.test(issue));
   if (issues.length) return { ok: false, error: issues.join(" ") };
   const id = str(formData, "id");
   const now = new Date();
@@ -287,11 +287,12 @@ export async function saveAppointment(formData: FormData): Promise<ActionResult>
   const clinic = access.ctx.clinic;
   const patient = await patientInClinic(clinic.id, str(formData, "patientId"));
   if (!patient) return { ok: false, error: "Escolha um paciente desta clínica." };
+  const typedPhone = onlyDigits(str(formData, "phone"));
   const issues = patientIssues({
     fullName: patient.fullName,
     cpf: patient.cpf ?? "",
     birthDate: patient.birthDate ?? "",
-    phone: patient.phone ?? "",
+    phone: typedPhone || patient.phone || "",
     origin: patient.origin ?? "",
     originDetail: patient.originDetail ?? "",
     guardianName: patient.guardianName ?? "",
