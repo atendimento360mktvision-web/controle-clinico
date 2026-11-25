@@ -659,7 +659,7 @@ html.is-window .co-workspace { margin: 0; }
 }
 
 .co-login-card {
-  width: 420px;
+  width: min(420px, 100%);
   border-radius: 28px;
   background: rgba(10, 18, 38, 0.78);
   padding: 28px 26px 18px;
@@ -689,6 +689,33 @@ html.is-window .co-workspace { margin: 0; }
 .login-fields {
   display: grid;
   gap: 12px;
+}
+
+.signup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.signup-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.signup-field > span:first-child {
+  display: block;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.signup-form .login-enter {
+  margin-top: 8px;
 }
 
 .co-login-card input[type="email"],
@@ -847,6 +874,8 @@ a.login-forgot {
     display: flex;
   }
   .login-story { display: none; }
+  .co-login-panel { align-items: flex-start; padding: 16px 12px 24px; }
+  .co-login-card { max-height: none; }
 }
 
 .home-welcome { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 18px; font-weight: 700; }
