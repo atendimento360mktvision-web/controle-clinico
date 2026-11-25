@@ -13,12 +13,33 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    disableSignUp: true,
+    minPasswordLength: 8,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, token }) => {
+      const { deliverResetLink } = await import("@/server/password-mail");
+      const url = `${baseURL}/redefinir-senha?token=${encodeURIComponent(token)}`;
+      await deliverResetLink(user.email, url);
+    },
+  },
+  user: {
+    additionalFields: {
+      mustChangePassword: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
+    },
   },
   secret: process.env.BETTER_AUTH_SECRET,
   rateLimit: {
     customRules: {
       "/sign-in/email": { window: 60, max: 40 },
+      "/sign-up/email": { window: 60, max: 8 },
+      "/request-password-reset": { window: 60, max: 5 },
+      "/reset-password": { window: 60, max: 10 },
+      "/change-password": { window: 60, max: 10 },
     },
   },
   baseURL,

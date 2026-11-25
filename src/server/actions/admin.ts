@@ -116,6 +116,7 @@ export async function saveMember(formData: FormData): Promise<ActionResult> {
       name,
       email,
       emailVerified: true,
+      mustChangePassword: formData.get("force") === "on",
       createdAt: now,
       updatedAt: now,
     });
@@ -399,6 +400,56 @@ export async function saveUnit(formData: FormData): Promise<ActionResult> {
   });
   refresh();
   return { ok: true, id, message: "Unidade criada. Troque a unidade no menu para operar nela." };
+}
+
+export async function setMemberPassword(formData: FormData): Promise<ActionResult> {
+  const access = await guard("admin");
+  if (!access.ctx?.clinic || access.ctx.role !== "administrador") {
+    return { ok: false, error: "Somente o administrador define senhas." };
+  }
+  const userId = str(formData, "userId");
+  const password = str(formData, "password");
+  if (password.length < 8) return { ok: false, error: "A nova senha precisa ter pelo menos 8 caracteres." };
+  const [member] = await db
+    .select()
+    .from(schema.clinicMembers)
+    .where(and(eq(schema.clinicMembers.userId, userId), eq(schema.clinicMembers.clinicId, access.ctx.clinic.id)))
+    .limit(1);
+  if (!member) return { ok: false, error: "Este usuário não faz parte da clínica." };
+  const now = new Date();
+  const hash = await hashPassword(password);
+  const [credential] = await db
+    .select()
+    .from(schema.account)
+    .where(and(eq(schema.account.userId, userId), eq(schema.account.providerId, "credential")))
+    .limit(1);
+  if (credential) {
+    await db.update(schema.account).set({ password: hash, updatedAt: now }).where(eq(schema.account.id, credential.id));
+  } else {
+    await db.insert(schema.account).values({
+      id: crypto.randomUUID(),
+      accountId: userId,
+      providerId: "credential",
+      userId,
+      password: hash,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  const force = formData.get("force") === "on";
+  await db.update(schema.user).set({ mustChangePassword: force, updatedAt: now }).where(eq(schema.user.id, userId));
+  await db.delete(schema.session).where(eq(schema.session.userId, userId));
+  await writeAudit({
+    organizationId: access.ctx.clinic.organizationId,
+    clinicId: access.ctx.clinic.id,
+    userId: access.ctx.user.id,
+    action: "equipe.senha",
+    entity: "usuario",
+    entityId: userId,
+    summary: "Senha redefinida pelo administrador.",
+  });
+  refresh();
+  return { ok: true, message: force ? "Senha definida. A pessoa troca no próximo acesso." : "Senha definida." };
 }
 
 export async function generateReminders(): Promise<ActionResult> {

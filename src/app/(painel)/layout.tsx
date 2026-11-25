@@ -13,6 +13,13 @@ export const dynamic = "force-dynamic";
 export default async function PainelLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getContext();
   if (!ctx) redirect("/entrar");
+  const [account] = await db
+    .select({ mustChangePassword: schema.user.mustChangePassword })
+    .from(schema.user)
+    .where(eq(schema.user.id, ctx.user.id))
+    .limit(1);
+  const pathname = (await headers()).get("x-pathname") ?? "/";
+  if (account?.mustChangePassword && pathname !== "/conta") redirect("/conta?troca=1");
   if (!ctx.clinic || !ctx.role) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#F2F3F5] p-6">
@@ -22,7 +29,6 @@ export default async function PainelLayout({ children }: { children: React.React
       </main>
     );
   }
-  const pathname = (await headers()).get("x-pathname") ?? "/";
   const denied = deniedRoute(pathname, ctx.role);
   const recent = await db
     .select({ id: schema.patients.id, fullName: schema.patients.fullName })

@@ -5,7 +5,7 @@ import { can } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
 import { ROLE_LABEL, ROLES, SPECIALTIES, SPECIALTY_LABEL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
-import { saveCatalogRecord, saveListItem, saveMember, saveProfessional, saveRoomRecord, saveUnit, updateClinic, updateMember } from "@/server/actions/admin";
+import { saveCatalogRecord, saveListItem, saveMember, saveProfessional, saveRoomRecord, saveUnit, setMemberPassword, updateClinic, updateMember } from "@/server/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { Field, PageHeader, Panel, controlClass } from "@/components/fields";
 
@@ -192,6 +192,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </select>
                     <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={member.active} /> Ativo</label>
                   </ActionForm>
+                  <ActionForm action={setMemberPassword} submitLabel="Definir senha">
+                    <input type="hidden" name="userId" value={member.userId} />
+                    <Field label="Nova senha"><input name="password" type="password" minLength={8} autoComplete="new-password" className={controlClass} /></Field>
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="force" defaultChecked /> Exigir troca no próximo acesso</label>
+                  </ActionForm>
                 </li>
               ))}
               <li className="text-sm text-[#5C6B78]">Administrador vê tudo. Gestor opera a clínica sem o caixa exclusivo. Recepção agenda e cadastra. Profissional atende e dá baixa. Financeiro vê valores e não a agenda clínica.</li>
@@ -205,7 +210,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <ActionForm action={saveMember} submitLabel="Criar acesso">
               <Field label="Nome"><input name="name" className={controlClass} /></Field>
               <Field label="E-mail"><input name="email" type="email" className={controlClass} /></Field>
-              <Field label="Senha inicial"><input name="password" type="password" className={controlClass} /></Field>
+              <Field label="Senha inicial"><input name="password" type="password" minLength={8} className={controlClass} /></Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="force" defaultChecked /> Exigir troca no próximo acesso</label>
               <Field label="Perfil">
                 <select name="role" className={controlClass}>
                   {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}

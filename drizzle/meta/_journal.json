@@ -127,6 +127,13 @@
       "when": 1795050000000,
       "tag": "0017_negociacao",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795060000000,
+      "tag": "0018_conta",
+      "breakpoints": true
     }
   ]
 }

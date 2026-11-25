@@ -750,6 +750,23 @@ html.is-window .co-workspace { margin: 0; }
   color: white;
 }
 
+a.login-forgot {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.login-rules,
+.password-rules {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.login-rules { color: rgba(255, 255, 255, 0.75); text-align: left; }
+.password-rules { color: #5c6b78; }
+
 .login-error {
   border-radius: 8px;
   background: rgba(120, 16, 32, 0.7);

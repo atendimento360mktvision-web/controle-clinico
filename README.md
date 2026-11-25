@@ -37,7 +37,7 @@ Senha de demonstração: `Horizonte-Demo-2026`
 | Financeiro | renata.figueiredo@horizonte.exemplo |
 | Estética | livia.pacheco@horizonte.exemplo |
 
-A senha não aparece na tela de login. O cadastro público está desligado. Troque a senha e o `BETTER_AUTH_SECRET` antes de publicar o endereço.
+A senha não aparece na tela de login. A tela inicial também cria conta e redefine senha. Sem `RESEND_API_KEY` e `EMAIL_FROM`, o link de redefinição fica só no log do servidor. Troque a senha e o `BETTER_AUTH_SECRET` antes de publicar o endereço.
 
 Os pacientes, telefones, CPFs e a clínica Rede Horizonte são fictícios.
 

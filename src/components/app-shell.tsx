@@ -294,7 +294,8 @@ export function AppShell({
                       <p className="text-xs opacity-80">{ROLE_LABEL[role]} · plano CLINIC · {clinicName}</p>
                     </div>
                   </div>
-                  <Link prefetch={false} href="/admin?aba=equipe" onClick={() => setAvatarOpen(false)}><span className="ms">badge</span> Meu Cadastro</Link>
+                  <Link prefetch={false} href="/conta" onClick={() => setAvatarOpen(false)}><span className="ms">badge</span> Meu perfil</Link>
+                  <Link prefetch={false} href="/admin?aba=equipe" onClick={() => setAvatarOpen(false)}><span className="ms">groups</span> Usuários da clínica</Link>
                   <Link prefetch={false} href="/agenda" onClick={() => setAvatarOpen(false)}><span className="ms">calendar_month</span> Agenda Pessoal</Link>
                   <Link prefetch={false} href="/em-breve?titulo=Aprendizado e Suporte" onClick={() => setAvatarOpen(false)}><span className="ms">school</span> Aprendizado & Suporte</Link>
                   <Link prefetch={false} href="/lembretes" onClick={() => setAvatarOpen(false)}><span className="ms">notifications</span> Lembretes & Mensagens</Link>
