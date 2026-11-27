@@ -25,7 +25,7 @@ const MODULES: {
     items: [
       { href: "/admin", label: "Gestão do Tempo", icon: "schedule", testid: "nav-admin" },
       { href: "/financeiro?aba=caixa", label: "Gestão Bancária", icon: "account_balance", testid: "nav-banco", permission: "financeiro" },
-      { href: "/em-breve?titulo=Gestão do Crescimento", label: "Gestão do Crescimento", icon: "trending_up", testid: "nav-crescimento" },
+      { href: "/metas", label: "Gestão do Crescimento (Metas)", icon: "trending_up", testid: "nav-crescimento", permission: "faturamento" },
       { href: "/documentos?tipo=consentimento", label: "Contratos e Consentimentos", icon: "draw", testid: "nav-consentimentos", permission: "clinico" },
       { href: "/admin?aba=catalogo", label: "Sub-cadastros", icon: "list_alt", testid: "nav-catalogo" },
       { href: "/admin?aba=auditoria", label: "Auditoria", icon: "policy", testid: "nav-auditoria" },
@@ -41,7 +41,7 @@ const MODULES: {
       { href: "/pacientes", label: "Prontuários", icon: "folder_shared", testid: "nav-pacientes" },
       { href: "/em-breve?titulo=Mala Direta", label: "Mala Direta", icon: "forward_to_inbox", testid: "nav-mala" },
       { href: "/negocios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
-      { href: "/em-breve?titulo=Gestão de Contratos", label: "Gestão de Contratos", icon: "contract", testid: "nav-contratos" },
+      { href: "/contratos", label: "Gestão de Contratos", icon: "contract", testid: "nav-contratos", permission: "orcamentos" },
     ],
   },
   {
@@ -69,7 +69,7 @@ const MODULES: {
     permission: "estoque",
     items: [
       { href: "/admin?aba=tabelas&kind=fornecedor", label: "Fornecedores", icon: "local_shipping", testid: "nav-fornecedores" },
-      { href: "/em-breve?titulo=Produtos e Patrimônios", label: "Produtos e Patrimônios", icon: "category", testid: "nav-produtos" },
+      { href: "/estoque?aba=produtos", label: "Produtos e Patrimônios", icon: "category", testid: "nav-produtos" },
       { href: "/estoque", label: "Inventário de Estoque", icon: "inventory", testid: "nav-estoque" },
       { href: "/em-breve?titulo=Compras", label: "Compras", icon: "shopping_cart", testid: "nav-compras" },
       { href: "/em-breve?titulo=Requisições de Produtos", label: "Requisições de Produtos", icon: "assignment", testid: "nav-requisicoes" },
@@ -90,9 +90,9 @@ const MODULES: {
 ];
 
 function moduleFor(pathname: string): ModuleId {
-  if (pathname === "/" || pathname.startsWith("/pacientes") || pathname.startsWith("/gestao") || pathname.startsWith("/negocios")) return "pacientes";
+  if (pathname === "/" || pathname.startsWith("/pacientes") || pathname.startsWith("/gestao") || pathname.startsWith("/negocios") || pathname.startsWith("/contratos") || pathname.startsWith("/indicacoes")) return "pacientes";
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/fluxo") || pathname.startsWith("/agenda") || pathname.startsWith("/conversas") || pathname.startsWith("/movimentacoes")) return "atendimentos";
-  if (pathname.startsWith("/admin")) return "admin";
+  if (pathname.startsWith("/admin") || pathname.startsWith("/metas")) return "admin";
   if (pathname.startsWith("/estoque")) return "estoque";
   if (pathname.startsWith("/financeiro")) return "financeiro";
   return "atendimentos";
@@ -303,7 +303,7 @@ export function AppShell({
                   <Link prefetch={false} href="/agenda" onClick={() => setAvatarOpen(false)}><span className="ms">calendar_month</span> Agenda Pessoal</Link>
                   <Link prefetch={false} href="/em-breve?titulo=Aprendizado e Suporte" onClick={() => setAvatarOpen(false)}><span className="ms">school</span> Aprendizado & Suporte</Link>
                   <Link prefetch={false} href="/lembretes" onClick={() => setAvatarOpen(false)}><span className="ms">notifications</span> Lembretes & Mensagens</Link>
-                  <Link prefetch={false} href="/em-breve?titulo=Indicacoes e Bonus" onClick={() => setAvatarOpen(false)}><span className="ms">redeem</span> Indicações & Bônus</Link>
+                  <Link prefetch={false} href="/indicacoes" onClick={() => setAvatarOpen(false)}><span className="ms">redeem</span> Indicações & Bônus</Link>
                   <Link prefetch={false} href="/admin?aba=auditoria" onClick={() => setAvatarOpen(false)}><span className="ms">history</span> Log de Atualizações</Link>
                   <p className="px-3 py-1 text-xs opacity-70">IP desta sessão no Bem-vindo</p>
                   <button

@@ -35,6 +35,7 @@ const ROUTE_GUARDS: { prefix: string; action: string; title: string }[] = [
   { prefix: "/admin", action: "auditoria", title: "Administração" },
   { prefix: "/gestao", action: "gestao", title: "Painel de Gestão" },
   { prefix: "/convenios", action: "catalogo", title: "Controle de Convênios" },
+  { prefix: "/metas", action: "faturamento", title: "Metas" },
   { prefix: "/documentos", action: "clinico", title: "Modelos de documentos" },
 ];
 

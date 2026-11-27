@@ -655,3 +655,18 @@ export const insurancePrices = pgTable("insurance_prices", {
   priceCents: integer("price_cents").notNull(),
   updatedAt: timestamps.updatedAt,
 });
+
+export const goals = pgTable(
+  "goals",
+  {
+    id: text("id").primaryKey(),
+    clinicId: text("clinic_id")
+      .notNull()
+      .references(() => clinics.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    kind: text("kind").notNull(),
+    target: integer("target").notNull(),
+    updatedAt: timestamps.updatedAt,
+  },
+  (table) => [uniqueIndex("goals_clinic_month_kind_uq").on(table.clinicId, table.month, table.kind)],
+);
