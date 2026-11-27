@@ -36,7 +36,7 @@ export function PatientSuggest({
           {hits.map((option) => (
             <li key={option.id}>
               <button type="button" onClick={() => { setValue(option.label); setOpen(false); }}>{option.label}</button>
-              <Link href={`/pacientes/${option.id}`}>Abrir ficha</Link>
+              <Link prefetch={false} href={`/pacientes/${option.id}`}>Abrir ficha</Link>
             </li>
           ))}
         </ul>

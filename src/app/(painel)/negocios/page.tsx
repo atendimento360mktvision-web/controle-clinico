@@ -28,7 +28,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
       </PageHeader>
       <div className="co-tabs">
         {TABS.map(([id, label]) => (
-          <Link key={id} href={id === "kanban" ? "/negocios" : `/negocios?aba=${id}`} className={aba === id ? "is-on" : ""}>{label}</Link>
+          <Link prefetch={false} key={id} href={id === "kanban" ? "/negocios" : `/negocios?aba=${id}`} className={aba === id ? "is-on" : ""}>{label}</Link>
         ))}
       </div>
       <NegociosBoard aba={aba} showMoney={seesRevenue(ctx.role)} deals={deals.map((deal) => ({ id: deal.id, contactName: deal.contactName, phone: deal.phone, stage: deal.stage, valueCents: seesRevenue(ctx.role) ? deal.valueCents : 0, ownerName: deal.ownerName }))} />

@@ -29,7 +29,7 @@ export default async function PrintDocumentPage({ params }: { params: Promise<{ 
   return (
     <main className="print-doc">
       <div className="print-tools no-print">
-        <Link href={`/pacientes/${doc.patientId}?aba=${back}`} className="text-sm text-[#0F4A9A]">← Voltar ao prontuário</Link>
+        <Link prefetch={false} href={`/pacientes/${doc.patientId}?aba=${back}`} className="text-sm text-[#0F4A9A]">← Voltar ao prontuário</Link>
         <PrintButton />
       </div>
       <article className="print-sheet" data-testid="doc-folha">

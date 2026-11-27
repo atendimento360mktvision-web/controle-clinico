@@ -30,8 +30,8 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
     <div>
       <PageHeader title="Lembretes e mensagens" description="O WhatsApp está desacoplado. O provedor mock registra a mensagem e não envia nada." />
       <div className="co-tabs">
-        <Link href="/lembretes" className={aba === "lembretes" ? "is-on" : ""}>Lembretes</Link>
-        <Link href="/lembretes?aba=mensagens" className={aba === "mensagens" ? "is-on" : ""}>Mensagens</Link>
+        <Link prefetch={false} href="/lembretes" className={aba === "lembretes" ? "is-on" : ""}>Lembretes</Link>
+        <Link prefetch={false} href="/lembretes?aba=mensagens" className={aba === "mensagens" ? "is-on" : ""}>Mensagens</Link>
       </div>
       {aba === "mensagens" ? (
         <div className="grid gap-3">
@@ -47,9 +47,9 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
       {aba === "lembretes" ? (<>
       <div className="screen-split">
       <aside className="side-nav">
-        <Link href="/lembretes?filtro=pendentes" className={filtro === "pendentes" ? "is-on" : ""}>Pendentes</Link>
-        <Link href="/lembretes?filtro=coordenacao" className={filtro === "coordenacao" ? "is-on" : ""}>Avisos da coordenação</Link>
-        <Link href="/lembretes?filtro=resolvidos" className={filtro === "resolvidos" ? "is-on" : ""}>Resolvidos recentemente</Link>
+        <Link prefetch={false} href="/lembretes?filtro=pendentes" className={filtro === "pendentes" ? "is-on" : ""}>Pendentes</Link>
+        <Link prefetch={false} href="/lembretes?filtro=coordenacao" className={filtro === "coordenacao" ? "is-on" : ""}>Avisos da coordenação</Link>
+        <Link prefetch={false} href="/lembretes?filtro=resolvidos" className={filtro === "resolvidos" ? "is-on" : ""}>Resolvidos recentemente</Link>
       </aside>
       <div>
       <Panel className="mb-4">

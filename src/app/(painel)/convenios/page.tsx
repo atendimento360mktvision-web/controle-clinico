@@ -38,7 +38,7 @@ export default async function InsurancePage({ searchParams }: { searchParams: Pr
               <li className="flex justify-between px-2 py-1 text-[#5C6B78]"><span>Particular</span><span>{count.get("Particular") ?? 0} pac.</span></li>
               {insurances.map((item) => (
                 <li key={item.id}>
-                  <Link href={`/convenios?c=${item.id}`} data-testid="convenio-item" className={`flex justify-between rounded-lg px-2 py-1 ${selected?.id === item.id ? "bg-[#2267B8] text-white" : "hover:bg-[#f1f4f8]"}`}>
+                  <Link prefetch={false} href={`/convenios?c=${item.id}`} data-testid="convenio-item" className={`flex justify-between rounded-lg px-2 py-1 ${selected?.id === item.id ? "bg-[#2267B8] text-white" : "hover:bg-[#f1f4f8]"}`}>
                     <span>{item.name}{item.active ? "" : " (inativo)"}</span>
                     <span>{count.get(item.name) ?? 0} pac.</span>
                   </Link>

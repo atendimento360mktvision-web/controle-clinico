@@ -49,7 +49,7 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
       <PageHeader title="Procedimentos" description="Contratados, realizados, em aberto e aguardando aprovação." />
       <div className="co-tabs">
         {FILTERS.map(([value, label]) => (
-          <Link key={value} href={`/procedimentos?status=${value}`} className={status === value ? "is-on" : ""}>{label}</Link>
+          <Link prefetch={false} key={value} href={`/procedimentos?status=${value}`} className={status === value ? "is-on" : ""}>{label}</Link>
         ))}
       </div>
       <Panel className="mb-4">
@@ -92,7 +92,7 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
                   </div>
                   <StatusBadge value={item.status} />
                 </div>
-                <Link href={`/orcamentos/${item.budgetId}`} className="mt-2 inline-block text-sm text-[#0F4A9A]">Abrir orçamento</Link>
+                <Link prefetch={false} href={`/orcamentos/${item.budgetId}`} className="mt-2 inline-block text-sm text-[#0F4A9A]">Abrir orçamento</Link>
                 {item.status === "contratado" ? (
                   <div className="mt-3">
                     <ActionForm action={writeOffProcedure} submitLabel="Dar baixa">

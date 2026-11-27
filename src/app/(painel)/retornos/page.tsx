@@ -18,14 +18,14 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
     <div>
       <PageHeader title="Controle de Retornos" description="Para resolver, resolvidos e os próximos meses." />
       <div className="co-tabs">
-        <Link href="/retornos?mes=pendentes" className={mes !== "resolvidos" ? "is-on" : ""}>Retornos Para Resolver</Link>
-        <Link href="/retornos?mes=resolvidos" className={mes === "resolvidos" ? "is-on" : ""}>Resolvidos</Link>
+        <Link prefetch={false} href="/retornos?mes=pendentes" className={mes !== "resolvidos" ? "is-on" : ""}>Retornos Para Resolver</Link>
+        <Link prefetch={false} href="/retornos?mes=resolvidos" className={mes === "resolvidos" ? "is-on" : ""}>Resolvidos</Link>
       </div>
       <div className="screen-split">
         <nav className="month-nav letter-nav">
-          <Link href="/retornos?mes=pendentes" className={mes === "pendentes" ? "is-on" : ""}>Pendentes</Link>
+          <Link prefetch={false} href="/retornos?mes=pendentes" className={mes === "pendentes" ? "is-on" : ""}>Pendentes</Link>
           {Array.from(new Set(bundle.returns.map((item) => item.dueDate.slice(0, 7)))).sort().map((key) => (
-            <Link key={key} href={`/retornos?mes=${key}`} className={mes === key ? "is-on" : ""}>{MONTHS[Number(key.slice(5, 7))]} {key.slice(0, 4)}</Link>
+            <Link prefetch={false} key={key} href={`/retornos?mes=${key}`} className={mes === key ? "is-on" : ""}>{MONTHS[Number(key.slice(5, 7))]} {key.slice(0, 4)}</Link>
           ))}
         </nav>
         {bundle.returns.length === 0 ? <EmptyState title="Sem retornos" body="Crie um retorno ao planejar a próxima visita." /> : (
@@ -44,7 +44,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
                     {late > 0 ? <em className="text-xs text-[#cc1233]">{late} dias</em> : null}
                   </div>
                   <div>
-                    <Link href={`/pacientes/${item.patientId}`} className="font-extrabold text-[#0F4A9A]">{names.get(item.patientId)}</Link>
+                    <Link prefetch={false} href={`/pacientes/${item.patientId}`} className="font-extrabold text-[#0F4A9A]">{names.get(item.patientId)}</Link>
                     <p>{item.reason}</p>
                   {item.notes ? <p className="text-[#5C6B78]">Informações adicionais: {item.notes}</p> : <p className="text-[#5C6B78]">Informações adicionais</p>}
                   <StatusBadge value={item.status} />

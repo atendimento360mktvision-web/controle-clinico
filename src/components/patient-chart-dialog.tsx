@@ -237,9 +237,9 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
         <div className="chart-windowbar">
           <strong>{patient.nickname || patient.fullName}</strong>
           <div>
-            <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`}><span className="ms">refresh</span> Atualizar</Link>
-            <Link href={`/pacientes/${id}`}><span className="ms">open_in_full</span> Mover pra área principal</Link>
-            <Link href="/pacientes" replace><span className="ms">close</span> Fechar</Link>
+            <Link prefetch={false} href={`/pacientes/${id}?aba=${aba}&sec=${sec}`}><span className="ms">refresh</span> Atualizar</Link>
+            <Link prefetch={false} href={`/pacientes/${id}`}><span className="ms">open_in_full</span> Mover pra área principal</Link>
+            <Link prefetch={false} href="/pacientes" replace><span className="ms">close</span> Fechar</Link>
           </div>
         </div>
         <div className="chart">
@@ -254,22 +254,22 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
               </div>
             </div>
             <div className="chart-round">
-              <Link href="/agenda" className="round blue" aria-label="Links"><span className="ms">link</span></Link>
-              <Link href={`/pacientes/${id}?aba=${aba}&sec=${sec}`} className="round blue" aria-label="Imprimir"><span className="ms">print</span></Link>
-              <Link href={href("historico", "visitas")} replace className="round blue" aria-label="Histórico"><span className="ms">history</span></Link>
-              <Link href="/agenda" className="round blue" aria-label="Agenda"><span className="ms">calendar_month</span></Link>
-              <Link href="/conversas" className="round green" aria-label="Conversas"><span className="ms">chat</span></Link>
+              <Link prefetch={false} href="/agenda" className="round blue" aria-label="Links"><span className="ms">link</span></Link>
+              <Link prefetch={false} href={`/pacientes/${id}?aba=${aba}&sec=${sec}`} className="round blue" aria-label="Imprimir"><span className="ms">print</span></Link>
+              <Link prefetch={false} href={href("historico", "visitas")} replace className="round blue" aria-label="Histórico"><span className="ms">history</span></Link>
+              <Link prefetch={false} href="/agenda" className="round blue" aria-label="Agenda"><span className="ms">calendar_month</span></Link>
+              <Link prefetch={false} href="/conversas" className="round green" aria-label="Conversas"><span className="ms">chat</span></Link>
             </div>
-            <p className="chart-last">Último Atendimento: {lastVisit ? `${formatDateTime(lastVisit.startAt)} · ${professional.get(lastVisit.professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link href={href("historico", "visitas")} replace>Acessar</Link><Link href="/agenda">+</Link></span></p>
+            <p className="chart-last">Último Atendimento: {lastVisit ? `${formatDateTime(lastVisit.startAt)} · ${professional.get(lastVisit.professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link prefetch={false} href={href("historico", "visitas")} replace>Acessar</Link><Link prefetch={false} href="/agenda">+</Link></span></p>
           </div>
           <div className="chart-tabs">
             {TABS.filter(([key]) => (key !== "financeiro" || finance) && (key !== "clinicos" || clinical)).map(([key, label]) => (
-              <Link key={key} href={href(key, MENUS[key][0][0])} replace className={aba === key ? "is-on" : ""}><span className="ms">{TAB_ICON[key]}</span>{label}</Link>
+              <Link prefetch={false} key={key} href={href(key, MENUS[key][0][0])} replace className={aba === key ? "is-on" : ""}><span className="ms">{TAB_ICON[key]}</span>{label}</Link>
             ))}
           </div>
           <nav>
             {menu.map(([key, label]) => (
-              <Link key={key} href={href(aba, key)} replace className={sec === key ? "is-on" : ""}><span className="ms">{SEC_ICON[key] ?? "label"}</span>{label}</Link>
+              <Link prefetch={false} key={key} href={href(aba, key)} replace className={sec === key ? "is-on" : ""}><span className="ms">{SEC_ICON[key] ?? "label"}</span>{label}</Link>
             ))}
           </nav>
           <div className="chart-body">
@@ -394,12 +394,12 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
               <Panel>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-lg font-semibold">Orçamentos</h2>
-                  <Link href={`/pacientes/${id}?aba=crm&sec=orcamentos&novo=1`} replace className="co-btn">Elaborar</Link>
+                  <Link prefetch={false} href={`/pacientes/${id}?aba=crm&sec=orcamentos&novo=1`} replace className="co-btn">Elaborar</Link>
                 </div>
                 {budgets.length === 0 ? <EmptyState title="Nenhum orçamento neste filtro" body="Elabore um orçamento a partir do catálogo." /> : budgets.map((budget) => (
                   <div key={budget.id} className="record">
                     <div>
-                      <Link href={`/orcamentos/${budget.id}`} className="font-extrabold text-[#0F4A9A]">#{budget.number} {budget.title}</Link>
+                      <Link prefetch={false} href={`/orcamentos/${budget.id}`} className="font-extrabold text-[#0F4A9A]">#{budget.number} {budget.title}</Link>
                       <p>{bundle.items.filter((item) => item.budgetId === budget.id).map((item) => `${item.name} · ${formatCents(item.priceCents)}`).join(", ") || "Sem itens"}</p>
                     </div>
                     <StatusBadge value={budget.status} />
@@ -431,7 +431,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
                         {documents.map((doc) => (
                           <li key={doc.id} className="flex flex-wrap justify-between gap-2 border-b border-[#eef0f3] py-1.5" data-testid="doc-emitido">
                             <span>{formatDateTime(doc.createdAt)} · {doc.title} · {doc.authorName}</span>
-                            <Link href={`/imprimir/documento/${doc.id}`} className="text-[#0F4A9A]">Abrir e imprimir</Link>
+                            <Link prefetch={false} href={`/imprimir/documento/${doc.id}`} className="text-[#0F4A9A]">Abrir e imprimir</Link>
                           </li>
                         ))}
                       </ul>
@@ -447,7 +447,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
                       professionals={bundle.professionals.filter((item) => item.active).map((item) => ({ id: item.id, name: item.name }))}
                       defaultProfessionalId={ctx.professional?.id ?? ""}
                     />
-                    <p className="mt-2 text-xs text-[#5e6278]">Os modelos da clínica ficam em <Link href="/documentos" className="text-[#0F4A9A]">Modelos de documentos</Link>.</p>
+                    <p className="mt-2 text-xs text-[#5e6278]">Os modelos da clínica ficam em <Link prefetch={false} href="/documentos" className="text-[#0F4A9A]">Modelos de documentos</Link>.</p>
                   </Panel>
                 </div>
               ) : <Panel><p className="text-sm">Documentos clínicos ficam restritos à equipe clínica.</p></Panel>
@@ -490,7 +490,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
               <Panel>
                 <h2 className="mb-3 font-semibold">Pastas de negócios</h2>
                 {budgets.length === 0 ? <EmptyState title="Nenhuma pasta" body="Cada orçamento desta ficha aparece como uma pasta de negócio." /> : budgets.map((budget) => (
-                  <p key={budget.id} className="mb-2 text-sm"><Link href={`/orcamentos/${budget.id}`} className="text-[#0F4A9A]">#{budget.number} {budget.title}</Link> · <StatusBadge value={budget.status} /></p>
+                  <p key={budget.id} className="mb-2 text-sm"><Link prefetch={false} href={`/orcamentos/${budget.id}`} className="text-[#0F4A9A]">#{budget.number} {budget.title}</Link> · <StatusBadge value={budget.status} /></p>
                 ))}
               </Panel>
             ) : null}

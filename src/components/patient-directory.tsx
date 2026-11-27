@@ -162,21 +162,21 @@ export async function PatientDirectory({
       <PageHeader title={<><span className="ms">folder_shared</span> Prontuários</>}>
         <ScreenTools help="Ambiente 301. A coluna à esquerda escolhe a pesquisa simples, a avançada ou a letra." />
       </PageHeader>
-      <Button render={<Link href="/pacientes/novo" />} className="mb-3 h-9 border border-[#d9dadf] bg-white text-[#0B244C] hover:bg-white">
+      <Button render={<Link prefetch={false} href="/pacientes/novo" />} className="mb-3 h-9 border border-[#d9dadf] bg-white text-[#0B244C] hover:bg-white">
         Cadastrar Paciente
       </Button>
       <div className="co-tabs">
-        <Link href={href({ aba: null })} className={aba === "pesquisar" ? "is-on" : ""}>Pesquisar</Link>
-        <Link href={href({ aba: "aniversariantes" })} className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
-        <Link href={href({ aba: "lgpd" })} className={aba === "lgpd" ? "is-on" : ""}>LGPD</Link>
-        <Link href={href({ aba: "questionarios" })} className={aba === "questionarios" ? "is-on" : ""}>Questionários</Link>
+        <Link prefetch={false} href={href({ aba: null })} className={aba === "pesquisar" ? "is-on" : ""}>Pesquisar</Link>
+        <Link prefetch={false} href={href({ aba: "aniversariantes" })} className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
+        <Link prefetch={false} href={href({ aba: "lgpd" })} className={aba === "lgpd" ? "is-on" : ""}>LGPD</Link>
+        <Link prefetch={false} href={href({ aba: "questionarios" })} className={aba === "questionarios" ? "is-on" : ""}>Questionários</Link>
         <span className="is-locked" title="Somente Usuário Administrador">Integrações</span>
       </div>
       {aba === "aniversariantes" ? (
         <Panel>
           <div className="co-tabs">
             {birthdayTabs.map(([key, label]) => (
-              <Link key={key} href={href({ aba: "aniversariantes", quando: key, pagina: null })} className={quando === key ? "is-on" : ""}>{label}</Link>
+              <Link prefetch={false} key={key} href={href({ aba: "aniversariantes", quando: key, pagina: null })} className={quando === key ? "is-on" : ""}>{label}</Link>
             ))}
           </div>
           <h2 className="co-title">🎂 Aniversariantes de {birthdayLabel}</h2>
@@ -184,7 +184,7 @@ export async function PatientDirectory({
             <article key={patient.id} className="bday-row">
               <span className="bday-date"><strong>{patient.birthDate?.slice(8, 10)}</strong><small>{shortMonths[Number(patient.birthDate?.slice(5, 7))]}</small><small>{patient.birthDate?.slice(0, 4)}</small></span>
               <div>
-                <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+                <Link prefetch={false} href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
                 <p>{displayChartNumber(patient.chartNumber, patient.id)}{patient.nickname ? ` · ${patient.nickname}` : ""}</p>
                 <p>{patient.cpf ? formatCpf(patient.cpf) : "—"} · {patient.birthDate?.slice(8, 10)}/{shortMonths[Number(patient.birthDate?.slice(5, 7))]} ({yearsOld(patient.birthDate ?? "")})</p>
               </div>
@@ -192,8 +192,8 @@ export async function PatientDirectory({
           ))}
           <p className="home-lead">
             {Math.min(page * pageSize, birthdayShown.length)}/{birthdayShown.length} Aniversariantes · 25 registros
-            {page > 1 ? <Link href={href({ aba: "aniversariantes", quando, pagina: String(page - 1) })}> Anterior</Link> : null}
-            {page < birthdayPages ? <Link href={href({ aba: "aniversariantes", quando, pagina: String(page + 1) })}> Próxima</Link> : null}
+            {page > 1 ? <Link prefetch={false} href={href({ aba: "aniversariantes", quando, pagina: String(page - 1) })}> Anterior</Link> : null}
+            {page < birthdayPages ? <Link prefetch={false} href={href({ aba: "aniversariantes", quando, pagina: String(page + 1) })}> Próxima</Link> : null}
           </p>
         </Panel>
       ) : null}
@@ -209,7 +209,7 @@ export async function PatientDirectory({
           <h2 className="co-title">Em tratamento sem consentimento</h2>
           {pendingConsent.filter((patient) => inTreatment.has(patient.id)).length === 0 ? <p className="home-lead">Ninguém em tratamento está sem resposta.</p> : pendingConsent.filter((patient) => inTreatment.has(patient.id)).map((patient) => (
             <div key={patient.id} className="record patient-card">
-              <Link href={`/pacientes/${patient.id}?aba=cadastrais&sec=situacao`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+              <Link prefetch={false} href={`/pacientes/${patient.id}?aba=cadastrais&sec=situacao`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
               <span className="owner-pill">NÃO RESPONDIDO</span>
             </div>
           ))}
@@ -229,7 +229,7 @@ export async function PatientDirectory({
             return (
               <div key={form.id} className="record patient-card">
                 <div>
-                  <Link href={`/pacientes/${form.patientId}?aba=clinicos&sec=questionario`} className="font-extrabold text-[#0F4A9A]">{patient?.fullName ?? "Paciente"}</Link>
+                  <Link prefetch={false} href={`/pacientes/${form.patientId}?aba=clinicos&sec=questionario`} className="font-extrabold text-[#0F4A9A]">{patient?.fullName ?? "Paciente"}</Link>
                   <p className="text-sm text-[#5e6278]">{form.kind} · {form.answers.queixa || "sem queixa"}</p>
                 </div>
               </div>
@@ -240,10 +240,10 @@ export async function PatientDirectory({
       {aba === "pesquisar" ? (
         <div className="screen-split">
           <nav className="letter-nav" aria-label="Letras">
-            <Link href={href({ modo: null })} className={!advanced ? "is-on" : ""}>Pesquisa simples</Link>
-            <Link href={href({ modo: "avancada" })} className={advanced ? "is-on" : ""}>Pesquisa avançada</Link>
+            <Link prefetch={false} href={href({ modo: null })} className={!advanced ? "is-on" : ""}>Pesquisa simples</Link>
+            <Link prefetch={false} href={href({ modo: "avancada" })} className={advanced ? "is-on" : ""}>Pesquisa avançada</Link>
             {GROUPS.map(([label]) => (
-              <Link key={label} href={href({ letra: label })} className={letter === label ? "is-on" : ""}>{label}</Link>
+              <Link prefetch={false} key={label} href={href({ letra: label })} className={letter === label ? "is-on" : ""}>{label}</Link>
             ))}
           </nav>
           <div>
@@ -324,14 +324,14 @@ export async function PatientDirectory({
                   <article key={patient.id} className="patient-card is-green">
                     <i>{patient.fullName.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</i>
                     <div>
-                      <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+                      <Link prefetch={false} href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
                       <p><span className="count-seal">{displayChartNumber(patient.chartNumber, patient.id)}</span>{patient.nickname ? ` ${patient.nickname}` : ""}</p>
                       <p className="text-sm">{patient.cpf ? formatCpf(patient.cpf) : "sem CPF"} · {formatIsoDate(patient.birthDate)}</p>
                       <p className="age-line">{patient.birthDate ? <>há {yearsOld(patient.birthDate)} anos{patient.birthDate.slice(5, 7) === String(clinicParts(new Date()).month).padStart(2, "0") ? <span className="ms">cake</span> : null}</> : ""}</p>
                       <p className="text-sm italic text-[#c47b12]">{lastVisit.get(patient.id) ? formatDay(lastVisit.get(patient.id)!) : "sem atendimento"}</p>
                     </div>
                     <div className="patient-actions">
-                      <Link href={`/pacientes/${patient.id}`}>Prontuário</Link>
+                      <Link prefetch={false} href={`/pacientes/${patient.id}`}>Prontuário</Link>
                       {patient.email ? <a href={`mailto:${patient.email}`}>e-mail</a> : null}
                     </div>
                     <div className="ml-auto text-right text-sm font-bold text-[#3BAC4D]">SALDO {formatCents(balanceOf(patient.id))}</div>

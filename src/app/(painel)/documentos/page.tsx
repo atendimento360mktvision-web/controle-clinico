@@ -22,7 +22,7 @@ export default async function DocumentTemplatesPage({ searchParams }: { searchPa
     <div>
       <PageHeader title="Modelos de documentos" description="Prescrição, atestado, pedido de exame e termo de consentimento. Emita pelo prontuário do paciente (Histórico ou CRM)." />
       <div className="co-tabs">
-        {DOCUMENT_KINDS.map(([id, label]) => <Link key={id} href={`/documentos?tipo=${id}`} className={kind === id ? "is-on" : ""}>{label}</Link>)}
+        {DOCUMENT_KINDS.map(([id, label]) => <Link prefetch={false} key={id} href={`/documentos?tipo=${id}`} className={kind === id ? "is-on" : ""}>{label}</Link>)}
       </div>
       <p className="mb-3 text-sm text-[#5C6B78]">Campos automáticos: {PLACEHOLDERS.map((key) => `{{${key}}}`).join(" · ")}</p>
       <div className="grid items-start gap-4 lg:grid-cols-2">

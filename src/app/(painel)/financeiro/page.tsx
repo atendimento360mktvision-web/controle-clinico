@@ -70,7 +70,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
   const sum = (rows: { amountCents: number }[]) => rows.reduce((total, row) => total + row.amountCents, 0);
   const tab = (id: Aba, label: string) => (
-    <Link href={`/financeiro${id === "receber" ? "" : `?aba=${id}`}`} className={aba === id ? "is-on" : ""} data-testid={`fin-aba-${id}`}>{label}</Link>
+    <Link prefetch={false} href={`/financeiro${id === "receber" ? "" : `?aba=${id}`}`} className={aba === id ? "is-on" : ""} data-testid={`fin-aba-${id}`}>{label}</Link>
   );
 
   return (
@@ -92,7 +92,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <div className="grid gap-3">
           <div className="flex flex-wrap gap-2 text-sm">
             {[["abertos", "A receber"], ["vencidos", "Vencidos"], ["recebidos", "Recebidos"], ["todos", "Todos"]].map(([id, label]) => (
-              <Link key={id} href={`/financeiro?filtro=${id}`} className={`rounded-full px-3 py-1 ${filtro === id ? "bg-[#2267B8] text-white" : "bg-white"}`}>{label}</Link>
+              <Link prefetch={false} key={id} href={`/financeiro?filtro=${id}`} className={`rounded-full px-3 py-1 ${filtro === id ? "bg-[#2267B8] text-white" : "bg-white"}`}>{label}</Link>
             ))}
             <span className="ml-auto text-[#5C6B78]">Recebido no total: {formatCents(sum(received))}</span>
           </div>

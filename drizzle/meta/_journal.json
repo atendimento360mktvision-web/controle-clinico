@@ -155,6 +155,13 @@
       "when": 1795319200000,
       "tag": "0021_clinico",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795405600000,
+      "tag": "0022_indices",
+      "breakpoints": true
     }
   ]
 }

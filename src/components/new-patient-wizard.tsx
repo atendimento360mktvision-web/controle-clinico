@@ -50,7 +50,7 @@ export function NewPatientWizard() {
             <div className="mt-4 grid gap-2">
               {matches.length === 0 ? <p className="text-sm">Nenhum prontuário parecido. Pode cadastrar.</p> : matches.map((patient) => (
                 <div key={patient.id} className="record">
-                  <Link href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
+                  <Link prefetch={false} href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
                   <span className="text-sm text-[#5e6278]">{patient.cpf ?? "sem CPF"} · {patient.phone ?? "sem telefone"}</span>
                 </div>
               ))}
@@ -60,7 +60,7 @@ export function NewPatientWizard() {
         </Panel>
       ) : (
         <Panel>
-          <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}" besideSubmit={<Link href="/pacientes" replace className="co-btn ghost">× Fechar</Link>}>
+          <ActionForm action={savePatient} submitLabel="Cadastrar Paciente" redirectTo="/pacientes/{id}" besideSubmit={<Link prefetch={false} href="/pacientes" replace className="co-btn ghost">× Fechar</Link>}>
             <input type="hidden" name="cadastroCurto" value="1" />
             <input type="hidden" name="lgpdConsent" value="on" />
             <PatientFields short />

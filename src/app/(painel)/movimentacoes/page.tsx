@@ -49,9 +49,9 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
     <div>
       <PageHeader title="Movimentações" description="Atendimentos, orçamentos e contratos, por dia ou mês." />
       <div className="co-tabs">
-        <Link href={`/movimentacoes?de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "atendimentos" ? "is-on" : ""}>Atendimentos</Link>
-        <Link href={`/movimentacoes?aba=orcamentos&de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "orcamentos" ? "is-on" : ""}>Orçamentos</Link>
-        <Link href={`/movimentacoes?aba=contratos&de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "contratos" ? "is-on" : ""}>Contratos</Link>
+        <Link prefetch={false} href={`/movimentacoes?de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "atendimentos" ? "is-on" : ""}>Atendimentos</Link>
+        <Link prefetch={false} href={`/movimentacoes?aba=orcamentos&de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "orcamentos" ? "is-on" : ""}>Orçamentos</Link>
+        <Link prefetch={false} href={`/movimentacoes?aba=contratos&de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "contratos" ? "is-on" : ""}>Contratos</Link>
       </div>
       <form className="filter-row" method="get">
         {aba !== "atendimentos" ? <input type="hidden" name="aba" value={aba} /> : null}
@@ -82,7 +82,7 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
                   {rows.map((item) => (
                     <tr key={item.id}>
                       <td>{formatDateTime(item.startAt)}</td>
-                      <td><Link className="text-[#0F4A9A]" href={`/pacientes/${item.patientId}`}>{names.get(item.patientId)}</Link></td>
+                      <td><Link prefetch={false} className="text-[#0F4A9A]" href={`/pacientes/${item.patientId}`}>{names.get(item.patientId)}</Link></td>
                       <td>{people.get(item.professionalId)}</td>
                       <td><StatusBadge value={item.status} /></td>
                     </tr>
@@ -97,7 +97,7 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
       {aba === "orcamentos" ? (
         <Panel>
           {budgets.map((budget) => (
-            <p key={budget.id} className="mb-2 flex flex-wrap items-center gap-2 text-sm">{label(clinicParts(budget.createdAt).isoDate)} · <Link className="text-[#0F4A9A]" href={`/orcamentos/${budget.id}`}>#{budget.number} {budget.title}</Link> · {names.get(budget.patientId)} · {people.get(budget.professionalId ?? "")} · <StatusBadge value={budget.status} /></p>
+            <p key={budget.id} className="mb-2 flex flex-wrap items-center gap-2 text-sm">{label(clinicParts(budget.createdAt).isoDate)} · <Link prefetch={false} className="text-[#0F4A9A]" href={`/orcamentos/${budget.id}`}>#{budget.number} {budget.title}</Link> · {names.get(budget.patientId)} · {people.get(budget.professionalId ?? "")} · <StatusBadge value={budget.status} /></p>
           ))}
           {budgets.length === 0 ? <p>Nenhum orçamento neste período.</p> : null}
         </Panel>
@@ -118,7 +118,7 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
               <article key={contract.id} className="patient-card">
                 <div>
                   <strong>Contrato {contract.number}</strong>
-                  <p><Link href={`/pacientes/${contract.patientId}`} className="text-[#0F4A9A]">{names.get(contract.patientId)}</Link> · {people.get(budget?.professionalId ?? "")}</p>
+                  <p><Link prefetch={false} href={`/pacientes/${contract.patientId}`} className="text-[#0F4A9A]">{names.get(contract.patientId)}</Link> · {people.get(budget?.professionalId ?? "")}</p>
                   <p className="flex flex-wrap items-center gap-2">{label(clinicParts(contract.createdAt).isoDate)} · {contract.signed ? "Assinado" : "Contrato não assinado pelo paciente"} · <StatusBadge value={contract.status} /></p>
                   <p>{items.length} procedimentos · {titles.length} títulos · {formatCents(contract.totalCents)}</p>
                 </div>

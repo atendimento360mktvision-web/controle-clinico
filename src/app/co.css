@@ -1425,3 +1425,18 @@ a.login-forgot {
   .print-doc { background: #fff; padding: 0; }
   .print-sheet { box-shadow: none; margin: 0; max-width: none; min-height: 297mm; }
 }
+
+.ag202-strip { position: relative; scroll-behavior: auto; }
+
+/* Celular: barra superior e trilho laterais mais estreitos para sobrar espaço para o conteúdo. */
+@media (max-width: 640px) {
+  :root { --rail-width: 48px; }
+  .co-rail { width: 48px; gap: 2px; padding-top: 6px; }
+  .co-rail a, .co-rail button { width: 38px; height: 38px; }
+  .co-workspace { margin-left: 48px; }
+  .co-top { height: 48px; gap: 6px; padding: 0 8px; }
+  .co-search { height: 34px; }
+  .co-top .co-avatar-btn { width: 34px; height: 34px; font-size: 12px; }
+  .co-stage { padding: 10px 10px 32px; }
+  .co-title { font-size: 20px; }
+}

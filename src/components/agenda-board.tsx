@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clinicParts, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
@@ -136,6 +136,7 @@ export function AgendaBoard({
   const [localEvents, setLocalEvents] = useState(events);
   const [localPatients, setLocalPatients] = useState(patients);
   useEffect(() => setLocalEvents(events), [events]);
+  const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => setLocalPatients(patients), [patients]);
   const [compromisso, setCompromisso] = useState<{ start: string; end: string; professionalId: string } | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; lines: string[] } | null>(null);
@@ -146,6 +147,13 @@ export function AgendaBoard({
   const [hint, setHint] = useState<string | null>(null);
 
   const strip = Array.from({ length: 24 }, (_, index) => shift(day, index - 10));
+  // No celular a faixa de dias rola na horizontal: centraliza o dia escolhido (hoje, ao abrir).
+  useEffect(() => {
+    const box = stripRef.current;
+    const on = box?.querySelector<HTMLElement>(".day.is-on");
+    if (!box || !on || box.scrollWidth <= box.clientWidth) return;
+    box.scrollLeft = on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2;
+  }, [day, topo]);
   const selected = shift(day, 0);
   const weekStart = shift(day, selected.dow === 0 ? -6 : 1 - selected.dow);
   const week = [0, 1, 2, 3, 4].map((offset) => shift(weekStart.iso, offset));
@@ -291,7 +299,7 @@ export function AgendaBoard({
           })}
         </div>
       ) : topo !== "retornos" ? (
-        <div className="ag202-strip">
+        <div className="ag202-strip" ref={stripRef}>
           <button type="button" className="nav" aria-label="Dias anteriores" onClick={() => setDay(shift(day, -7).iso)}><span className="ms">chevron_left</span></button>
           <button type="button" className="hoje" onClick={() => setDay(initialDay)}>Hoje</button>
           {strip.map((item) => {

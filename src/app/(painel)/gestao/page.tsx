@@ -44,9 +44,9 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
       </div>
       {data.own ? <p className="home-lead" data-testid="gestao-propria">Sua produção. Os números da clínica ficam com a gestão.</p> : null}
       <div className="co-tabs" hidden={data.own}>
-        <Link href={query(kept, { aba: null, funil: null, etapa: null })} className={filters.aba === "geral" ? "is-on" : ""}>Visão Geral</Link>
-        <Link href={query(kept, { aba: "aquisicao", etapa: null })} className={filters.aba === "aquisicao" ? "is-on" : ""}>Aquisição & Conversão</Link>
-        <Link href={query(kept, { aba: "producao", funil: null, etapa: null })} className={filters.aba === "producao" ? "is-on" : ""}>Produção</Link>
+        <Link prefetch={false} href={query(kept, { aba: null, funil: null, etapa: null })} className={filters.aba === "geral" ? "is-on" : ""}>Visão Geral</Link>
+        <Link prefetch={false} href={query(kept, { aba: "aquisicao", etapa: null })} className={filters.aba === "aquisicao" ? "is-on" : ""}>Aquisição & Conversão</Link>
+        <Link prefetch={false} href={query(kept, { aba: "producao", funil: null, etapa: null })} className={filters.aba === "producao" ? "is-on" : ""}>Produção</Link>
       </div>
 
       {filters.aba === "producao" ? (
@@ -84,7 +84,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
           </div>
           <div className="gestao-sort">
             {[["produzido", "Produzido"], ["recebido", "Recebido"], ["comissao", "Comissão"], ["atendidos", "Atendidos"], ["faltas", "Faltas"], ["nome", "Nome"]].map(([key, label]) => (
-              <Link key={key} href={query(kept, { aba: "producao", ordem: key === "produzido" ? null : key })} className={filters.ordem === key ? "is-on" : ""}>{label}</Link>
+              <Link prefetch={false} key={key} href={query(kept, { aba: "producao", ordem: key === "produzido" ? null : key })} className={filters.ordem === key ? "is-on" : ""}>{label}</Link>
             ))}
           </div>
           <table className="gestao-table">
@@ -144,15 +144,15 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
             <a className="gestao-download" href={csv}>Download</a>
           </form>
           <div className="dash-period">
-            <Link href={query(kept, { aba: "aquisicao", funil: null, etapa: null })} className={filters.funil === "funis" ? "is-on" : ""}>Funis</Link>
-            <Link href={query(kept, { aba: "aquisicao", funil: "conversoes", etapa: null })} className={filters.funil === "conversoes" ? "is-on" : ""}>Conversões</Link>
-            <Link href={query(kept, { aba: "aquisicao", funil: "indicacoes", etapa: null })} className={filters.funil === "indicacoes" ? "is-on" : ""}>Indicações</Link>
+            <Link prefetch={false} href={query(kept, { aba: "aquisicao", funil: null, etapa: null })} className={filters.funil === "funis" ? "is-on" : ""}>Funis</Link>
+            <Link prefetch={false} href={query(kept, { aba: "aquisicao", funil: "conversoes", etapa: null })} className={filters.funil === "conversoes" ? "is-on" : ""}>Conversões</Link>
+            <Link prefetch={false} href={query(kept, { aba: "aquisicao", funil: "indicacoes", etapa: null })} className={filters.funil === "indicacoes" ? "is-on" : ""}>Indicações</Link>
           </div>
           {filters.funil === "funis" ? (
             <>
               <div className="day-pills">
                 {[15, 30, 60, 90, 120].map((value) => (
-                  <Link key={value} href={query(kept, { aba: "aquisicao", dias: String(value), mes: null, etapa: null })} className={!filters.mes && filters.dias === value ? "is-on" : ""}>{value}</Link>
+                  <Link prefetch={false} key={value} href={query(kept, { aba: "aquisicao", dias: String(value), mes: null, etapa: null })} className={!filters.mes && filters.dias === value ? "is-on" : ""}>{value}</Link>
                 ))}
               </div>
               <p className="home-lead">{filters.mes ? `Mês ${filters.mes}` : `${filters.dias} dias`} · {data.since.split("-").reverse().join("/")} a {data.until.split("-").reverse().join("/")}</p>
@@ -165,7 +165,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
                   <h2 className="co-title">{filters.etapa}</h2>
                   <ul className="gestao-people">
                     {(data.steps.find((step) => step.name === filters.etapa) ?? data.business.find((step) => step.name === filters.etapa))?.ids.map((id) => (
-                      <li key={id}><Link href={`/pacientes/${id}`}>{data.names.get(id) ?? "Paciente"}</Link></li>
+                      <li key={id}><Link prefetch={false} href={`/pacientes/${id}`}>{data.names.get(id) ?? "Paciente"}</Link></li>
                     ))}
                   </ul>
                 </div>

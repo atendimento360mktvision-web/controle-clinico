@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
-import { loadBundle } from "@/server/queries";
+import { desc, eq, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { formatCents } from "@/lib/format";
 import { EmptyState, PageHeader, Panel } from "@/components/fields";
 import { StatusBadge } from "@/components/status-badge";
@@ -18,22 +19,35 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
   const { status } = await searchParams;
-  const bundle = await loadBundle(ctx.clinic.id);
-  const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
-  const rows = bundle.budgets.filter((budget) => {
+  // Uma consulta só: orçamento, paciente, total e se tem item realizado (antes carregava a clínica inteira).
+  const all = await db
+    .select({
+      id: schema.budgets.id,
+      number: schema.budgets.number,
+      title: schema.budgets.title,
+      status: schema.budgets.status,
+      patientName: schema.patients.fullName,
+      total: sql<number>`coalesce((select sum(${schema.budgetItems.priceCents}) from ${schema.budgetItems} where ${schema.budgetItems.budgetId} = ${schema.budgets.id}), 0)`.mapWith(Number),
+      done: sql<boolean>`exists (select 1 from ${schema.budgetItems} where ${schema.budgetItems.budgetId} = ${schema.budgets.id} and ${schema.budgetItems.status} = 'realizado')`,
+    })
+    .from(schema.budgets)
+    .leftJoin(schema.patients, eq(schema.patients.id, schema.budgets.patientId))
+    .where(eq(schema.budgets.clinicId, ctx.clinic.id))
+    .orderBy(desc(schema.budgets.number));
+  const rows = all.filter((budget) => {
     if (!status) return true;
-    if (status === "realizado") return bundle.items.some((item) => item.budgetId === budget.id && item.status === "realizado");
+    if (status === "realizado") return budget.done;
     return budget.status === status;
   });
 
   return (
     <div>
       <PageHeader title="Orçamentos" description="Em aberto, aguardando aprovação, contratados e realizados.">
-        <Button render={<Link href="/orcamentos/novo" />} className="h-9 bg-[#0F4A9A]">Novo orçamento</Button>
+        <Button render={<Link prefetch={false} href="/orcamentos/novo" />} className="h-9 bg-[#0F4A9A]">Novo orçamento</Button>
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map(([value, label]) => (
-          <Link key={label} href={value ? `/orcamentos?status=${value}` : "/orcamentos"} className={`rounded-full px-3 py-1 text-sm ${status === value || (!status && !value) ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`}>
+          <Link prefetch={false} key={label} href={value ? `/orcamentos?status=${value}` : "/orcamentos"} className={`rounded-full px-3 py-1 text-sm ${status === value || (!status && !value) ? "bg-[#2267B8] text-white" : "bg-white text-[#0B244C]"}`}>
             {label}
           </Link>
         ))}
@@ -52,11 +66,11 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
             </thead>
             <tbody>
               {rows.map((budget) => {
-                const total = bundle.items.filter((item) => item.budgetId === budget.id).reduce((sum, item) => sum + item.priceCents, 0);
+                const total = budget.total;
                 return (
                   <tr key={budget.id} className="border-t border-[#EEF1F4]">
-                    <td className="px-3 py-2"><Link className="text-[#0F4A9A]" href={`/orcamentos/${budget.id}`}>#{budget.number}</Link></td>
-                    <td className="px-3 py-2">{names.get(budget.patientId)}</td>
+                    <td className="px-3 py-2"><Link prefetch={false} className="text-[#0F4A9A]" href={`/orcamentos/${budget.id}`}>#{budget.number}</Link></td>
+                    <td className="px-3 py-2">{budget.patientName}</td>
                     <td className="px-3 py-2">{budget.title}</td>
                     <td className="px-3 py-2">{formatCents(total)}</td>
                     <td className="px-3 py-2"><StatusBadge value={budget.status} /></td>
