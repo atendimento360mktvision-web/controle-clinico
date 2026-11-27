@@ -41,7 +41,8 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
         <h1 className="co-title"><span className="ms">space_dashboard</span> Painel de Gestão</h1>
         <ScreenTools help="Visão Geral, Aquisição e Produção usam os dados desta unidade. O período recalcula os funis e a produção." />
       </div>
-      <div className="co-tabs">
+      {data.own ? <p className="home-lead" data-testid="gestao-propria">Sua produção. Os números da clínica ficam com a gestão.</p> : null}
+      <div className="co-tabs" hidden={data.own}>
         <Link href={query(kept, { aba: null, funil: null, etapa: null })} className={filters.aba === "geral" ? "is-on" : ""}>Visão Geral</Link>
         <Link href={query(kept, { aba: "aquisicao", etapa: null })} className={filters.aba === "aquisicao" ? "is-on" : ""}>Aquisição & Conversão</Link>
         <Link href={query(kept, { aba: "producao", funil: null, etapa: null })} className={filters.aba === "producao" ? "is-on" : ""}>Produção</Link>
@@ -56,8 +57,8 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
                 {[15, 30, 60, 90, 120].map((value) => <option key={value} value={value}>{value} dias</option>)}
               </select>
             </label>
-            <label>Profissional
-              <select name="prof" defaultValue={filters.prof}><option value="">Todos</option>{data.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
+            <label hidden={data.own}>Profissional
+              <select name="prof" defaultValue={filters.prof} disabled={data.own}><option value="">Todos</option>{data.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select>
             </label>
             <label>Consultório
               <select name="sala" defaultValue={filters.sala}><option value="">Todos</option>{data.rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}</select>
@@ -65,7 +66,7 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
             <button type="submit">Filtrar</button>
             <a className="gestao-download" href={csv}>Download</a>
           </form>
-          <form className="gestao-filters" action={setActiveClinic}>
+          <form className="gestao-filters" action={setActiveClinic} hidden={data.own}>
             <label>Unidade
               <select name="clinicId" defaultValue={data.clinicId}>{data.clinics.map((clinic) => <option key={clinic.id} value={clinic.id}>{clinic.name}</option>)}</select>
             </label>

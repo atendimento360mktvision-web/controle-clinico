@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
+import { can, seesRevenue } from "@/lib/permissions";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
 import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
 import { loadBundle } from "@/server/queries";
@@ -64,8 +65,14 @@ export type Step = { name: string; count: number; cents: number; prev: number; t
 
 export async function loadGestao(params: Record<string, string | undefined>) {
   const ctx = await getContext();
-  if (!ctx?.clinic) return null;
+  if (!ctx?.clinic || !ctx.role || !can(ctx.role, "gestao")) return null;
   const filters = readFilters(params);
+  // Sem faturamento (profissional): só a própria produção.
+  const own = !seesRevenue(ctx.role);
+  if (own) {
+    filters.aba = "producao";
+    filters.prof = ctx.professional?.id ?? "__nenhum";
+  }
   const bundle = await loadBundle(ctx.clinic.id);
   const deals = await db.select().from(schema.deals).where(and(eq(schema.deals.clinicId, ctx.clinic.id)));
   const today = todayISO();
@@ -261,13 +268,14 @@ export async function loadGestao(params: Record<string, string | undefined>) {
   const ranking = [...referrals.entries()].map(([name, ids]) => ({ name, count: ids.length, ids })).sort((a, b) => b.count - a.count);
 
   return {
+    own,
     filters,
     since,
     until,
     today,
     clinics: ctx.clinics.map((clinic) => ({ id: clinic.id, name: clinic.name })),
     clinicId: ctx.clinic.id,
-    professionals: bundle.professionals.filter((person) => person.active).map((person) => ({ id: person.id, name: person.name })),
+    professionals: bundle.professionals.filter((person) => person.active && (!own || person.id === filters.prof)).map((person) => ({ id: person.id, name: person.name })),
     rooms: rooms.map((room) => ({ id: room.id, name: room.name })),
     rows,
     occupancy,

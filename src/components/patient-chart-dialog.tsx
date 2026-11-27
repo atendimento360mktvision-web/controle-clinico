@@ -164,7 +164,8 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
   const ctx = await getContext();
   if (!ctx?.clinic || !ctx.role) return null;
   const finance = can(ctx.role, "financeiro");
-  const aba = rawAba === "financeiro" && !finance ? "cadastrais" : (MENUS[rawAba ?? ""] ? rawAba! : "cadastrais");
+  const clinical = can(ctx.role, "clinico");
+  const aba = (rawAba === "financeiro" && !finance) || (rawAba === "clinicos" && !clinical) ? "cadastrais" : (MENUS[rawAba ?? ""] ? rawAba! : "cadastrais");
   const dental = ctx.clinic.odontogramEnabled;
   const menu = (MENUS[aba] ?? MENUS.cadastrais).filter(([key]) => dental || (key !== "odontograma" && key !== "proteses"));
   const sec = menu.some(([key]) => key === rawSec) ? rawSec! : menu[0][0];
@@ -172,8 +173,8 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
   const patient = bundle.patients.find((item) => item.id === id);
   if (!patient) notFound();
   const budgets = bundle.budgets.filter((budget) => budget.patientId === id);
-  const notes = bundle.notes.filter((note) => note.patientId === id);
-  const forms = bundle.questionnaires.filter((form) => form.patientId === id);
+  const notes = clinical ? bundle.notes.filter((note) => note.patientId === id) : [];
+  const forms = clinical ? bundle.questionnaires.filter((form) => form.patientId === id) : [];
   const visits = bundle.appointments.filter((appointment) => appointment.patientId === id);
   const lastVisit = [...visits].reverse().find((appointment) => appointment.startAt.getTime() <= Date.now()) ?? null;
   const payments = finance ? bundle.payments.filter((payment) => payment.patientId === id) : [];
@@ -221,7 +222,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             <p className="chart-last">Último Atendimento: {lastVisit ? `${formatDateTime(lastVisit.startAt)} · ${professional.get(lastVisit.professionalId) ?? ""}` : "—"} <span className="chart-last-actions"><Link href={href("historico", "visitas")} replace>Acessar</Link><Link href="/agenda">+</Link></span></p>
           </div>
           <div className="chart-tabs">
-            {TABS.filter(([key]) => key !== "financeiro" || finance).map(([key, label]) => (
+            {TABS.filter(([key]) => (key !== "financeiro" || finance) && (key !== "clinicos" || clinical)).map(([key, label]) => (
               <Link key={key} href={href(key, MENUS[key][0][0])} replace className={aba === key ? "is-on" : ""}><span className="ms">{TAB_ICON[key]}</span>{label}</Link>
             ))}
           </div>

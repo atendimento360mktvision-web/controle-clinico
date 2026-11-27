@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getContext } from "@/lib/context";
+import { can } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
 import { formatCents, formatDateTime } from "@/lib/format";
 import { addBudgetItem, approveBudget, registerFollowUp, setBudgetStatus, updateBudgetItem, writeOffProcedure } from "@/server/actions/clinical";
@@ -85,12 +86,14 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
                     <input type="hidden" name="status" value="aguardando_aprovacao" />
                   </ActionForm>
                 )}
+                {ctx.role && can(ctx.role, "aprovar") ? (
                 <ActionForm action={approveBudget} submitLabel="Aprovar e gerar contrato">
                   <input type="hidden" name="budgetId" value={budget.id} />
                   <Field label="Início do contrato"><input name="startDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>
                   <Field label="Fim do contrato"><input name="endDate" required placeholder="dd/mm/aaaa" className={controlClass} /></Field>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="signed" value="sim" /> Contrato assinado antes de iniciar</label>
                 </ActionForm>
+                ) : <p className="text-sm text-[#5e6278]" data-testid="aprovacao-gestao">A aprovação e o contrato ficam com a administração ou a gestão.</p>}
                 <ActionForm action={setBudgetStatus} submitLabel="Recusar">
                   <input type="hidden" name="budgetId" value={budget.id} />
                   <input type="hidden" name="status" value="recusado" />

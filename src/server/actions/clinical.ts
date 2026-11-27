@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, inArray } from "drizzle-orm";
-import { db, schema } from "@/db";
+import { db, schema, sql } from "@/db";
 import { can } from "@/lib/permissions";
 import { onlyDigits, parseClinicDateTime, parseMoneyToCents, todayISO, toIsoDate, zonedParts } from "@/lib/format";
 import {
@@ -108,6 +108,35 @@ async function assertSlot(input: {
   return null;
 }
 
+async function nextChartNumber() {
+  const rows = await sql`select nextval('patients_chart_seq')::text as n`;
+  return String(rows[0].n);
+}
+
+function isUniqueViolation(error: unknown) {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    if ((current as { code?: string }).code === "23505") return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/** Grava com o próximo número livre; repete se outro cadastro pegou o mesmo número. */
+async function withNextNumber<T>(next: () => Promise<number>, write: (number: number) => Promise<T>) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const number = (await next()) + attempt;
+    try {
+      return { number, result: await write(number) };
+    } catch (error) {
+      if (!isUniqueViolation(error) || attempt === 5) throw error;
+    }
+  }
+  throw new Error("Não foi possível reservar o número.");
+}
+
 export async function savePatient(formData: FormData): Promise<ActionResult> {
   const access = await guard("pacientes");
   if (!access.ctx) return { ok: false, error: access.error };
@@ -153,7 +182,7 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
     return { ok: true, id };
   }
   const created = crypto.randomUUID();
-  const chartNumber = String(100000 + Math.floor(Math.random() * 899999));
+  const chartNumber = await nextChartNumber();
   await db.insert(schema.patients).values({
     id: created,
     clinicId: access.ctx.clinic!.id,
@@ -187,13 +216,9 @@ export async function findDuplicatePatients(formData: FormData) {
 }
 
 export async function saveNote(formData: FormData): Promise<ActionResult> {
-  const access = await guard("prontuario");
-  if (!access.ctx && !(await guard("pacientes")).ctx) {
-    const fallback = await guard("pacientes");
-    if (!fallback.ctx) return { ok: false, error: fallback.error };
-  }
-  const ctx = (await guard("pacientes")).ctx;
-  if (!ctx?.clinic) return { ok: false, error: "Faça login para continuar." };
+  const access = await guard("clinico");
+  const ctx = access.ctx;
+  if (!ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const patient = await patientInClinic(ctx.clinic.id, str(formData, "patientId"));
   if (!patient) return { ok: false, error: "Paciente não encontrado nesta clínica." };
   const body = str(formData, "body");
@@ -220,7 +245,7 @@ export async function saveNote(formData: FormData): Promise<ActionResult> {
 }
 
 export async function saveQuestionnaire(formData: FormData): Promise<ActionResult> {
-  const access = await guard("pacientes");
+  const access = await guard("clinico");
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const patient = await patientInClinic(access.ctx.clinic.id, str(formData, "patientId"));
   if (!patient) return { ok: false, error: "Paciente não encontrado nesta clínica." };
@@ -504,7 +529,7 @@ export async function createQuickPatient(formData: FormData): Promise<ActionResu
     phoneOwner: "paciente",
     lgpdConsent: false,
     active: true,
-    chartNumber: String(100000 + Math.floor(Math.random() * 899999)),
+    chartNumber: await nextChartNumber(),
     createdAt: now,
     updatedAt: now,
   });
@@ -967,24 +992,28 @@ export async function createBudget(formData: FormData): Promise<ActionResult> {
   if (previous.some((budget) => budget.status === "em_aberto" || budget.status === "aguardando_aprovacao")) {
     return { ok: false, error: "Cancele ou renegocie o orçamento antigo antes de abrir outro plano." };
   }
-  const existing = await db.select({ number: schema.budgets.number }).from(schema.budgets).where(eq(schema.budgets.clinicId, clinic.id));
-  const number = Math.max(1000, ...existing.map((row) => row.number)) + 1;
   const budgetId = crypto.randomUUID();
   const now = new Date();
-  await db.insert(schema.budgets).values({
-    id: budgetId,
-    clinicId: clinic.id,
-    patientId: patient.id,
-    professionalId: str(formData, "professionalId") || null,
-    number,
-    title: str(formData, "title") || name,
-    status: "em_aberto",
-    validUntil: toIsoDate(str(formData, "validUntil")) || null,
-    notes: null,
-    lastFollowUpAt: now,
-    createdAt: now,
-    updatedAt: now,
-  });
+  const { number } = await withNextNumber(
+    async () => {
+      const existing = await db.select({ number: schema.budgets.number }).from(schema.budgets).where(eq(schema.budgets.clinicId, clinic.id));
+      return Math.max(1000, ...existing.map((row) => row.number)) + 1;
+    },
+    (number) => db.insert(schema.budgets).values({
+      id: budgetId,
+      clinicId: clinic.id,
+      patientId: patient.id,
+      professionalId: str(formData, "professionalId") || null,
+      number,
+      title: str(formData, "title") || name,
+      status: "em_aberto",
+      validUntil: toIsoDate(str(formData, "validUntil")) || null,
+      notes: null,
+      lastFollowUpAt: now,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  );
   await db.insert(schema.budgetItems).values({
     id: crypto.randomUUID(),
     budgetId,
@@ -1115,7 +1144,7 @@ export async function registerFollowUp(formData: FormData): Promise<ActionResult
 }
 
 export async function approveBudget(formData: FormData): Promise<ActionResult> {
-  const access = await guard("orcamentos");
+  const access = await guard("aprovar");
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Faça login para continuar." };
   const clinic = access.ctx.clinic;
   const id = str(formData, "budgetId");
@@ -1144,22 +1173,26 @@ export async function approveBudget(formData: FormData): Promise<ActionResult> {
     });
     if (itemProblems.length) return { ok: false, error: itemProblems[0] };
   }
-  const existing = await db.select({ number: schema.contracts.number }).from(schema.contracts).where(eq(schema.contracts.clinicId, clinic.id));
-  const number = Math.max(500, ...existing.map((row) => row.number)) + 1;
   const total = items.reduce((sum, item) => sum + item.priceCents, 0);
   const now = new Date();
-  await db.insert(schema.contracts).values({
-    id: crypto.randomUUID(),
-    clinicId: clinic.id,
-    budgetId: id,
-    patientId: budget.patientId,
-    number,
-    startDate,
-    endDate,
-    totalCents: total,
-    signed: true,
-    status: "vigente",
-  });
+  const { number } = await withNextNumber(
+    async () => {
+      const existing = await db.select({ number: schema.contracts.number }).from(schema.contracts).where(eq(schema.contracts.clinicId, clinic.id));
+      return Math.max(500, ...existing.map((row) => row.number)) + 1;
+    },
+    (number) => db.insert(schema.contracts).values({
+      id: crypto.randomUUID(),
+      clinicId: clinic.id,
+      budgetId: id,
+      patientId: budget.patientId,
+      number,
+      startDate,
+      endDate,
+      totalCents: total,
+      signed: true,
+      status: "vigente",
+    }),
+  );
   await db.update(schema.budgets).set({ status: "contratado", updatedAt: now, lastFollowUpAt: now }).where(eq(schema.budgets.id, id));
   await db.update(schema.budgetItems).set({ status: "contratado" }).where(eq(schema.budgetItems.budgetId, id));
   await db.insert(schema.payments).values({
@@ -1306,8 +1339,7 @@ export async function contactReturn(formData: FormData): Promise<ActionResult> {
 }
 
 export async function saveChart(patientId: string, chart: Record<string, unknown>): Promise<ActionResult> {
-  const access = await guard("prontuario");
-  const fallback = access.ctx ? access : await guard("pacientes");
+  const fallback = await guard("clinico");
   if (!fallback.ctx?.clinic) return { ok: false, error: fallback.error ?? "Faça login para continuar." };
   if (!fallback.ctx.clinic.odontogramEnabled) {
     return { ok: false, error: "O odontograma não está ativo nesta especialidade." };

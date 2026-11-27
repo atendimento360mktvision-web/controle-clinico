@@ -14,10 +14,14 @@ const MATRIX: Record<Role, string[]> = {
     "financeiro",
     "auditoria",
     "catalogo",
+    "faturamento",
+    "gestao",
+    "clinico",
+    "aprovar",
   ],
   recepcao: ["pacientes", "agenda", "fluxo", "orcamentos", "retornos", "lembretes"],
-  profissional: ["pacientes", "agenda", "fluxo", "orcamentos", "baixa", "retornos", "prontuario"],
-  financeiro: ["financeiro", "orcamentos", "pacientes"],
+  profissional: ["pacientes", "agenda", "fluxo", "orcamentos", "baixa", "retornos", "prontuario", "clinico", "gestao"],
+  financeiro: ["financeiro", "orcamentos", "pacientes", "faturamento", "gestao"],
 };
 
 export function can(role: Role, action: string) {
@@ -29,6 +33,7 @@ const ROUTE_GUARDS: { prefix: string; action: string; title: string }[] = [
   { prefix: "/financeiro", action: "financeiro", title: "Financeiro" },
   { prefix: "/estoque", action: "estoque", title: "Compras e estoque" },
   { prefix: "/admin", action: "auditoria", title: "Administração" },
+  { prefix: "/gestao", action: "gestao", title: "Painel de Gestão" },
 ];
 
 export function deniedRoute(pathname: string, role: Role | null) {
@@ -36,4 +41,14 @@ export function deniedRoute(pathname: string, role: Role | null) {
   if (!match) return null;
   if (role && can(role, match.action)) return null;
   return match.title;
+}
+
+/** Vê valores de faturamento (produção, recebido, comissão, pipeline). */
+export function seesRevenue(role: Role | null | undefined) {
+  return Boolean(role && can(role, "faturamento"));
+}
+
+/** Vê e grava anamnese, anotações e odontograma. */
+export function seesClinical(role: Role | null | undefined) {
+  return Boolean(role && can(role, "clinico"));
 }

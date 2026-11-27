@@ -34,7 +34,8 @@ export function PatientFields({
         </div>
         <div className="grid gap-3">
           <Field label="Sexo">
-            <select name="sex" defaultValue="masculino" className={controlClass}>
+            <select name="sex" defaultValue="" className={controlClass}>
+              <option value="">Não informado</option>
               <option value="feminino">Feminino</option>
               <option value="masculino">Masculino</option>
               <option value="outro">Outro</option>

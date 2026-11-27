@@ -55,7 +55,7 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
       <div className="mb-3 flex flex-wrap gap-2">
         <label className="text-sm">Profissional
           <select aria-label="Filtrar profissional" className="ml-2 h-9 rounded-lg border px-2" value={data.professionalId} onChange={(event) => router.push(event.target.value ? `/dashboard?prof=${event.target.value}` : "/dashboard")}>
-            <option value="">Todos</option>
+            {data.lockedProfessional ? null : <option value="">Todos</option>}
             {data.professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select>
         </label>
@@ -83,7 +83,7 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
                   ))}
                 </div>
               ) : null}
-              <b>{formatCents(card.valueCents)}</b>
+              <b data-testid="dash-valor">{data.showMoney ? formatCents(card.valueCents) : "—"}</b>
               <em>{label}</em>
               <span>{card.countLabel}</span>
             </article>

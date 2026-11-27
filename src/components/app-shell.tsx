@@ -37,7 +37,7 @@ const MODULES: {
     label: "Gestão de Pacientes",
     permission: "pacientes",
     items: [
-      { href: "/gestao", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel" },
+      { href: "/gestao", label: "Painel de Gestão", icon: "space_dashboard", testid: "nav-painel", permission: "gestao" },
       { href: "/pacientes", label: "Prontuários", icon: "folder_shared", testid: "nav-pacientes" },
       { href: "/em-breve?titulo=Mala Direta", label: "Mala Direta", icon: "forward_to_inbox", testid: "nav-mala" },
       { href: "/negocios", label: "Gestão de Negócios", icon: "handshake", testid: "nav-negocios" },
@@ -57,7 +57,7 @@ const MODULES: {
       { href: "/em-breve?titulo=Controle de Convênios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios" },
       { href: "/movimentacoes", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes" },
       { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
-      { href: "/gestao?aba=producao", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes" },
+      { href: "/gestao?aba=producao", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes", permission: "gestao" },
       { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
     ],
   },
@@ -161,7 +161,9 @@ export function AppShell({
         <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} title="201 Fluxo na Clínica" aria-label="201 Fluxo na Clínica"><span className="ms">account_tree</span></Link>
         <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} title="202 Agendamentos" aria-label="202 Agendamentos"><span className="ms">event_available</span></Link>
         <Link prefetch={false} href="/conversas" className={pathname.startsWith("/conversas") ? "is-on" : ""} title="209 Conversas" aria-label="209 Conversas"><span className="ms">forum</span></Link>
-        <Link prefetch={false} href="/gestao" className={pathname.startsWith("/gestao") ? "is-on" : ""} title="300 Painel de Gestão" aria-label="300 Painel de Gestão"><span className="ms">space_dashboard</span></Link>
+        {can(role, "gestao") ? (
+  <Link prefetch={false} href="/gestao" className={pathname.startsWith("/gestao") ? "is-on" : ""} title="300 Painel de Gestão" aria-label="300 Painel de Gestão"><span className="ms">space_dashboard</span></Link>
+        ) : null}
         <Link prefetch={false} href="/" data-testid="nav-inicio" className={`rail-pin ${pathname === "/" ? "is-on" : ""}`} title="001 Bem vindo!" aria-label="001 Bem vindo!"><span className="ms">home</span></Link>
         <span className="rail-flag" title="BRL">BRL</span>
         <button type="button" className="co-avatar-btn rail-avatar" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>{initials}</button>

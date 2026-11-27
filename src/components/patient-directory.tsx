@@ -1,3 +1,4 @@
+import { can } from "@/lib/permissions";
 import Link from "next/link";
 import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
@@ -138,7 +139,7 @@ export async function PatientDirectory({
     ...future,
     ...bundle.items.filter((item) => item.status === "contratado").map((item) => bundle.budgets.find((budget) => budget.id === item.budgetId)?.patientId ?? ""),
   ]);
-  const forms = bundle.questionnaires;
+  const forms = ctx.role && can(ctx.role, "clinico") ? bundle.questionnaires : [];
   const templates = await db.select().from(schema.questionnaireTemplates).where(eq(schema.questionnaireTemplates.clinicId, ctx.clinic.id)).orderBy(asc(schema.questionnaireTemplates.title), asc(schema.questionnaireTemplates.id));
   const page = Math.max(1, Number(params.pagina ?? "1") || 1);
   const pageSize = 25;

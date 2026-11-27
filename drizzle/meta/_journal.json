@@ -134,6 +134,13 @@
       "when": 1795060000000,
       "tag": "0018_conta",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795146400000,
+      "tag": "0019_numeracao",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { getContext } from "@/lib/context";
+import { seesRevenue } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
 import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
 
@@ -14,6 +15,8 @@ export type DashboardView = {
   clinics: { id: string; name: string }[];
   professionalId: string;
   clinicId: string;
+  showMoney: boolean;
+  lockedProfessional: boolean;
 };
 
 const PERIODS: DashPeriod[] = ["hoje", "ontem", "semana", "mes", "mesAnterior", "dias30"];
@@ -41,6 +44,9 @@ function inside(iso: string, start: string, end: string) {
 export async function loadDashboard(professionalId = ""): Promise<DashboardView | null> {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
+  const showMoney = seesRevenue(ctx.role);
+  const lockedProfessional = ctx.role === "profissional";
+  if (lockedProfessional) professionalId = ctx.professional?.id ?? "__nenhum";
   const bundle = await loadBundle(ctx.clinic.id);
   const appointments = professionalId ? bundle.appointments.filter((item) => item.professionalId === professionalId) : bundle.appointments;
   const today = todayISO();
@@ -54,6 +60,15 @@ export async function loadDashboard(professionalId = ""): Promise<DashboardView 
     const contracts = bundle.contracts.filter((contract) => inside(clinicParts(contract.createdAt).isoDate, start, end));
     const vencidos = bundle.budgets.filter((budget) => ["em_aberto", "aguardando_aprovacao"].includes(budget.status) && !!budget.validUntil && budget.validUntil < today && inside(budget.validUntil, start, end));
     const abertos = bundle.budgets.filter((budget) => ["em_aberto", "aguardando_aprovacao"].includes(budget.status) && inside(clinicParts(budget.createdAt).isoDate, start, end));
+    if (!showMoney) {
+      cards[period] = {
+        ticket: { valueCents: 0, countLabel: `${patients.size} Pacientes` },
+        novos: { valueCents: 0, countLabel: `${contracts.length} Contratos` },
+        vencidos: { valueCents: 0, countLabel: vencidos.length ? String(vencidos.length) : "Nenhum" },
+        abertos: { valueCents: 0, countLabel: `${abertos.length} Orcamentos` },
+      };
+      continue;
+    }
     cards[period] = {
       ticket: { valueCents: patients.size ? Math.round(receivedSum / patients.size) : 0, countLabel: `${patients.size} Pacientes` },
       novos: { valueCents: contracts.reduce((sum, contract) => sum + contract.totalCents, 0), countLabel: `${contracts.length} Contratos` },
@@ -93,9 +108,11 @@ export async function loadDashboard(professionalId = ""): Promise<DashboardView 
       atendidos: span.filter((item) => item.status === "concluido").length,
       orto: span.filter((item) => isOrto(item)).length,
     },
-    professionals: bundle.professionals.filter((person) => person.active).map((person) => ({ id: person.id, name: person.name })),
+    professionals: bundle.professionals.filter((person) => person.active && (!lockedProfessional || person.id === professionalId)).map((person) => ({ id: person.id, name: person.name })),
     clinics: ctx.clinics.map((clinic) => ({ id: clinic.id, name: clinic.name })),
     professionalId,
     clinicId: ctx.clinic.id,
+    showMoney,
+    lockedProfessional,
   };
 }

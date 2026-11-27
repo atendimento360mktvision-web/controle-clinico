@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
+import { seesRevenue } from "@/lib/permissions";
 import { PageHeader } from "@/components/fields";
 import { NegociosBoard } from "@/components/negocios-board";
 import { ScreenTools } from "@/components/screen-tools";
@@ -30,7 +31,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
           <Link key={id} href={id === "kanban" ? "/negocios" : `/negocios?aba=${id}`} className={aba === id ? "is-on" : ""}>{label}</Link>
         ))}
       </div>
-      <NegociosBoard aba={aba} deals={deals.map((deal) => ({ id: deal.id, contactName: deal.contactName, phone: deal.phone, stage: deal.stage, valueCents: deal.valueCents, ownerName: deal.ownerName }))} />
+      <NegociosBoard aba={aba} showMoney={seesRevenue(ctx.role)} deals={deals.map((deal) => ({ id: deal.id, contactName: deal.contactName, phone: deal.phone, stage: deal.stage, valueCents: seesRevenue(ctx.role) ? deal.valueCents : 0, ownerName: deal.ownerName }))} />
     </div>
   );
 }
