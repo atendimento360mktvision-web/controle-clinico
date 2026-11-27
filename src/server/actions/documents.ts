@@ -67,7 +67,7 @@ export async function issueDocument(formData: FormData): Promise<ActionResult> {
     action: "documento.emitir",
     entity: "documento",
     entityId: id,
-    summary: `${DOCUMENT_LABEL[kind]} emitido para ${patient.fullName}.`,
+    summary: `Documento emitido (${DOCUMENT_LABEL[kind]}) para ${patient.fullName}.`,
   });
   refresh();
   return { ok: true, id, message: "Documento emitido." };
