@@ -66,11 +66,18 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
               <h3 className="mb-2 text-sm font-semibold">Incluir procedimento</h3>
               <ActionForm action={addBudgetItem} submitLabel="Incluir">
                 <input type="hidden" name="budgetId" value={budget.id} />
-                <Field label="Nome"><input name="name" className={controlClass} /></Field>
+                <Field label="Procedimento do catálogo">
+                  <select name="catalogId" className={controlClass} defaultValue="" data-testid="item-catalogo">
+                    <option value="">Descrever manualmente</option>
+                    {bundle.catalog.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </Field>
+                <Field label="Nome, se manual"><input name="name" className={controlClass} /></Field>
                 <input type="hidden" name="specialty" value={ctx.clinic.specialties[0] ?? "outro"} />
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige região</label>
                 <Field label="Região"><input name="regionCode" className={controlClass} /></Field>
-                <Field label="Valor"><input name="priceReais" className={controlClass} placeholder="150,00" /></Field>
+                <Field label="Valor, se diferente da tabela"><input name="priceReais" className={controlClass} placeholder="150,00" /></Field>
+                <p className="text-xs text-[#5e6278]">Sem valor digitado, vale a tabela {patient?.insurance && patient.insurance !== "Particular" ? `do convênio ${patient.insurance}` : "particular"} do catálogo.</p>
               </ActionForm>
             </div>
           ) : null}

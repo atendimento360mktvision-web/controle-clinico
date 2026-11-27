@@ -34,6 +34,8 @@ const ROUTE_GUARDS: { prefix: string; action: string; title: string }[] = [
   { prefix: "/estoque", action: "estoque", title: "Compras e estoque" },
   { prefix: "/admin", action: "auditoria", title: "Administração" },
   { prefix: "/gestao", action: "gestao", title: "Painel de Gestão" },
+  { prefix: "/convenios", action: "catalogo", title: "Controle de Convênios" },
+  { prefix: "/documentos", action: "clinico", title: "Modelos de documentos" },
 ];
 
 export function deniedRoute(pathname: string, role: Role | null) {

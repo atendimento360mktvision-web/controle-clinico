@@ -7,7 +7,14 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  customType,
 } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -587,4 +594,64 @@ export const auditLogs = pgTable("audit_logs", {
   entityId: text("entity_id"),
   summary: text("summary").notNull(),
   createdAt: timestamps.createdAt,
+});
+
+export const documentTemplates = pgTable("document_templates", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  body: text("body").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamps.createdAt,
+  updatedAt: timestamps.updatedAt,
+});
+
+export const patientDocuments = pgTable("patient_documents", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  patientId: text("patient_id")
+    .notNull()
+    .references(() => patients.id, { onDelete: "cascade" }),
+  professionalId: text("professional_id").references(() => professionals.id, { onDelete: "set null" }),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  authorName: text("author_name").notNull(),
+  createdAt: timestamps.createdAt,
+});
+
+export const patientFiles = pgTable("patient_files", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  patientId: text("patient_id")
+    .notNull()
+    .references(() => patients.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  data: bytea("data").notNull(),
+  authorName: text("author_name").notNull(),
+  createdAt: timestamps.createdAt,
+});
+
+export const insurancePrices = pgTable("insurance_prices", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  insuranceId: text("insurance_id")
+    .notNull()
+    .references(() => clinicLists.id, { onDelete: "cascade" }),
+  catalogId: text("catalog_id")
+    .notNull()
+    .references(() => catalogItems.id, { onDelete: "cascade" }),
+  priceCents: integer("price_cents").notNull(),
+  updatedAt: timestamps.updatedAt,
 });

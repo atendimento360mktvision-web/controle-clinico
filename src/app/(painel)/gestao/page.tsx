@@ -249,7 +249,7 @@ async function Overview() {
       <div className="dash-cards gestao-cards" data-testid="gestao-financeiro">
         <article><b>{formatCents(openReceivables.reduce((sum, payment) => sum + payment.amountCents, 0))}</b><span>A receber</span><small>{openReceivables.length} títulos</small></article>
         <article className={finance.payableOverdueCents ? "is-danger" : ""}><b>{formatCents(finance.payableNext30Cents)}</b><span>A pagar em 30 dias</span><small>{formatCents(finance.payableOverdueCents)} vencido</small></article>
-        <article><b>{formatCents(finance.cashCents)}</b><span>Saldo em caixa</span><small>{finance.unreconciled} movimentos a conciliar</small></article>
+        <article><b>{formatCents(finance.cashCents)}</b><span>Saldo em caixa</span><small>{finance.unreconciled === 1 ? "1 movimento" : `${finance.unreconciled} movimentos`} a conciliar</small></article>
         <article className={receivedMonth - paidMonth < 0 ? "is-danger" : ""}><b>{formatCents(receivedMonth - paidMonth)}</b><span>Resultado do mês</span><small>{formatCents(receivedMonth)} recebido · {formatCents(paidMonth)} pago</small></article>
       </div>
       <section className="home-board">

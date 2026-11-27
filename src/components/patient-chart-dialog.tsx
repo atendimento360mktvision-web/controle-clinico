@@ -4,7 +4,7 @@ import { getContext } from "@/lib/context";
 import { loadBundle } from "@/server/queries";
 import { ORIGIN_LABEL, type Origin } from "@/lib/constants";
 import { can } from "@/lib/permissions";
-import { ageLabel, displayChartNumber, formatCents, formatDateTime, formatIsoDate, formatPhone } from "@/lib/format";
+import { ageLabel, displayChartNumber, formatCents, formatDateTime, formatIsoDate, formatPhone, todayISO } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { ChartEditor } from "@/components/chart-editor";
 import { EmptyState, Field, Panel, controlClass } from "@/components/fields";
@@ -15,6 +15,11 @@ import { saveNote, savePatient, saveQuestionnaire } from "@/server/actions/clini
 import { markProcedure } from "@/server/actions/flows";
 import { BudgetDraft } from "@/components/budget-draft";
 import { Modal } from "@/components/modal";
+import { and, desc, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { DEFAULT_TEMPLATES, DOCUMENT_LABEL, fillTemplate, type DocumentKind } from "@/lib/documents";
+import { DocumentIssuer } from "@/components/document-issuer";
+import { FileUploader } from "@/components/file-uploader";
 
 const TAB_ICON: Record<string, string> = {
   cadastrais: "badge",
@@ -76,6 +81,13 @@ const SEC_ICON: Record<string, string> = {
   contas: "account_balance",
   serasa: "search",
   credito: "credit_score",
+};
+
+const DOC_SEC: Record<string, DocumentKind | undefined> = {
+  prescricoes: "prescricao",
+  atestados: "atestado",
+  exames: "exame",
+  consentimentos: "consentimento",
 };
 
 const TABS = [
@@ -184,9 +196,38 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
   const chart = bundle.charts.find((item) => item.patientId === id);
   const initials = patient.fullName.split(" ").filter((part) => part.length > 2).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const sex = { feminino: "Feminino", masculino: "Masculino", outro: "Outro" }[patient.sex ?? ""] ?? "—";
+  const docKind = DOC_SEC[sec];
+  const wantsFiles = sec === "arquivos" || sec === "albuns";
+  const [documents, clinicTemplates, files, insurances] = await Promise.all([
+    clinical && docKind
+      ? db.select().from(schema.patientDocuments).where(and(eq(schema.patientDocuments.patientId, id), eq(schema.patientDocuments.clinicId, ctx.clinic.id), eq(schema.patientDocuments.kind, docKind))).orderBy(desc(schema.patientDocuments.createdAt))
+      : Promise.resolve([]),
+    clinical && docKind
+      ? db.select().from(schema.documentTemplates).where(and(eq(schema.documentTemplates.clinicId, ctx.clinic.id), eq(schema.documentTemplates.kind, docKind), eq(schema.documentTemplates.active, true))).orderBy(schema.documentTemplates.name)
+      : Promise.resolve([]),
+    clinical && wantsFiles
+      ? db.select({ id: schema.patientFiles.id, name: schema.patientFiles.name, mime: schema.patientFiles.mime, sizeBytes: schema.patientFiles.sizeBytes, authorName: schema.patientFiles.authorName, createdAt: schema.patientFiles.createdAt })
+          .from(schema.patientFiles).where(and(eq(schema.patientFiles.patientId, id), eq(schema.patientFiles.clinicId, ctx.clinic.id))).orderBy(desc(schema.patientFiles.createdAt))
+      : Promise.resolve([]),
+    db.select({ name: schema.clinicLists.name }).from(schema.clinicLists).where(and(eq(schema.clinicLists.clinicId, ctx.clinic.id), eq(schema.clinicLists.kind, "convenio"), eq(schema.clinicLists.active, true))).orderBy(schema.clinicLists.name),
+  ]);
+  const fillValues = {
+    paciente: patient.socialName || patient.fullName,
+    cpf: patient.cpf ? patient.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : "",
+    nascimento: patient.birthDate ? formatIsoDate(patient.birthDate) : "",
+    data: formatIsoDate(todayISO()),
+    profissional: ctx.professional?.name ?? "",
+    conselho: ctx.professional?.council ?? "",
+    clinica: ctx.clinic.name,
+    cidade: ctx.clinic.city,
+  };
+  const templates = docKind
+    ? [...clinicTemplates.map((item) => ({ id: item.id, name: item.name, body: fillTemplate(item.body, fillValues) })),
+       { id: "padrao", name: `${DEFAULT_TEMPLATES[docKind].name} (padrão)`, body: fillTemplate(DEFAULT_TEMPLATES[docKind].body, fillValues) }]
+    : [];
   const form = (
     <ActionForm action={savePatient} submitLabel="Salvar cadastro">
-      <PatientFields patient={patient} />
+      <PatientFields patient={patient} insurances={insurances.map((item) => item.name)} />
     </ActionForm>
   );
   const href = (nextAba: string, nextSec: string) => `/pacientes/${id}?aba=${nextAba}&sec=${nextSec}`;
@@ -291,7 +332,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
             ) : null}
             {sec === "convenios" ? (
               <ChartEditor title="Convênios" form={form}>
-                <ReadRows rows={[["Convênio", patient.origin === "plano" ? "Plano informado na origem" : "Particular"]]} />
+                <ReadRows rows={[["Convênio", patient.insurance || "Particular"]]} />
               </ChartEditor>
             ) : null}
             {sec === "acesso" ? (
@@ -380,10 +421,68 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
                 ))}
               </Panel>
             ) : null}
-            {sec === "anamnese" || sec === "exames" || sec === "arquivos" ? (
+            {docKind ? (
+              clinical ? (
+                <div className="grid gap-3" data-testid="doc-secao">
+                  <Panel>
+                    <h2 className="mb-3 font-semibold">{DOCUMENT_LABEL[docKind]}s emitidos</h2>
+                    {documents.length === 0 ? <p className="text-sm text-[#5e6278]">Nenhum documento emitido ainda.</p> : (
+                      <ul className="grid gap-1 text-sm">
+                        {documents.map((doc) => (
+                          <li key={doc.id} className="flex flex-wrap justify-between gap-2 border-b border-[#eef0f3] py-1.5" data-testid="doc-emitido">
+                            <span>{formatDateTime(doc.createdAt)} · {doc.title} · {doc.authorName}</span>
+                            <Link href={`/imprimir/documento/${doc.id}`} className="text-[#0F4A9A]">Abrir e imprimir</Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Panel>
+                  <Panel>
+                    <h2 className="mb-3 font-semibold">Emitir {DOCUMENT_LABEL[docKind].toLowerCase()}</h2>
+                    <DocumentIssuer
+                      patientId={patient.id}
+                      kind={docKind}
+                      label={DOCUMENT_LABEL[docKind]}
+                      templates={templates}
+                      professionals={bundle.professionals.filter((item) => item.active).map((item) => ({ id: item.id, name: item.name }))}
+                      defaultProfessionalId={ctx.professional?.id ?? ""}
+                    />
+                    <p className="mt-2 text-xs text-[#5e6278]">Os modelos da clínica ficam em <Link href="/documentos" className="text-[#0F4A9A]">Modelos de documentos</Link>.</p>
+                  </Panel>
+                </div>
+              ) : <Panel><p className="text-sm">Documentos clínicos ficam restritos à equipe clínica.</p></Panel>
+            ) : null}
+            {wantsFiles ? (
+              <div className="grid gap-3" data-testid="arquivos-secao">
+                <Panel>
+                  <h2 className="mb-3 font-semibold">{sec === "albuns" ? "Álbum de fotografias" : "Arquivos e documentos"}</h2>
+                  {(sec === "albuns" ? files.filter((file) => file.mime.startsWith("image/")) : files).length === 0 ? <p className="text-sm text-[#5e6278]">Nenhum arquivo anexado.</p> : (
+                    <div className={sec === "albuns" ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "grid gap-1"}>
+                      {(sec === "albuns" ? files.filter((file) => file.mime.startsWith("image/")) : files).map((file) => sec === "albuns" ? (
+                        <a key={file.id} href={`/api/arquivos/${file.id}`} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={`/api/arquivos/${file.id}`} alt={file.name} className="h-32 w-full object-cover" />
+                          <span className="block truncate px-2 py-1 text-xs">{file.name}</span>
+                        </a>
+                      ) : (
+                        <p key={file.id} className="flex flex-wrap justify-between gap-2 border-b border-[#eef0f3] py-1.5 text-sm" data-testid="arquivo-item">
+                          <a href={`/api/arquivos/${file.id}`} target="_blank" rel="noreferrer" className="text-[#0F4A9A]">{file.name}</a>
+                          <span className="text-[#5e6278]">{Math.max(1, Math.round(file.sizeBytes / 1024))} KB · {file.authorName} · {formatDateTime(file.createdAt)}</span>
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </Panel>
+                <Panel>
+                  <h2 className="mb-3 font-semibold">Anexar</h2>
+                  <FileUploader patientId={patient.id} accept={sec === "albuns" ? "image/*" : "image/*,application/pdf"} />
+                </Panel>
+              </div>
+            ) : null}
+            {sec === "anamnese" ? (
               <Panel>
                 <h2 className="mb-2 font-semibold">{menu.find(([key]) => key === sec)?.[1]}</h2>
-                <p className="text-sm text-[#5e6278]">Estrutura básica desta seção. A anamnese respondida fica no questionário; exames e arquivos ainda não têm repositório próprio.</p>
+                <p className="text-sm text-[#5e6278]">A anamnese respondida fica no questionário.</p>
                 {sec === "anamnese" ? forms.map((item) => <p key={item.id} className="mt-2 text-sm">Queixa: {item.answers.queixa || "—"}</p>) : null}
               </Panel>
             ) : null}
@@ -442,7 +541,7 @@ export async function PatientChartDialog({ id, aba: rawAba, sec: rawSec, novo }:
                 ))}
               </Panel>
             ) : null}
-            {["caracteristicas", "confidenciais", "albuns", "correspondencias", "consentimentos", "indicacoes", "seo", "captacao", "sms", "whatsapp", "desenvolvimento", "guias", "proteses", "exames", "prescricoes", "atestados", "recebimentos", "faturar", "notas", "excluidos", "contas", "serasa", "credito", "lgpd"].includes(sec) ? (
+            {["caracteristicas", "confidenciais", "correspondencias", "indicacoes", "seo", "captacao", "sms", "whatsapp", "desenvolvimento", "guias", "proteses", "recebimentos", "faturar", "notas", "excluidos", "contas", "serasa", "credito", "lgpd"].includes(sec) ? (
               <Panel>
                 <h2 className="mb-2 font-semibold">{menu.find(([key]) => key === sec)?.[1]}</h2>
                 <p className="text-sm text-[#5e6278]">—</p>

@@ -1405,3 +1405,23 @@ a.login-forgot {
 .dash-finance b { font-size: 20px; }
 .dash-finance em { font-style: normal; font-size: 12px; color: #b91c1c; }
 @media (max-width: 640px) { .dash-finance { grid-template-columns: 1fr; } }
+
+.print-doc { min-height: 100vh; background: #eef1f5; padding: 24px 12px; }
+.print-tools { max-width: 210mm; margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; }
+.print-sheet { max-width: 210mm; min-height: 270mm; margin: 0 auto; background: #fff; padding: 22mm 20mm; display: flex; flex-direction: column; color: #111; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.print-sheet header { display: grid; gap: 2px; border-bottom: 2px solid #0B244C; padding-bottom: 10px; margin-bottom: 18px; }
+.print-sheet header strong { font-size: 18px; color: #0B244C; }
+.print-sheet header span { font-size: 12px; color: #555; }
+.print-sheet h1 { font-size: 20px; text-align: center; margin: 8px 0 22px; letter-spacing: .02em; text-transform: uppercase; }
+.print-body { white-space: pre-wrap; font-size: 14px; line-height: 1.7; flex: 1; }
+.print-sheet footer { margin-top: 36px; display: grid; gap: 18px; }
+.print-sign { display: grid; justify-items: center; gap: 2px; }
+.print-sign span { width: 70mm; border-top: 1px solid #111; margin-bottom: 4px; }
+.print-sign small { color: #555; }
+.print-sheet footer p { font-size: 10px; color: #777; text-align: center; }
+@media print {
+  @page { size: A4; margin: 0; }
+  .no-print { display: none !important; }
+  .print-doc { background: #fff; padding: 0; }
+  .print-sheet { box-shadow: none; margin: 0; max-width: none; min-height: 297mm; }
+}

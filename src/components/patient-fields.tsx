@@ -4,8 +4,10 @@ import { Field, controlClass } from "./fields";
 export function PatientFields({
   patient,
   short = false,
+  insurances,
 }: {
   short?: boolean;
+  insurances?: string[];
   patient?: {
     id: string;
     fullName: string;
@@ -22,6 +24,7 @@ export function PatientFields({
     city: string | null;
     notes: string | null;
     lgpdConsent: boolean;
+    insurance?: string | null;
   };
 }) {
   if (short) {
@@ -90,6 +93,15 @@ export function PatientFields({
           ))}
         </select>
       </Field>
+      {insurances ? (
+        <Field label="Convênio">
+          <select name="insurance" defaultValue={patient?.insurance || "Particular"} data-testid="paciente-convenio" className={controlClass}>
+            <option value="Particular">Particular</option>
+            {insurances.map((name) => <option key={name} value={name}>{name}</option>)}
+            {patient?.insurance && patient.insurance !== "Particular" && !insurances.includes(patient.insurance) ? <option value={patient.insurance}>{patient.insurance}</option> : null}
+          </select>
+        </Field>
+      ) : null}
       <Field label="Detalhe da origem">
         <input name="originDetail" defaultValue={patient?.originDetail ?? ""} className={controlClass} />
       </Field>

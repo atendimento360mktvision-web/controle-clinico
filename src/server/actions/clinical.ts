@@ -138,6 +138,23 @@ async function withNextNumber<T>(next: () => Promise<number>, write: (number: nu
   throw new Error("Não foi possível reservar o número.");
 }
 
+/** Preço do procedimento na tabela do convênio do paciente, se houver. */
+async function insurancePriceFor(clinicId: string, insuranceName: string | null | undefined, catalogId: string | null | undefined) {
+  if (!catalogId || !insuranceName || insuranceName === "Particular") return null;
+  const rows = await db
+    .select({ priceCents: schema.insurancePrices.priceCents })
+    .from(schema.insurancePrices)
+    .innerJoin(schema.clinicLists, eq(schema.clinicLists.id, schema.insurancePrices.insuranceId))
+    .where(and(
+      eq(schema.insurancePrices.clinicId, clinicId),
+      eq(schema.insurancePrices.catalogId, catalogId),
+      eq(schema.clinicLists.kind, "convenio"),
+      eq(schema.clinicLists.name, insuranceName),
+    ))
+    .limit(1);
+  return rows[0]?.priceCents ?? null;
+}
+
 export async function savePatient(formData: FormData): Promise<ActionResult> {
   const access = await guard("pacientes");
   if (!access.ctx) return { ok: false, error: access.error };
@@ -165,6 +182,7 @@ export async function savePatient(formData: FormData): Promise<ActionResult> {
     socialName: str(formData, "socialName") || null,
     lgpdConsent: true,
     updatedAt: now,
+    ...(formData.has("insurance") ? { insurance: str(formData, "insurance") || "Particular" } : {}),
   };
   if (id) {
     const current = await patientInClinic(access.ctx.clinic!.id, id);
@@ -983,6 +1001,7 @@ export async function createBudget(formData: FormData): Promise<ActionResult> {
   const price =
     Number(str(formData, "priceCents")) ||
     parseMoneyToCents(str(formData, "priceReais")) ||
+    (await insurancePriceFor(clinic.id, patient.insurance, catalog?.id)) ||
     catalog?.priceCents ||
     0;
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Informe o valor do procedimento." };
@@ -1051,20 +1070,30 @@ export async function addBudgetItem(formData: FormData): Promise<ActionResult> {
   if (!budget || budget.status === "contratado" || budget.status === "recusado") {
     return { ok: false, error: "Este orçamento não aceita novos itens." };
   }
-  const name = str(formData, "name");
-  const specialty = str(formData, "specialty");
+  const catalogId = str(formData, "catalogId");
+  const [catalog] = catalogId
+    ? await db.select().from(schema.catalogItems).where(and(eq(schema.catalogItems.id, catalogId), eq(schema.catalogItems.clinicId, access.ctx.clinic.id))).limit(1)
+    : [];
+  const name = str(formData, "name") || catalog?.name || "";
+  const specialty = catalog?.specialty || str(formData, "specialty");
   const regionCode = str(formData, "regionCode");
-  const requiresRegion = formData.get("requiresRegion") === "on";
+  const requiresRegion = catalog ? catalog.requiresRegion : formData.get("requiresRegion") === "on";
   const problems = regionIssues({ name, specialty, requiresRegion, regionCode });
   if (problems.length) return { ok: false, error: problems[0] };
-  const price = Number(str(formData, "priceCents")) || parseMoneyToCents(str(formData, "priceReais")) || 0;
+  const owner = await patientInClinic(access.ctx.clinic.id, budget.patientId);
+  const price =
+    Number(str(formData, "priceCents")) ||
+    parseMoneyToCents(str(formData, "priceReais")) ||
+    (await insurancePriceFor(access.ctx.clinic.id, owner?.insurance, catalog?.id)) ||
+    catalog?.priceCents ||
+    0;
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Informe o valor." };
   await db.insert(schema.budgetItems).values({
     id: crypto.randomUUID(),
     budgetId,
-    catalogId: str(formData, "catalogId") || null,
+    catalogId: catalog?.id ?? null,
     name,
-    specialty,
+    specialty: specialty || "outro",
     requiresRegion,
     regionCode: regionCode || null,
     priceCents: price,

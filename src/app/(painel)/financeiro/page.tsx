@@ -7,7 +7,8 @@ import { loadBundle } from "@/server/queries";
 import { loadFinance } from "@/server/finance-data";
 import { formatCents, formatDateTime, formatIsoDate, todayISO } from "@/lib/format";
 import { receivePayment } from "@/server/actions/admin";
-import { addBankMove, payPayable, saveBankAccount, savePayable, toggleReconciled } from "@/server/actions/finance";
+import { addBankMove, payPayable, saveBankAccount, savePayable } from "@/server/actions/finance";
+import { ReconcileButton } from "@/components/reconcile-button";
 import { ActionForm } from "@/components/action-form";
 import { EmptyState, Field, PageHeader, Panel, controlClass } from "@/components/fields";
 import { StatusBadge } from "@/components/status-badge";
@@ -136,8 +137,8 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       ) : null}
 
       {aba === "pagar" ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="grid gap-3">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid content-start gap-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <Kpi label="Vencido" value={formatCents(finance.payableOverdueCents)} tone={finance.payableOverdueCents ? "alert" : undefined} />
               <Kpi label="Próximos 30 dias" value={formatCents(finance.payableNext30Cents)} />
@@ -203,9 +204,9 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       ) : null}
 
       {aba === "caixa" ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="grid gap-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid content-start gap-3">
+            <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {finance.accounts.map((account) => (
                 <Panel key={account.id}>
                   <p className="text-xs uppercase text-[#5C6B78]">{account.kind === "caixa" ? "Caixa" : "Banco"}</p>
@@ -227,9 +228,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
                       <span>{formatIsoDate(move.occurredOn)} · {move.description} · {accountName.get(move.accountId)}</span>
                       <span className="flex items-center gap-2">
                         <strong className={move.kind === "saida" ? "text-red-700" : "text-emerald-700"}>{move.kind === "saida" ? "−" : "+"}{formatCents(move.amountCents)}</strong>
-                        <ActionForm action={toggleReconciled} submitLabel={move.reconciled ? "Conciliado ✓" : "Conciliar"}>
-                          <input type="hidden" name="moveId" value={move.id} />
-                        </ActionForm>
+                        <ReconcileButton moveId={move.id} reconciled={move.reconciled} />
                       </span>
                     </li>
                   ))}
