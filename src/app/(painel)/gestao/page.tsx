@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getContext } from "@/lib/context";
+import { loadFinance } from "@/server/finance-data";
 import { loadBundle } from "@/server/queries";
 import { clinicParts, formatCents, todayISO } from "@/lib/format";
 import { setActiveClinic } from "@/server/actions/admin";
@@ -210,9 +211,12 @@ export default async function GestaoPage({ searchParams }: { searchParams: Promi
 async function Overview() {
   const ctx = await getContext();
   if (!ctx?.clinic) return null;
-  const bundle = await loadBundle(ctx.clinic.id);
+  const [bundle, finance] = await Promise.all([loadBundle(ctx.clinic.id), loadFinance(ctx.clinic.id)]);
   const today = todayISO();
   const month = today.slice(0, 7);
+  const openReceivables = bundle.payments.filter((payment) => payment.status === "previsto");
+  const receivedMonth = bundle.payments.filter((payment) => payment.status === "recebido" && clinicParts(payment.paidAt ?? payment.createdAt).isoDate.startsWith(month)).reduce((sum, payment) => sum + payment.amountCents, 0);
+  const paidMonth = finance.payables.filter((item) => item.status === "pago" && item.paidAt && clinicParts(item.paidAt).isoDate.startsWith(month)).reduce((sum, item) => sum + item.amountCents, 0);
   const patients = bundle.patients;
   const active = patients.filter((patient) => patient.active !== false);
   const inactive = patients.length - active.length;
@@ -240,6 +244,13 @@ async function Overview() {
         <article className="is-warn"><b>{pendingReturns.length}</b><span>Retornos Pendentes</span><small>{active.length ? Math.round((pendingReturns.length / active.length) * 100) : 0}%</small></article>
         <article><b>{patients.length ? Math.round((withCity / patients.length) * 100) : 0}%</b><span>Localização</span></article>
         <article className="is-danger"><b>{patients.length ? Math.round((complete / patients.length) * 100) : 0}%</b><span>Situação Cadastral</span></article>
+      </div>
+      <h2 className="co-title">Financeiro</h2>
+      <div className="dash-cards gestao-cards" data-testid="gestao-financeiro">
+        <article><b>{formatCents(openReceivables.reduce((sum, payment) => sum + payment.amountCents, 0))}</b><span>A receber</span><small>{openReceivables.length} títulos</small></article>
+        <article className={finance.payableOverdueCents ? "is-danger" : ""}><b>{formatCents(finance.payableNext30Cents)}</b><span>A pagar em 30 dias</span><small>{formatCents(finance.payableOverdueCents)} vencido</small></article>
+        <article><b>{formatCents(finance.cashCents)}</b><span>Saldo em caixa</span><small>{finance.unreconciled} movimentos a conciliar</small></article>
+        <article className={receivedMonth - paidMonth < 0 ? "is-danger" : ""}><b>{formatCents(receivedMonth - paidMonth)}</b><span>Resultado do mês</span><small>{formatCents(receivedMonth)} recebido · {formatCents(paidMonth)} pago</small></article>
       </div>
       <section className="home-board">
         {cityRows.map(([city, count]) => (

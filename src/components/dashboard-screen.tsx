@@ -90,6 +90,13 @@ export function DashboardScreen({ data }: { data: DashboardView }) {
           );
         })}
       </div>
+      {data.finance ? (
+        <section className="dash-finance" data-testid="dash-financeiro">
+          <a href="/financeiro"><span>A receber</span><b>{formatCents(data.finance.receberCents)}</b>{data.finance.receberVencidoCents ? <em>{formatCents(data.finance.receberVencidoCents)} vencido</em> : null}</a>
+          <a href="/financeiro?aba=pagar"><span>A pagar em 30 dias</span><b>{formatCents(data.finance.pagar30Cents)}</b>{data.finance.pagarVencidoCents ? <em>{formatCents(data.finance.pagarVencidoCents)} vencido</em> : null}</a>
+          <a href="/financeiro?aba=caixa"><span>Saldo em caixa</span><b>{formatCents(data.finance.caixaCents)}</b></a>
+        </section>
+      ) : null}
       <section className="home-board flow-chart">
         <h2 className="co-title">Fluxo de Atendimentos</h2>
         <p className="home-lead">Análise dos últimos 15 dias</p>

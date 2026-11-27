@@ -24,7 +24,7 @@ const MODULES: {
     permission: "auditoria",
     items: [
       { href: "/admin", label: "Gestão do Tempo", icon: "schedule", testid: "nav-admin" },
-      { href: "/em-breve?titulo=Gestão Bancária", label: "Gestão Bancária", icon: "account_balance", testid: "nav-banco" },
+      { href: "/financeiro?aba=caixa", label: "Gestão Bancária", icon: "account_balance", testid: "nav-banco", permission: "financeiro" },
       { href: "/em-breve?titulo=Gestão do Crescimento", label: "Gestão do Crescimento", icon: "trending_up", testid: "nav-crescimento" },
       { href: "/em-breve?titulo=Contratos e Consentimentos", label: "Contratos e Consentimentos", icon: "draw", testid: "nav-consentimentos" },
       { href: "/admin?aba=catalogo", label: "Sub-cadastros", icon: "list_alt", testid: "nav-catalogo" },
@@ -82,7 +82,8 @@ const MODULES: {
     permission: "financeiro",
     items: [
       { href: "/financeiro", label: "Controle de Cobrança", icon: "account_balance_wallet", testid: "nav-financeiro" },
-      { href: "/em-breve?titulo=Contas a Pagar", label: "Contas a Pagar", icon: "request_quote", testid: "nav-pagar" },
+      { href: "/financeiro?aba=pagar", label: "Contas a Pagar", icon: "request_quote", testid: "nav-pagar" },
+      { href: "/financeiro?aba=caixa", label: "Caixa e Bancos", icon: "account_balance", testid: "nav-caixa" },
     ],
   },
 ];
@@ -107,7 +108,7 @@ function isActive(pathname: string, href: string, search: string) {
   }
   if (path === "/") return pathname === "/";
   if (path === "/pacientes") return pathname === "/pacientes" || /^\/pacientes\/(?!aniversariantes)/.test(pathname);
-  if (path === "/financeiro") return pathname === "/financeiro";
+  if (path === "/financeiro") return pathname === "/financeiro" && !new URLSearchParams(search).get("aba");
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 

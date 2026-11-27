@@ -18,6 +18,7 @@ import {
   type PatientInput,
 } from "@/lib/rules";
 import { coarseType } from "@/lib/visit-kinds";
+import { addMonthsISO, splitInstallments } from "@/lib/installments";
 import { writeAudit } from "../audit";
 import { guard, patientInClinic, refresh, type ActionResult } from "../guard";
 
@@ -1174,14 +1175,21 @@ export async function approveBudget(formData: FormData): Promise<ActionResult> {
     if (itemProblems.length) return { ok: false, error: itemProblems[0] };
   }
   const total = items.reduce((sum, item) => sum + item.priceCents, 0);
+  const count = Math.floor(Number(str(formData, "installments") || 1));
+  if (!Number.isFinite(count) || count < 1 || count > 60) return { ok: false, error: "Informe de 1 a 60 parcelas." };
+  const entryCents = parseMoneyToCents(str(formData, "entry") || "0") ?? 0;
+  if (entryCents < 0 || entryCents > total) return { ok: false, error: "A entrada não pode passar do total do contrato." };
+  const firstDue = toIsoDate(str(formData, "firstDue")) || (entryCents > 0 ? addMonthsISO(startDate, 1) : startDate);
+  const plan = splitInstallments(total, entryCents, count, startDate, firstDue);
   const now = new Date();
+  const contractId = crypto.randomUUID();
   const { number } = await withNextNumber(
     async () => {
       const existing = await db.select({ number: schema.contracts.number }).from(schema.contracts).where(eq(schema.contracts.clinicId, clinic.id));
       return Math.max(500, ...existing.map((row) => row.number)) + 1;
     },
     (number) => db.insert(schema.contracts).values({
-      id: crypto.randomUUID(),
+      id: contractId,
       clinicId: clinic.id,
       budgetId: id,
       patientId: budget.patientId,
@@ -1195,20 +1203,21 @@ export async function approveBudget(formData: FormData): Promise<ActionResult> {
   );
   await db.update(schema.budgets).set({ status: "contratado", updatedAt: now, lastFollowUpAt: now }).where(eq(schema.budgets.id, id));
   await db.update(schema.budgetItems).set({ status: "contratado" }).where(eq(schema.budgetItems.budgetId, id));
-  await db.insert(schema.payments).values({
-    id: crypto.randomUUID(),
-    clinicId: clinic.id,
-    patientId: budget.patientId,
-    contractId: undefined,
-    amountCents: total,
-    method: "a_definir",
-    status: "previsto",
-    dueDate: endDate,
-    notes: `Contrato ${number}`,
-  });
-  const [created] = await db.select().from(schema.contracts).where(eq(schema.contracts.budgetId, id)).limit(1);
-  if (created) {
-    await db.update(schema.payments).set({ contractId: created.id }).where(and(eq(schema.payments.notes, `Contrato ${number}`), eq(schema.payments.clinicId, clinic.id)));
+  if (plan.length) {
+    await db.insert(schema.payments).values(plan.map((row) => ({
+      id: crypto.randomUUID(),
+      clinicId: clinic.id,
+      patientId: budget.patientId,
+      contractId,
+      budgetId: id,
+      amountCents: row.amountCents,
+      method: "a_definir",
+      status: "previsto",
+      dueDate: row.dueDate,
+      installment: row.installment,
+      installments: row.installments,
+      notes: row.entry ? `Contrato ${number} · entrada` : `Contrato ${number} · parcela ${row.installment}/${row.installments}`,
+    })));
   }
   await writeAudit({
     organizationId: clinic.organizationId,
@@ -1217,7 +1226,7 @@ export async function approveBudget(formData: FormData): Promise<ActionResult> {
     action: "contrato.aprovar",
     entity: "orcamento",
     entityId: id,
-    summary: `Contrato ${number} de ${startDate} a ${endDate}.`,
+    summary: `Contrato ${number} de ${startDate} a ${endDate}, ${plan.length} título(s).`,
   });
   refresh();
   return { ok: true, id };

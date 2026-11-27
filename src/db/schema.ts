@@ -524,6 +524,56 @@ export const payments = pgTable("payments", {
   dueDate: date("due_date"),
   paidAt: timestamp("paid_at", { withTimezone: true }),
   notes: text("notes"),
+  installment: integer("installment"),
+  installments: integer("installments"),
+  bankAccountId: text("bank_account_id"),
+  createdAt: timestamps.createdAt,
+});
+
+export const bankAccounts = pgTable("bank_accounts", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  kind: text("kind").notNull().default("banco"),
+  openingCents: integer("opening_cents").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamps.createdAt,
+});
+
+export const payables = pgTable("payables", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  supplier: text("supplier").notNull().default(""),
+  category: text("category").notNull().default("outros"),
+  description: text("description").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  dueDate: date("due_date").notNull(),
+  status: text("status").notNull().default("aberto"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  method: text("method"),
+  bankAccountId: text("bank_account_id").references(() => bankAccounts.id, { onDelete: "set null" }),
+  createdAt: timestamps.createdAt,
+});
+
+export const bankMoves = pgTable("bank_moves", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => bankAccounts.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  amountCents: integer("amount_cents").notNull(),
+  occurredOn: date("occurred_on").notNull(),
+  description: text("description").notNull(),
+  paymentId: text("payment_id").references(() => payments.id, { onDelete: "set null" }),
+  payableId: text("payable_id").references(() => payables.id, { onDelete: "set null" }),
+  reconciled: boolean("reconciled").notNull().default(false),
   createdAt: timestamps.createdAt,
 });
 

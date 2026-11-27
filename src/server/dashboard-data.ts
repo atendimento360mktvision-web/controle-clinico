@@ -1,6 +1,7 @@
 import { getContext } from "@/lib/context";
 import { seesRevenue } from "@/lib/permissions";
 import { loadBundle } from "@/server/queries";
+import { loadFinance } from "@/server/finance-data";
 import { addDaysISO, clinicParts, todayISO } from "@/lib/format";
 
 export type DashPeriod = "hoje" | "ontem" | "semana" | "mes" | "mesAnterior" | "dias30";
@@ -17,6 +18,7 @@ export type DashboardView = {
   clinicId: string;
   showMoney: boolean;
   lockedProfessional: boolean;
+  finance: { receberCents: number; receberVencidoCents: number; pagar30Cents: number; pagarVencidoCents: number; caixaCents: number } | null;
 };
 
 const PERIODS: DashPeriod[] = ["hoje", "ontem", "semana", "mes", "mesAnterior", "dias30"];
@@ -47,7 +49,7 @@ export async function loadDashboard(professionalId = ""): Promise<DashboardView 
   const showMoney = seesRevenue(ctx.role);
   const lockedProfessional = ctx.role === "profissional";
   if (lockedProfessional) professionalId = ctx.professional?.id ?? "__nenhum";
-  const bundle = await loadBundle(ctx.clinic.id);
+  const [bundle, finance] = await Promise.all([loadBundle(ctx.clinic.id), showMoney ? loadFinance(ctx.clinic.id) : Promise.resolve(null)]);
   const appointments = professionalId ? bundle.appointments.filter((item) => item.professionalId === professionalId) : bundle.appointments;
   const today = todayISO();
   const moneyOf = (budgetId: string) => bundle.items.filter((item) => item.budgetId === budgetId && item.status !== "cancelado").reduce((sum, item) => sum + item.priceCents, 0);
@@ -114,5 +116,14 @@ export async function loadDashboard(professionalId = ""): Promise<DashboardView 
     clinicId: ctx.clinic.id,
     showMoney,
     lockedProfessional,
+    finance: finance
+      ? {
+          receberCents: bundle.payments.filter((payment) => payment.status === "previsto").reduce((sum, payment) => sum + payment.amountCents, 0),
+          receberVencidoCents: bundle.payments.filter((payment) => payment.status === "previsto" && !!payment.dueDate && payment.dueDate < today).reduce((sum, payment) => sum + payment.amountCents, 0),
+          pagar30Cents: finance.payableNext30Cents,
+          pagarVencidoCents: finance.payableOverdueCents,
+          caixaCents: finance.cashCents,
+        }
+      : null,
   };
 }

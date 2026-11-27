@@ -6,7 +6,7 @@ import { hashPassword } from "better-auth/crypto";
 import { db, schema } from "@/db";
 import { ROLES, type Role } from "@/lib/constants";
 import { isGenericProcedureName } from "@/lib/rules";
-import { parseMoneyToCents } from "@/lib/format";
+import { parseMoneyToCents, todayISO } from "@/lib/format";
 import { runDailyMaintenance } from "../daily";
 import { writeAudit } from "../audit";
 import { guard, refresh, type ActionResult } from "../guard";
@@ -251,10 +251,33 @@ export async function receivePayment(formData: FormData): Promise<ActionResult> 
     .where(and(eq(schema.payments.id, id), eq(schema.payments.clinicId, access.ctx.clinic.id)))
     .limit(1);
   if (!payment) return { ok: false, error: "Título não encontrado." };
-  await db
+  if (payment.status === "recebido") return { ok: false, error: "Este título já foi recebido." };
+  const accountId = str(formData, "accountId");
+  const [account] = accountId
+    ? await db
+        .select()
+        .from(schema.bankAccounts)
+        .where(and(eq(schema.bankAccounts.id, accountId), eq(schema.bankAccounts.clinicId, access.ctx.clinic.id)))
+        .limit(1)
+    : [];
+  const updated = await db
     .update(schema.payments)
-    .set({ status: "recebido", paidAt: new Date(), method: str(formData, "method") || payment.method })
-    .where(eq(schema.payments.id, id));
+    .set({ status: "recebido", paidAt: new Date(), method: str(formData, "method") || payment.method, bankAccountId: account?.id ?? null })
+    .where(and(eq(schema.payments.id, id), eq(schema.payments.status, payment.status)))
+    .returning({ id: schema.payments.id });
+  if (!updated.length) return { ok: false, error: "Este título já foi recebido." };
+  if (account) {
+    await db.insert(schema.bankMoves).values({
+      id: crypto.randomUUID(),
+      clinicId: access.ctx.clinic.id,
+      accountId: account.id,
+      kind: "entrada",
+      amountCents: payment.amountCents,
+      occurredOn: todayISO(),
+      description: `Recebimento: ${payment.notes ?? "título"}`,
+      paymentId: payment.id,
+    });
+  }
   await writeAudit({
     organizationId: access.ctx.clinic.organizationId,
     clinicId: access.ctx.clinic.id,
