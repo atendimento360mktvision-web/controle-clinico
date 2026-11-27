@@ -44,8 +44,7 @@ export default async function ContractsPage() {
                 <th className="px-3 py-2">Nº</th>
                 <th className="px-3 py-2">Paciente</th>
                 <th className="px-3 py-2">Vigência</th>
-                <th className="px-3 py-2">Total</th>
-                {money ? <><th className="px-3 py-2">Recebido</th><th className="px-3 py-2">A receber</th></> : null}
+                {money ? <><th className="px-3 py-2">Total</th><th className="px-3 py-2">Recebido</th><th className="px-3 py-2">A receber</th></> : null}
                 <th className="px-3 py-2">Situação</th>
               </tr>
             </thead>
@@ -58,8 +57,7 @@ export default async function ContractsPage() {
                     <td className="px-3 py-2">{contract.budgetId ? <Link prefetch={false} href={`/orcamentos/${contract.budgetId}`} className="text-[#0F4A9A]">#{contract.number}</Link> : `#${contract.number}`}</td>
                     <td className="px-3 py-2">{patientName}</td>
                     <td className="px-3 py-2">{formatIsoDate(contract.startDate)} a {formatIsoDate(contract.endDate)}</td>
-                    <td className="px-3 py-2">{formatCents(contract.totalCents)}</td>
-                    {money ? <><td className="px-3 py-2">{formatCents(row?.received ?? 0)}</td><td className="px-3 py-2">{formatCents(row?.open ?? 0)}{row?.late ? <span className="ml-1 text-xs text-red-700">({formatCents(row.late)} vencido)</span> : null}</td></> : null}
+                    {money ? <><td className="px-3 py-2">{formatCents(contract.totalCents)}</td><td className="px-3 py-2">{formatCents(row?.received ?? 0)}</td><td className="px-3 py-2">{formatCents(row?.open ?? 0)}{row?.late ? <span className="ml-1 text-xs text-red-700">({formatCents(row.late)} vencido)</span> : null}</td></> : null}
                     <td className="px-3 py-2">{contract.status === "vigente" && ended ? "vigência encerrada" : contract.status}{contract.signed ? "" : " · sem assinatura"}</td>
                   </tr>
                 );
