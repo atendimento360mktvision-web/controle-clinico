@@ -16,19 +16,28 @@ const SPECIALTIES = [
 
 const COLORS = [
   { value: "#2267B8", label: "Azul" },
-  { value: "#1A7A5E", label: "Verde" },
-  { value: "#7B2FBE", label: "Roxo" },
-  { value: "#C0392B", label: "Vermelho" },
-  { value: "#D35400", label: "Laranja" },
-  { value: "#16A085", label: "Turquesa" },
-  { value: "#2C3E50", label: "Grafite" },
-  { value: "#8E44AD", label: "Violeta" },
+  { value: "#1A56A0", label: "Azul escuro" },
+  { value: "#0E7490", label: "Ciano" },
+  { value: "#047857", label: "Verde" },
+  { value: "#7C3AED", label: "Roxo" },
+  { value: "#B45309", label: "Âmbar" },
+  { value: "#BE185D", label: "Rosa" },
+  { value: "#374151", label: "Grafite" },
+  { value: "#60A5FA", label: "Azul pastel" },
+  { value: "#34D399", label: "Verde pastel" },
+  { value: "#A78BFA", label: "Lilás" },
+  { value: "#F472B6", label: "Rosa pastel" },
+  { value: "#FBBF24", label: "Amarelo pastel" },
+  { value: "#FB923C", label: "Laranja pastel" },
+  { value: "#38BDF8", label: "Céu" },
+  { value: "#86EFAC", label: "Menta" },
 ];
 
 export function OnboardingForm({ clinicName }: { clinicName: string }) {
   const [loading, setLoading] = useState(false);
   const [specialtyError, setSpecialtyError] = useState(false);
   const [selected, setSelected] = useState("");
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   async function handleSubmit(formData: FormData) {
     if (!selected) {
@@ -38,6 +47,14 @@ export function OnboardingForm({ clinicName }: { clinicName: string }) {
     setSpecialtyError(false);
     setLoading(true);
     await saveOnboarding(formData);
+  }
+
+  function handleLogo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) { setLogoPreview(null); return; }
+    const reader = new FileReader();
+    reader.onload = (ev) => setLogoPreview(ev.target?.result as string);
+    reader.readAsDataURL(file);
   }
 
   return (
@@ -102,6 +119,16 @@ export function OnboardingForm({ clinicName }: { clinicName: string }) {
             </label>
           ))}
         </div>
+      </div>
+
+      {/* Logo da clínica */}
+      <div className="grid gap-2">
+        <label className="text-sm font-semibold text-[#173942]">Logo da clínica <span className="font-normal text-[#5C6B78]">(opcional)</span></label>
+        {logoPreview ? (
+          <img src={logoPreview} alt="Preview" className="mb-2 h-14 max-w-[180px] rounded object-contain border border-[#D0D7DE] p-1" />
+        ) : null}
+        <input type="file" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={handleLogo} className="text-sm" />
+        <p className="text-xs text-[#5C6B78]">PNG, JPG, SVG ou WebP · máx. 512 KB · preferencialmente fundo transparente</p>
       </div>
 
       <button
