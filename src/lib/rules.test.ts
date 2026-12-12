@@ -68,7 +68,7 @@ describe("procedimentos e contratos", () => {
     expect(
       regionIssues({
         name: "Limpeza de pele profunda",
-        specialty: "estetica",
+        specialty: "estetica_facial",
         requiresRegion: true,
         regionCode: "face",
       }),

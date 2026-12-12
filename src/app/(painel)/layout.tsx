@@ -20,6 +20,7 @@ export default async function PainelLayout({ children }: { children: React.React
     .limit(1);
   const pathname = (await headers()).get("x-pathname") ?? "/";
   if (account?.mustChangePassword && pathname !== "/conta") redirect("/conta?troca=1");
+  if (ctx.clinic && !ctx.clinic.onboardingDone && pathname !== "/onboarding") redirect("/onboarding");
   if (!ctx.clinic || !ctx.role) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#F2F3F5] p-6">
@@ -30,6 +31,7 @@ export default async function PainelLayout({ children }: { children: React.React
     );
   }
   const denied = deniedRoute(pathname, ctx.role);
+  const primaryColor = ctx.clinic.primaryColor ?? "#2267B8";
   const recent = await db
     .select({ id: schema.patients.id, fullName: schema.patients.fullName })
     .from(schema.patients)
@@ -37,6 +39,14 @@ export default async function PainelLayout({ children }: { children: React.React
     .orderBy(desc(schema.patients.updatedAt), schema.patients.id)
     .limit(4);
   return (
+    <div style={{
+      "--primary": primaryColor,
+      "--blue-600": primaryColor,
+      "--main-color": primaryColor,
+      "--aside-nav-active-bg": primaryColor,
+      "--btn-primary-bg": primaryColor,
+      "--btn-primary-bg-hover": primaryColor,
+    } as React.CSSProperties}>
     <AppShell
       userName={ctx.user.name}
       role={ctx.role}
@@ -48,5 +58,6 @@ export default async function PainelLayout({ children }: { children: React.React
     >
       <ClientBoundary home={pathname === "/"}>{denied ? <AccessDenied area={denied} /> : children}</ClientBoundary>
     </AppShell>
+    </div>
   );
 }

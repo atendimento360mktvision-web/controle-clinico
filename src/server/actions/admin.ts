@@ -92,7 +92,7 @@ export async function saveCatalog(formData: FormData): Promise<ActionResult> {
     id,
     clinicId: access.ctx.clinic.id,
     name,
-    specialty: str(formData, "specialty") || "outro",
+    specialty: str(formData, "specialty") || "outra",
     requiresRegion: formData.get("requiresRegion") === "on",
     priceCents: price,
     durationMin: Number(str(formData, "durationMin") || 30),
@@ -159,7 +159,7 @@ export async function saveMember(formData: FormData): Promise<ActionResult> {
     await db.update(schema.clinicMembers).set({ role, active: true }).where(eq(schema.clinicMembers.id, member.id));
   }
   if (role === "profissional") {
-    const specialty = str(formData, "specialty") || "outro";
+    const specialty = str(formData, "specialty") || "outra";
     const professionalId = crypto.randomUUID();
     await db.insert(schema.professionals).values({
       id: professionalId,
@@ -303,7 +303,7 @@ export async function saveProfessional(formData: FormData): Promise<ActionResult
   const id = str(formData, "id") || crypto.randomUUID();
   const values = {
     name,
-    specialty: str(formData, "specialty") || "outro",
+    specialty: str(formData, "specialty") || "outra",
     council: str(formData, "council") || null,
     color: str(formData, "color") || "#2267B8",
     commissionPercent: Math.min(100, Math.max(0, Number(str(formData, "commission") || 0))),
@@ -366,7 +366,7 @@ export async function saveCatalogRecord(formData: FormData): Promise<ActionResul
   const id = str(formData, "id") || crypto.randomUUID();
   const values = {
     name,
-    specialty: str(formData, "specialty") || "outro",
+    specialty: str(formData, "specialty") || "outra",
     requiresRegion: formData.get("requiresRegion") === "on",
     priceCents: price,
     durationMin: Number(str(formData, "durationMin") || 30),

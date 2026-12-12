@@ -73,7 +73,7 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
                   </select>
                 </Field>
                 <Field label="Nome, se manual"><input name="name" className={controlClass} /></Field>
-                <input type="hidden" name="specialty" value={ctx.clinic.specialties[0] ?? "outro"} />
+                <input type="hidden" name="specialty" value={ctx.clinic.specialties[0] ?? "outra"} />
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige região</label>
                 <Field label="Região"><input name="regionCode" className={controlClass} /></Field>
                 <Field label="Valor, se diferente da tabela"><input name="priceReais" className={controlClass} placeholder="150,00" /></Field>

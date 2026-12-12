@@ -19,23 +19,27 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 
 export const SPECIALTIES = [
-  "odontologia",
   "clinica_geral",
-  "estetica",
-  "fisioterapia",
+  "estetica_facial",
+  "odontologia",
+  "dermatologia",
+  "nutricao",
   "psicologia",
-  "outro",
+  "fisioterapia",
+  "outra",
 ] as const;
 
 export type Specialty = (typeof SPECIALTIES)[number];
 
 export const SPECIALTY_LABEL: Record<Specialty, string> = {
+  clinica_geral: "Clínica Geral",
+  estetica_facial: "Estética Facial",
   odontologia: "Odontologia",
-  clinica_geral: "Clínica geral",
-  estetica: "Estética",
-  fisioterapia: "Fisioterapia",
+  dermatologia: "Dermatologia",
+  nutricao: "Nutrição",
   psicologia: "Psicologia",
-  outro: "Outra",
+  fisioterapia: "Fisioterapia",
+  outra: "Outra especialidade",
 };
 
 export const ORIGINS = [

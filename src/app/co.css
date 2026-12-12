@@ -3,7 +3,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: block;
-  src: url("/fonts/material-symbols-outlined.283f20d4df.woff2") format("woff2");
+  src: url("/fonts/material-symbols-outlined.986f51f7a8.woff2") format("woff2");
 }
 
 @font-face {
@@ -1430,13 +1430,239 @@ a.login-forgot {
 
 /* Celular: barra superior e trilho laterais mais estreitos para sobrar espaço para o conteúdo. */
 @media (max-width: 640px) {
-  :root { --rail-width: 48px; }
-  .co-rail { width: 48px; gap: 2px; padding-top: 6px; }
-  .co-rail a, .co-rail button { width: 38px; height: 38px; }
-  .co-workspace { margin-left: 48px; }
-  .co-top { height: 48px; gap: 6px; padding: 0 8px; }
-  .co-search { height: 34px; }
+  /* Rail oculto — substituído pela barra inferior */
+  .co-rail { display: none !important; }
+  .co-workspace { margin-left: 0 !important; }
+
+  /* Top bar compacto */
+  .co-top { height: 50px; gap: 8px; padding: 0 10px; }
+  .co-search { height: 36px; flex: 1 1 0; min-width: 0; }
+  .co-search-add-label { display: none; }
+  .co-search-add::before { content: "+"; }
   .co-top .co-avatar-btn { width: 34px; height: 34px; font-size: 12px; }
-  .co-stage { padding: 10px 10px 32px; }
+  .co-top-icons { gap: 2px; }
+
+  /* Stage — espaço extra para a barra inferior */
+  .co-stage { padding: 10px 10px 90px; }
   .co-title { font-size: 20px; }
+
+  /* Barra de navegação inferior */
+  .co-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 35;
+    background: #fff;
+    border-top: 1px solid #e8eaed;
+    box-shadow: 0 -2px 12px rgba(0,0,0,.08);
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+  }
+  .co-bottom-nav > * {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 7px 4px;
+    color: #7c7f8d;
+    font-size: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 0;
+    background: transparent;
+    min-height: 56px;
+  }
+  .co-bottom-nav > *.is-on { color: var(--main-color, #2267b8); }
+  .co-bottom-nav > *.is-on .ms { font-variation-settings: "FILL" 1; }
+  .co-bottom-nav small { font-size: 10px; font-weight: 600; line-height: 1; }
+  .co-bottom-nav .ms { font-size: 22px; }
+
+  /* Menu como bottom sheet deslizante */
+  .co-menu { display: none; }
+  .co-menu.is-open {
+    display: flex;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 56px !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-height: 78vh;
+    border-radius: 20px 20px 0 0;
+    overflow-y: auto;
+    animation: coMenuSlideUp 0.22s ease;
+  }
+  @keyframes coMenuSlideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  /* Botão X para fechar o menu */
+  .co-menu-close {
+    display: grid !important;
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  /* Backdrop escuro atrás do menu */
+  .co-menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 34;
+    background: rgba(8,18,36,.45);
+  }
+
+  /* Agenda: slots menores no mobile */
+  .ag202 { border-radius: 0; box-shadow: none; padding: 10px 8px 6px; }
+  .ag202-title h1 { font-size: 18px; }
+  .ag202-tabs { gap: 10px; }
+  .ag202-tabs button { font-size: 12px; padding: 6px 0; }
+  .ag202-gridbar strong { font-size: 13px; }
+
+  /* Tabelas com scroll horizontal */
+  .data-table, .gestao-table { display: block; overflow-x: auto; white-space: nowrap; }
+
+  /* Cards de dashboard em 2 colunas */
+  .dash-cards { grid-template-columns: 1fr 1fr; }
+
+  /* Modais full width */
+  .cadastro-modal { margin: 0; border-radius: 0; padding: 12px; }
+  .cadastro-overlay { padding: 0; align-items: flex-end; }
+  .cadastro-overlay .cadastro-modal { width: 100%; border-radius: 16px 16px 0 0; }
+
+  /* Meses em coluna única */
+  .ag202-months { grid-template-columns: 1fr; }
+
+  /* Avatar menu se expande para a esquerda no mobile */
+  .co-avatar-menu { right: 0; left: auto; width: calc(100vw - 20px); max-width: 320px; }
 }
+
+/* Esconder elementos desktop-only no mobile */
+.co-bottom-nav { display: none; }
+.co-menu-backdrop { display: none; }
+.co-menu-close { display: none; }
+
+/* Onboarding */
+.onboarding-specialty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 10px;
+  border: 2px solid #E2E8F0;
+  background: #F8FAFC;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  color: #5C6B78;
+  min-height: 72px;
+  text-align: center;
+  user-select: none;
+}
+
+.onboarding-specialty-card:hover {
+  border-color: #93C5FD;
+  background: #EFF6FF;
+  color: #2267B8;
+}
+
+.onboarding-specialty-selected,
+.onboarding-specialty-card:has(input:checked) {
+  border-color: #2267B8;
+  background: #EFF6FF;
+  color: #2267B8;
+  font-weight: 600;
+}
+
+.onboarding-color-card {
+  cursor: pointer;
+  display: block;
+}
+
+/* ── Agenda nova estética ───────────────────────────────── */
+
+/* Sidebar → chips horizontais */
+.ag202-body { display: flex !important; flex-direction: column !important; grid-template-columns: none !important; }
+.ag202-side {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 4px 0 6px;
+  scrollbar-width: none;
+  align-items: center;
+}
+.ag202-side::-webkit-scrollbar { display: none; }
+.ag202-side > button { flex-shrink: 0; }
+.ag202-side button.person {
+  flex-direction: row !important;
+  gap: 8px;
+  border-radius: 999px !important;
+  padding: 5px 14px 5px 5px !important;
+}
+.ag202-side button.person i {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 12px !important;
+  flex-shrink: 0;
+}
+.ag202-side button.person i::after { display: none !important; }
+.ag202-side button.person small { display: none !important; }
+.ag202-side button.person b { font-size: 13px; }
+.ag202-side button:not(.person) {
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ag202-gridwrap { flex: 1; min-height: 0; }
+
+/* Cards com cor por profissional */
+.ag202-card {
+  background: color-mix(in srgb, var(--card-pro, #2267b8) 13%, white) !important;
+  border-left: 4px solid var(--card-pro, #2267b8) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07) !important;
+}
+.ag202-card strong { color: #1a1a2e !important; }
+.ag202-card em { color: #4a5568 !important; }
+
+/* Badge de status dentro do card */
+.ag202-sbadge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  font-style: normal;
+  border-radius: 999px;
+  padding: 1px 6px;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.ag202-sbadge-confirmado  { background: #dcfce7; color: #15803d; }
+.ag202-sbadge-pendente    { background: #fef9c3; color: #854d0e; }
+.ag202-sbadge-cancelado   { background: #fee2e2; color: #991b1b; }
+.ag202-sbadge-concluido   { background: #dbeafe; color: #1d4ed8; }
+.ag202-sbadge-faltou      { background: #ffedd5; color: #c2410c; }
+.ag202-sbadge-chegou      { background: #dcfce7; color: #15803d; }
+.ag202-sbadge-em_atendimento { background: #dbeafe; color: #1d4ed8; }
+
+/* Convênio mantém indicador roxo na direita */
+.ag202-card.is-convenio { box-shadow: inset -4px 0 0 #ffb0fa, 0 1px 4px rgba(0,0,0,.07) !important; }
+
+/* Cabeçalhos de dia com borda arredondada */
+.ag202-cols > header.is-day  { border-radius: 10px !important; margin-bottom: 4px; }
+.ag202-cols > header.is-person { border-radius: 10px !important; }
+
+/* Mapa de disponibilidade ocupa o espaço restante */
+.ag202-map { flex: 1; min-height: 0; }

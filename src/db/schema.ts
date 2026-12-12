@@ -88,6 +88,8 @@ export const clinics = pgTable("clinics", {
   phone: text("phone").notNull(),
   specialties: text("specialties").array().notNull(),
   odontogramEnabled: boolean("odontogram_enabled").notNull().default(false),
+  primaryColor: text("primary_color").notNull().default("#2267B8"),
+  onboardingDone: boolean("onboarding_done").notNull().default(false),
   createdAt: timestamps.createdAt,
 });
 

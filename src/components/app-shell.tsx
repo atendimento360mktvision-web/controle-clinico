@@ -57,7 +57,7 @@ const MODULES: {
       { href: "/convenios", label: "Controle de Convênios", icon: "health_and_safety", testid: "nav-convenios", permission: "catalogo" },
       { href: "/documentos", label: "Modelos de Documentos", icon: "description", testid: "nav-documentos", permission: "clinico" },
       { href: "/movimentacoes", label: "Movimentações", icon: "swap_horiz", testid: "nav-movimentacoes" },
-      { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "dentistry", testid: "nav-procedimentos" },
+      { href: "/procedimentos?status=aguardando_aprovacao", label: "Procedimentos", icon: "medical_services", testid: "nav-procedimentos" },
       { href: "/gestao?aba=producao", label: "Consultar Remunerações", icon: "paid", testid: "nav-remuneracoes", permission: "gestao" },
       { href: "/em-breve?titulo=Gestão da Excelência", label: "Gestão da Excelência", icon: "star", testid: "nav-excelencia" },
     ],
@@ -157,6 +157,7 @@ export function AppShell({
 
   return (
     <div className="co-shell">
+      {menuOpen && <div className="co-menu-backdrop" aria-hidden onClick={() => setMenuOpen(false)} />}
       <aside className="co-rail">
         <button type="button" aria-label="Trocar" title="Trocar"><span className="ms">swap_horiz</span></button>
         <Link prefetch={false} href="/dashboard" className={pathname.startsWith("/dashboard") ? "is-on" : ""} title="200 Dashboard" aria-label="200 Dashboard"><span className="ms">speed</span></Link>
@@ -179,6 +180,9 @@ export function AppShell({
             <span>controle</span>
             <strong>CLÍNICO</strong>
           </div>
+          <button type="button" className="co-menu-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
+            <span className="ms">close</span>
+          </button>
         </div>
         <div className="co-modules" aria-label="Módulos">
           {MODULES.map((item) => {
@@ -318,6 +322,24 @@ export function AppShell({
           </div>
         </header>
         <div className="co-stage">{children}</div>
+        <nav className="co-bottom-nav" aria-label="Navegação principal">
+          <Link prefetch={false} href="/" className={pathname === "/" ? "is-on" : ""} onClick={() => setMenuOpen(false)}>
+            <span className="ms">home</span>
+            <small>Início</small>
+          </Link>
+          <Link prefetch={false} href="/agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} onClick={() => setMenuOpen(false)}>
+            <span className="ms">event_available</span>
+            <small>Agenda</small>
+          </Link>
+          <Link prefetch={false} href="/pacientes" className={pathname.startsWith("/pacientes") ? "is-on" : ""} onClick={() => setMenuOpen(false)}>
+            <span className="ms">folder_shared</span>
+            <small>Pacientes</small>
+          </Link>
+          <button type="button" aria-label="Abrir menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+            <span className="ms">{menuOpen ? "close" : "menu"}</span>
+            <small>Menu</small>
+          </button>
+        </nav>
       </div>
     </div>
   );

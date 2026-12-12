@@ -993,7 +993,7 @@ export async function createBudget(formData: FormData): Promise<ActionResult> {
     .where(and(eq(schema.catalogItems.id, catalogId), eq(schema.catalogItems.clinicId, clinic.id)))
     .limit(1);
   const name = str(formData, "name") || catalog?.name || "";
-  const specialty = catalog?.specialty || str(formData, "specialty") || "outro";
+  const specialty = catalog?.specialty || str(formData, "specialty") || "outra";
   const requiresRegion = catalog ? catalog.requiresRegion : formData.get("requiresRegion") === "on";
   const regionCode = str(formData, "regionCode");
   const problems = regionIssues({ name, specialty, requiresRegion, regionCode });
@@ -1093,7 +1093,7 @@ export async function addBudgetItem(formData: FormData): Promise<ActionResult> {
     budgetId,
     catalogId: catalog?.id ?? null,
     name,
-    specialty: specialty || "outro",
+    specialty: specialty || "outra",
     requiresRegion,
     regionCode: regionCode || null,
     priceCents: price,

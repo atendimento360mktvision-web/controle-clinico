@@ -821,6 +821,12 @@ async function main() {
     console.log("Schema aplicado. Seed ignorado porque já existe organização. Use --reset para recarregar a demonstração.");
   }
   await seedFluxos();
+  await sql.unsafe(`
+    INSERT INTO public_schedule_links (clinic_id, token) VALUES
+      ('clinic_centro', 'horizonte-centro'),
+      ('clinic_estetica', 'horizonte-estetica')
+    ON CONFLICT (clinic_id) DO NOTHING
+  `);
   await sql.unsafe(`UPDATE patients SET chart_number = chart_from_id(id) WHERE chart_number IS NULL OR chart_number = '' OR chart_number = '000000'`);
   await ensureLuiz();
   await sql.end();

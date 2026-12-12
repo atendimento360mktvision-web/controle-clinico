@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clinicParts, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
-import { visitColor } from "@/lib/visit-kinds";
 import { addWaiting, deleteAgendaBlock, deleteAppointment, setAppointmentStatus } from "@/server/actions/clinical";
 import { ActionForm } from "./action-form";
 import { Field, controlClass } from "./fields";
@@ -44,6 +43,19 @@ const WEEK_LONG = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "
 const MONTH = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MONTH_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
+const STATUS_LABEL: Record<string, string> = {
+  confirmado: "Confirmado",
+  pendente: "Pendente",
+  cancelado: "Cancelado",
+  concluido: "Atendido",
+  faltou: "Faltou",
+  chegou: "Aguardando",
+  em_atendimento: "Em Atend.",
+};
+
+// Soft pastel per weekday (0=Dom … 6=Sáb)
+const DAY_HEADER_BG = ["#F3F0FF", "#EBF4FF", "#EDFFF5", "#FFF3EB", "#FFEBF4", "#F0FFF4", "#F5F0FF"];
+
 function shift(iso: string, days: number) {
   const [year, month, day] = iso.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day + days));
@@ -60,14 +72,6 @@ function clock(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function cardLook(status: string, type: string, visitKind?: string | null) {
-  if (type === "compromisso") return { background: "#F4F5F7", borderLeft: "4px dashed #8B5CF6" };
-  const bar = status === "cancelado" ? "#808080" : visitColor(visitKind, type);
-  if (status === "cancelado") return { background: "#FCECBE", borderLeft: `4px solid ${bar}` };
-  if (status === "faltou") return { background: "#F8D8D5", borderLeft: `4px solid ${bar}` };
-  if (status === "concluido" || status === "em_atendimento" || status === "chegou") return { background: "#C2E9D7", borderLeft: `4px solid ${bar}` };
-  return { background: "#EEEEEE", borderLeft: `4px solid ${bar}` };
-}
 
 function place<T extends { startMin: number; endMin: number }>(events: T[]) {
   const sorted = [...events].sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
@@ -487,7 +491,11 @@ export function AgendaBoard({
                 {columns.map((column) => {
                   const when = shift(column.iso, 0);
                   return (
-                    <header key={`${column.key}-h`} className={weekMode || roomWeek ? "is-day" : "is-person"}>
+                    <header
+                      key={`${column.key}-h`}
+                      className={weekMode || roomWeek ? "is-day" : "is-person"}
+                      style={weekMode || roomWeek ? { backgroundColor: DAY_HEADER_BG[when.dow] } : undefined}
+                    >
                       {weekMode || roomWeek ? <><em>{when.weekUp}</em><b>{when.num}</b><small>{when.mon.toUpperCase()}/{when.iso.slice(2, 4)}</small></> : <b>{column.title}</b>}
                     </header>
                   );
@@ -527,12 +535,23 @@ export function AgendaBoard({
                         const height = Math.max(grade === "simples" ? 20 : slotPx, ((event.endMin - event.startMin) / 15) * slotPx);
                         const width = 100 / event.cols;
                         const span = `${clock(event.startMin).replace(/^0/, "")} a ${clock(event.endMin).replace(/^0/, "")} (${event.endMin - event.startMin}min)`;
+                        const isBlock = event.type === "compromisso" || event.block;
+                        const proColor = isBlock ? "#8B5CF6" : (professionals.find((p) => p.id === event.professionalId)?.color ?? "#2267b8");
+                        const cardStyle = {
+                          "--card-pro": proColor,
+                          top,
+                          height,
+                          left: `calc(${event.col * width}% + 2px)`,
+                          width: `calc(${width}% - 4px)`,
+                          ...(event.status === "cancelado" || event.status === "faltou" ? { opacity: 0.6 } : {}),
+                          ...(isBlock ? { borderLeftStyle: "dashed" as const } : {}),
+                        } as React.CSSProperties;
                         return (
                           <button
                             key={event.id}
                             type="button"
                             className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""}`}
-                            style={{ ...cardLook(event.status, event.type, event.visitKind), top, height, left: `calc(${event.col * width}% + 2px)`, width: `calc(${width}% - 4px)` }}
+                            style={cardStyle}
                             onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}
                             onMouseEnter={(hover) => setTip({
                               x: hover.clientX,
@@ -549,6 +568,7 @@ export function AgendaBoard({
                             <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} - ${event.code}`}</strong>
                             {grade === "detalhado" ? <em>{event.allDay ? "Dia todo" : span}</em> : null}
                             {grade === "detalhado" && event.phone && event.type !== "compromisso" ? <em>{event.phone}</em> : null}
+                            {grade === "detalhado" && !isBlock ? <b className={`ag202-sbadge ag202-sbadge-${event.status}`}>{STATUS_LABEL[event.status] ?? ""}</b> : null}
                             <span className="ag202-more" aria-hidden="true">⋮</span>
                           </button>
                         );
