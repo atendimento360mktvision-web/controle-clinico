@@ -621,13 +621,13 @@ export function AgendaBoard({
             <div className="ag202-filter-row">
               <button type="button" className={aba === "profissional" ? "is-on" : ""} onClick={() => { setAba("profissional"); setMapa(false); setFilterSheet(false); }}><span className="ms">person</span> Profissional</button>
               <button type="button" className={aba === "consultorio" ? "is-on" : ""} onClick={() => { setAba("consultorio"); setMapa(true); setRoomId("mapa"); setFilterSheet(false); }}><span className="ms">meeting_room</span> Consultório</button>
-              <button type="button" className={aba === "fila" ? "is-on" : ""} onClick={() => { setAba("fila"); setFilterSheet(false); }}><span className="ms">queue</span> Fila de Espera</button>
+              <button type="button" className={aba === "fila" ? "is-on" : ""} onClick={() => { setAba("fila"); setFilterSheet(false); }}><span className="ms">list_alt</span> Fila de Espera</button>
               <button type="button" className={aba === "filtrar" ? "is-on" : ""} onClick={() => { setAba("filtrar"); setFilterSheet(false); }}><span className="ms">filter_alt</span> Filtrar</button>
             </div>
             <p className="ag202-filter-title">Detalhe</p>
             <div className="ag202-filter-row">
-              <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => { setGrade("detalhado"); setFilterSheet(false); }}><span className="ms">view_agenda</span> Detalhado</button>
-              <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => { setGrade("simples"); setFilterSheet(false); }}><span className="ms">view_stream</span> Simplificado</button>
+              <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => { setGrade("detalhado"); setFilterSheet(false); }}><span className="ms">density_medium</span> Detalhado</button>
+              <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => { setGrade("simples"); setFilterSheet(false); }}><span className="ms">density_small</span> Simplificado</button>
             </div>
             <button type="button" className="ag202-filter-close" onClick={() => setFilterSheet(false)}>Fechar</button>
           </div>
