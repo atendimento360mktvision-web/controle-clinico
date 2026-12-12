@@ -370,6 +370,12 @@ html.is-window .co-workspace { margin: 0; }
   gap: 8px;
   padding: 16px 16px 8px;
 }
+.co-logo-img {
+  max-height: 40px;
+  max-width: 140px;
+  object-fit: contain;
+  flex: 1;
+}
 
 .co-logo strong {
   display: block;

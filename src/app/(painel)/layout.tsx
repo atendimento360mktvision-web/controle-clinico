@@ -52,6 +52,7 @@ export default async function PainelLayout({ children }: { children: React.React
       role={ctx.role}
       clinicId={ctx.clinic.id}
       clinicName={ctx.clinic.name}
+      clinicLogo={ctx.clinic.logo}
       clinics={ctx.clinics.map((clinic) => ({ id: clinic.id, name: clinic.name }))}
       initialPath={pathname}
       recent={recent.map((patient) => ({ href: `/pacientes/${patient.id}`, label: patient.fullName }))}

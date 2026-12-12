@@ -71,6 +71,35 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <input type="checkbox" name="odontogramEnabled" defaultChecked={ctx.clinic.odontogramEnabled} />
                 Ativar odontograma nesta unidade
               </label>
+              <Field label="Cor principal">
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {[
+                    "#2267B8","#1A56A0","#0E7490","#047857","#7C3AED","#B45309","#BE185D","#374151",
+                    "#60A5FA","#34D399","#A78BFA","#F472B6","#FBBF24","#FB923C","#38BDF8","#86EFAC",
+                    "#C4B5FD","#FDA4AF","#FCD34D","#6EE7B7","#BAE6FD","#DDD6FE","#FDE68A","#FBCFE8",
+                  ].map((color) => (
+                    <label key={color} title={color} style={{ display: "inline-flex", cursor: "pointer" }}>
+                      <input type="radio" name="primaryColor" value={color} defaultChecked={ctx.clinic.primaryColor === color} style={{ position: "absolute", opacity: 0, width: 0 }} />
+                      <span style={{ display: "block", width: 28, height: 28, borderRadius: "50%", background: color, border: ctx.clinic.primaryColor === color ? "3px solid #0B244C" : "2px solid #ccc" }} />
+                    </label>
+                  ))}
+                </div>
+                <label className="flex items-center gap-2 text-sm text-[#5C6B78]">
+                  Cor personalizada: <input type="color" name="primaryColor" defaultValue={ctx.clinic.primaryColor} className="h-8 w-14 cursor-pointer rounded border p-0" />
+                </label>
+              </Field>
+              <Field label="Logo da clínica">
+                {ctx.clinic.logo ? (
+                  <div className="mb-2 flex items-center gap-3">
+                    <img src={ctx.clinic.logo} alt="Logo atual" className="h-12 max-w-[160px] rounded object-contain" />
+                    <label className="flex items-center gap-1 text-sm text-red-600 cursor-pointer">
+                      <input type="checkbox" name="removeLogo" /> Remover logo
+                    </label>
+                  </div>
+                ) : null}
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="text-sm" />
+                <p className="mt-1 text-xs text-[#5C6B78]">PNG, JPG, SVG ou WebP · máx. 512 KB · preferencialmente fundo transparente</p>
+              </Field>
             </ActionForm>
           </Panel>
           <Panel>

@@ -51,6 +51,14 @@ export async function updateClinic(formData: FormData): Promise<ActionResult> {
     return { ok: false, error: "Somente a administração altera a clínica." };
   }
   const specialties = formData.getAll("specialties").map(String);
+  const logoFile = formData.get("logo") as File | null;
+  let logo: string | undefined = undefined;
+  if (logoFile && logoFile.size > 0) {
+    if (logoFile.size > 512 * 1024) return { ok: false, error: "Logo muito grande. Máximo 512 KB." };
+    const buf = await logoFile.arrayBuffer();
+    logo = `data:${logoFile.type};base64,${Buffer.from(buf).toString("base64")}`;
+  }
+  const removeLogo = formData.get("removeLogo") === "on";
   await db
     .update(schema.clinics)
     .set({
@@ -59,6 +67,8 @@ export async function updateClinic(formData: FormData): Promise<ActionResult> {
       phone: str(formData, "phone") || ctx.clinic.phone,
       odontogramEnabled: formData.get("odontogramEnabled") === "on",
       specialties: specialties.length ? specialties : ctx.clinic.specialties,
+      primaryColor: str(formData, "primaryColor") || ctx.clinic.primaryColor,
+      ...(removeLogo ? { logo: null } : logo ? { logo } : {}),
     })
     .where(eq(schema.clinics.id, ctx.clinic.id));
   refresh();

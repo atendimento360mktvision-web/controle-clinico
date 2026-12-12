@@ -117,6 +117,7 @@ export function AppShell({
   userName,
   role,
   clinicName,
+  clinicLogo,
   children,
   clinicId,
   clinics,
@@ -127,6 +128,7 @@ export function AppShell({
   role: Role;
   clinicId: string;
   clinicName: string;
+  clinicLogo?: string | null;
   clinics: { id: string; name: string }[];
   recent: { href: string; label: string }[];
   initialPath: string;
@@ -173,13 +175,19 @@ export function AppShell({
       </aside>
       <aside className={`co-menu ${menuOpen ? "is-open" : ""}`}>
         <div className="co-logo">
-          <span className="co-mark" aria-hidden="true">
-            <i /><i /><i /><i />
-          </span>
-          <div>
-            <span>controle</span>
-            <strong>CLÍNICO</strong>
-          </div>
+          {clinicLogo ? (
+            <img src={clinicLogo} alt={clinicName} className="co-logo-img" />
+          ) : (
+            <>
+              <span className="co-mark" aria-hidden="true">
+                <i /><i /><i /><i />
+              </span>
+              <div>
+                <span>controle</span>
+                <strong>CLÍNICO</strong>
+              </div>
+            </>
+          )}
           <button type="button" className="co-menu-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
             <span className="ms">close</span>
           </button>
