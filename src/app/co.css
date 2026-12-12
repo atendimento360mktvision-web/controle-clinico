@@ -1563,67 +1563,67 @@ a.login-forgot {
   }
 
   /* ── Agenda mobile: estilo Google Calendar ───────────────────── */
-  .ag202 { border-radius: 0; box-shadow: none; padding: 0; background: #fff !important; height: calc(100vh - 56px - env(safe-area-inset-bottom, 0px) - 56px); }
+  .ag202 { border-radius: 0; box-shadow: none; padding: 0; background: #fff !important; height: calc(100dvh - 56px - 56px); }
 
-  /* Título: compacto, sem os botões de ação direita */
-  .ag202-title { padding: 8px 12px 6px; border-bottom: none; }
-  .ag202-title h1 { font-size: 17px; gap: 6px; }
-  .ag202-title h1 .ms { font-size: 20px; }
-  .ag202-title > div { display: none; }
+  /* Ocultar título — nome da página já está na bottom nav */
+  .ag202-title { display: none !important; }
 
-  /* Modos: linha única com scroll, ícone + FAB novo agendamento visíveis */
-  .ag202-modes { overflow-x: auto; flex-wrap: nowrap; padding: 2px 12px 6px; gap: 6px; margin: 0; scrollbar-width: none; }
+  /* Modos: linha única com scroll horizontal, sem rótulos de texto */
+  .ag202-modes { overflow-x: auto; flex-wrap: nowrap; padding: 6px 12px; gap: 6px; margin: 0; scrollbar-width: none; border-bottom: 1px solid #f0f1f3; }
   .ag202-modes::-webkit-scrollbar { display: none; }
-  .ag202-modes .pill { height: 30px; font-size: 12px; padding: 0 12px; }
+  .ag202-modes .pill { height: 32px; font-size: 12px; padding: 0 12px; }
   .ag202-modes .pill .pill-label { display: none; }
-  .ag202-modes .icon, .ag202-modes .icon.cal-btn { height: 30px; }
-  .ag202-modes .ag202-plus { width: 32px; height: 32px; }
+  .ag202-modes .icon, .ag202-modes .icon.cal-btn { height: 32px; }
+  .ag202-modes .ag202-plus { width: 34px; height: 34px; }
 
-  /* Strip datas: igual Google Calendar — círculo no número, sem outros textos */
-  .ag202-strip { padding: 2px 8px 6px; gap: 0; border-bottom: 1px solid #f0f1f3; }
+  /* Strip: mostra só 7 dias centrados com scroll — sem navegar, sem "Hoje" */
+  .ag202-strip { padding: 4px 8px; gap: 0; border-bottom: 1px solid #f0f1f3; }
   .ag202-strip .nav { display: none; }
   .ag202-strip .hoje { display: none; }
-  .ag202-strip .day { min-width: 0; flex: 1; padding: 2px 2px; }
+  /* 7 dias distribuídos igualmente — a tira tem 24 dias mas no viewport cabem 7 */
+  .ag202-strip .day { flex: 0 0 calc(100% / 7); min-width: 0; padding: 2px 0; }
   .ag202-strip .day small { display: none; }
-  .ag202-strip .day em { font-size: 10px; }
-  .ag202-strip .day strong { width: 30px; height: 30px; font-size: 15px; }
+  .ag202-strip .day em { font-size: 10px; letter-spacing: 0; }
+  .ag202-strip .day strong { width: 32px; height: 32px; font-size: 16px; }
 
-  /* Tabs: compactas e sem padding lateral excessivo */
-  .ag202-tabs { gap: 0; padding: 0 4px; }
-  .ag202-tabs button { font-size: 11px; padding: 6px 8px; }
+  /* Tabs: compactas */
+  .ag202-tabs { gap: 0; padding: 0 2px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .ag202-tabs::-webkit-scrollbar { display: none; }
+  .ag202-tabs button { font-size: 11px; padding: 6px 10px; white-space: nowrap; flex-shrink: 0; }
 
-  /* Gridbar: ocultar no mobile (economiza espaço) */
+  /* Gridbar e gridbar de semana: ocultar */
   .ag202-gridbar { display: none !important; }
-  .ag202-prohead .ag202-view { display: none; }
+  .ag202-prohead { display: none !important; }
 
-  /* Body: empilha lado + grade verticalmente no mobile */
-  .ag202-body { grid-template-columns: 1fr !important; grid-template-rows: auto 1fr; }
+  /* Body: coluna (lado em cima, grade embaixo) */
+  .ag202-body { display: flex !important; flex-direction: column !important; grid-template-columns: none !important; }
 
-  /* Sidebar: vira barra horizontal de profissionais */
-  .ag202-side { flex-direction: row; overflow-x: auto; gap: 4px; padding: 6px 10px; border-right: none; border-bottom: 1px solid #f0f1f3; align-content: center; scrollbar-width: none; }
+  /* Sidebar: vira barra horizontal de chips com scroll */
+  .ag202-side { display: flex !important; flex-direction: row !important; overflow-x: auto; gap: 6px; padding: 6px 10px; border-right: none; border-bottom: 1px solid #f0f1f3; align-items: center; scrollbar-width: none; flex-shrink: 0; }
   .ag202-side::-webkit-scrollbar { display: none; }
-  .ag202-side button { flex-shrink: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; white-space: nowrap; }
-  .ag202-side button:not(.person) { padding: 4px 10px; font-size: 12px; }
-  .ag202-side button:not(.person) .ms { font-size: 16px; }
-  .ag202-side .person i { width: 26px; height: 26px; font-size: 12px; }
-  .ag202-side .person i::after { display: none; }
-  .ag202-side .person small { display: none; }
+  .ag202-side button { flex-shrink: 0; border-radius: 999px !important; padding: 5px 12px !important; font-size: 12px; white-space: nowrap; display: inline-flex !important; align-items: center; gap: 6px; min-width: 0; width: auto !important; }
+  .ag202-side .person i { width: 24px !important; height: 24px !important; font-size: 11px !important; flex-shrink: 0; }
+  .ag202-side .person i::after { display: none !important; }
+  .ag202-side .person small { display: none !important; }
   .ag202-side .person b { font-size: 12px; }
-  .ag202-side .person em { display: none; }
-  .ag202-side .person span { display: flex; align-items: center; }
+  .ag202-side .person em { display: none !important; }
+  .ag202-side .person span { display: inline-flex !important; align-items: center; }
 
-  /* Grade: ocupa tudo */
-  .ag202-gridwrap { flex: 1; min-height: 0; }
+  /* Grade: flex:1 preenche restante */
+  .ag202-gridwrap { flex: 1 !important; min-height: 0; }
 
   /* Track e horas */
   .ag202-track { background: #fff !important; }
   .ag202-hours span { font-size: 10px !important; }
 
   /* Cards sólidos mobile — igual Google Calendar */
-  .ag202-card { border-radius: 6px; padding: 2px 6px 2px 8px; font-size: 11px; background: var(--card-pro, #2267b8); border: none; }
-  .ag202-card strong { font-size: 11px; color: #fff; }
-  .ag202-card em { font-size: 10px; color: rgba(255,255,255,.85); }
+  .ag202-card { border-radius: 6px; padding: 2px 6px 2px 8px; font-size: 11px; background: var(--card-pro, #2267b8) !important; border: none !important; }
+  .ag202-card strong { font-size: 11px; color: #fff !important; }
+  .ag202-card em { font-size: 10px; color: rgba(255,255,255,.85) !important; }
   .ag202-sbadge { display: none; }
+
+  /* Legenda: ocultar no mobile */
+  .agenda-legend { display: none; }
 
   /* Tabelas com scroll horizontal */
   .data-table, .gestao-table { display: block; overflow-x: auto; white-space: nowrap; }
