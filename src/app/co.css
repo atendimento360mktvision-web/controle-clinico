@@ -930,7 +930,7 @@ a.login-forgot {
 .ag202-title h1 { display: flex; align-items: center; gap: 8px; font-size: 22px; }
 .ag202-title button, .ag202-modes .icon { width: 32px; height: 32px; border-radius: 999px; color: #5e6278; }
 .ag202-modes { margin: 8px 0; }
-.ag202-modes .pill { height: 32px; border-radius: 999px; padding: 0 12px; background: #f0f0f3; font-weight: 700; }
+.ag202-modes .pill { height: 32px; border-radius: 999px; padding: 0 12px; background: #f0f0f3; font-weight: 700; white-space: nowrap; }
 .ag202-modes .pill.is-on, .ag202-view button.is-on { background: #2267b8; color: #fff; }
 .ag202-modes .icon { position: relative; }
 .ag202-modes .icon b { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; border-radius: 99px; background: #cc1233; color: #fff; font-size: 10px; }
@@ -1439,6 +1439,7 @@ a.login-forgot {
 
 .ag202-strip { position: relative; scroll-behavior: auto; }
 .cal-label { display: none; }
+.pill-label { display: inline; }
 
 /* Celular: barra superior e trilho laterais mais estreitos para sobrar espaço para o conteúdo. */
 @media (max-width: 768px) {
@@ -1539,6 +1540,12 @@ a.login-forgot {
   .ag202-tabs { gap: 10px; }
   .ag202-tabs button { font-size: 12px; padding: 6px 0; }
   .ag202-gridbar strong { font-size: 13px; }
+
+  /* Modos: scroll horizontal no mobile para não quebrar linha */
+  .ag202-modes { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; gap: 6px; }
+  .ag202-modes .pill { font-size: 12px; }
+  /* "Linha do Tempo" → só ícone no mobile */
+  .ag202-modes .pill .pill-label { display: none; }
 
   /* Tabelas com scroll horizontal */
   .data-table, .gestao-table { display: block; overflow-x: auto; white-space: nowrap; }

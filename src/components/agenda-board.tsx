@@ -267,7 +267,7 @@ export function AgendaBoard({
         </div>
       </header>
       <div className="ag202-modes">
-        <button type="button" className={topo === "tempo" ? "pill is-on" : "pill"} onClick={() => setTopo("tempo")}><span className="ms">calendar_view_day</span> Linha do Tempo</button>
+        <button type="button" className={topo === "tempo" ? "pill is-on" : "pill"} onClick={() => setTopo("tempo")}><span className="ms">calendar_view_day</span><span className="pill-label"> Linha do Tempo</span></button>
         <button type="button" className={topo === "calendario" ? "icon cal-btn is-on" : "icon cal-btn"} aria-label="Calendário de meses" onClick={() => setTopo("calendario")}><span className="ms">calendar_month</span><span className="cal-label">Calendário</span></button>
         <button type="button" className={topo === "retornos" ? "icon is-on" : "icon"} aria-label="Retornos" onClick={() => setTopo("retornos")}>
           <span className="ms">assignment_return</span>
