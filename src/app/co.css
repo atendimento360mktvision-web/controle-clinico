@@ -1432,6 +1432,11 @@ a.login-forgot {
   .print-sheet { box-shadow: none; margin: 0; max-width: none; min-height: 297mm; }
 }
 
+/* Ocultos por padrão no desktop — a media query abaixo os ativa no mobile */
+.co-bottom-nav { display: none; }
+.co-menu-backdrop { display: none; }
+.co-menu-close { display: none; }
+
 .ag202-strip { position: relative; scroll-behavior: auto; }
 
 /* Celular: barra superior e trilho laterais mais estreitos para sobrar espaço para o conteúdo. */
@@ -1548,14 +1553,9 @@ a.login-forgot {
   /* Meses em coluna única */
   .ag202-months { grid-template-columns: 1fr; }
 
-  /* Avatar menu se expande para a esquerda no mobile */
-  .co-avatar-menu { right: 0; left: auto; width: calc(100vw - 20px); max-width: 320px; }
+  /* Avatar menu no mobile: alinha à direita, largura razoável */
+  .co-avatar-menu { right: 8px; left: auto; width: 280px; max-width: calc(100vw - 20px); }
 }
-
-/* Esconder elementos desktop-only no mobile */
-.co-bottom-nav { display: none; }
-.co-menu-backdrop { display: none; }
-.co-menu-close { display: none; }
 
 /* Onboarding */
 .onboarding-specialty-card {
