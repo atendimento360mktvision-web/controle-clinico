@@ -298,6 +298,7 @@ export function AppShell({
               <Link prefetch={false} href="/lembretes" aria-label="Mostrar Lembretes e Alertas" onClick={() => setToolsOpen(false)}><span className="ms">notifications</span><span className="top-tool-label">Lembretes</span></Link>
             </div>
             <div className="relative">
+              {avatarOpen && <div className="co-avatar-backdrop" aria-hidden onClick={() => setAvatarOpen(false)} />}
               <button type="button" className="co-avatar-btn" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>
                 {initials}
               </button>

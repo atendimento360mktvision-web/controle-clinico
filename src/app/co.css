@@ -1438,6 +1438,7 @@ a.login-forgot {
 .co-menu-close { display: none; }
 
 .ag202-strip { position: relative; scroll-behavior: auto; }
+.cal-label { display: none; }
 
 /* Celular: barra superior e trilho laterais mais estreitos para sobrar espaço para o conteúdo. */
 @media (max-width: 768px) {
@@ -1563,6 +1564,33 @@ a.login-forgot {
     max-width: calc(100vw - 16px);
     z-index: 200;
   }
+
+  /* Backdrop do avatar menu */
+  .co-avatar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 199;
+  }
+
+  /* Calendário: mostrar texto no mobile para ser mais visível */
+  .ag202-modes .icon.cal-btn {
+    width: auto;
+    border-radius: 999px;
+    padding: 0 10px;
+    gap: 4px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #5e6278;
+    white-space: nowrap;
+  }
+  .ag202-modes .icon.cal-btn.is-on {
+    background: #2267b8;
+    color: #fff;
+  }
+  .ag202-modes .icon.cal-btn .ms { font-size: 18px; }
+  .cal-label { display: inline; }
 }
 
 /* Onboarding */
