@@ -944,6 +944,14 @@ a.login-forgot {
 .ag202-view button.is-on { background: var(--main-color, #2267b8); color: #fff; }
 .ag202-plus { width: 36px; height: 36px; border-radius: 50%; background: var(--main-color, #2267b8); color: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--main-color, #2267b8) 40%, transparent); transition: box-shadow .15s; }
 .ag202-plus:hover { box-shadow: 0 4px 12px color-mix(in srgb, var(--main-color, #2267b8) 55%, transparent); }
+/* Seletor de período Dia / Semana / Mês */
+.ag202-periodo { display: flex; align-items: center; border: 1px solid #dadce0; border-radius: 999px; overflow: hidden; }
+.ag202-periodo button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; font-size: 12px; font-weight: 600; color: #3c4043; border-radius: 0; white-space: nowrap; }
+.ag202-periodo button:not(:last-child) { border-right: 1px solid #dadce0; }
+.ag202-periodo button.is-on { background: color-mix(in srgb, var(--main-color, #2267b8) 12%, white); color: var(--main-color, #2267b8); }
+.ag202-periodo button:hover:not(.is-on) { background: #f1f3f4; }
+.ag202-periodo .ms { font-size: 16px; }
+.ag202-periodo-label { display: inline; }
 /* strip */
 .ag202-strip { overflow-x: auto; gap: 2px; padding: 6px 12px 4px; border-bottom: 1px solid #f0f1f3; scrollbar-width: none; }
 .ag202-strip::-webkit-scrollbar { display: none; }
@@ -1585,6 +1593,11 @@ a.login-forgot {
   .ag202-strip .day small { display: none; }
   .ag202-strip .day em { font-size: 10px; letter-spacing: 0; }
   .ag202-strip .day strong { width: 32px; height: 32px; font-size: 16px; }
+
+  /* Período Dia/Semana/Mês no mobile: menor */
+  .ag202-periodo button { height: 28px; padding: 0 10px; font-size: 11px; }
+  .ag202-periodo .ms { font-size: 14px; }
+  .ag202-periodo-label { display: none; }
 
   /* Tabs: compactas */
   .ag202-tabs { gap: 0; padding: 0 2px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }

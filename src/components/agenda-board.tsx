@@ -135,6 +135,14 @@ export function AgendaBoard({
   const [grade, setGrade] = useState<"detalhado" | "simples">("detalhado");
   const [mapa, setMapa] = useState(false);
   const [filterSheet, setFilterSheet] = useState(false);
+  const [periodo, setPeriodo] = useState<"dia" | "semana" | "mes">("dia");
+
+  function setPeriodoMode(p: "dia" | "semana" | "mes") {
+    setPeriodo(p);
+    if (p === "mes") { setTopo("calendario"); }
+    else if (p === "semana") { setTopo("tempo"); setMapa(false); if (personId === "todos") setPersonId(professionals[0]?.id ?? "todos"); }
+    else { setTopo("tempo"); setPersonId("todos"); setMapa(false); }
+  }
   const [menu, setMenu] = useState<{ event: EventDto; x: number; y: number } | null>(null);
   const [edit, setEdit] = useState<EventDto | null>(null);
   const [novo, setNovo] = useState<{ start: string; end: string; professionalId: string; roomId: string; patientId?: string; returnId?: string } | null>(null);
@@ -268,8 +276,12 @@ export function AgendaBoard({
         </div>
       </header>
       <div className="ag202-modes">
-        <button type="button" className={topo === "tempo" ? "pill is-on" : "pill"} onClick={() => setTopo("tempo")}><span className="ms">calendar_view_day</span><span className="pill-label"> Linha do Tempo</span></button>
-        <button type="button" className={topo === "calendario" ? "icon cal-btn is-on" : "icon cal-btn"} aria-label="Calendário de meses" onClick={() => setTopo("calendario")}><span className="ms">calendar_month</span><span className="cal-label">Calendário</span></button>
+        {/* Período: Dia / Semana / Mês */}
+        <div className="ag202-periodo">
+          <button type="button" className={periodo === "dia" ? "is-on" : ""} onClick={() => setPeriodoMode("dia")}><span className="ms">calendar_view_day</span><span className="ag202-periodo-label">Dia</span></button>
+          <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => setPeriodoMode("semana")}><span className="ms">calendar_view_week</span><span className="ag202-periodo-label">Semana</span></button>
+          <button type="button" className={periodo === "mes" ? "is-on" : ""} onClick={() => setPeriodoMode("mes")}><span className="ms">calendar_month</span><span className="ag202-periodo-label">Mês</span></button>
+        </div>
         <button type="button" className={topo === "retornos" ? "icon is-on" : "icon"} aria-label="Retornos" onClick={() => setTopo("retornos")}>
           <span className="ms">assignment_return</span>
           {returns.length > 0 ? <b>{returns.length}</b> : null}
@@ -609,13 +621,15 @@ export function AgendaBoard({
         <div className="ag202-filter-sheet" onClick={() => setFilterSheet(false)}>
           <div className="ag202-filter-panel" onClick={(e) => e.stopPropagation()}>
             <div className="ag202-filter-handle" />
-            <p className="ag202-filter-title">Visualização</p>
+            <p className="ag202-filter-title">Período</p>
             <div className="ag202-filter-row">
-              <button type="button" className={topo === "tempo" ? "is-on" : ""} onClick={() => { setTopo("tempo"); setFilterSheet(false); }}><span className="ms">calendar_view_day</span> Linha do Tempo</button>
-              <button type="button" className={topo === "calendario" ? "is-on" : ""} onClick={() => { setTopo("calendario"); setFilterSheet(false); }}><span className="ms">calendar_month</span> Calendário</button>
-              <button type="button" className={topo === "retornos" ? "is-on" : ""} onClick={() => { setTopo("retornos"); setFilterSheet(false); }}>
-                <span className="ms">assignment_return</span> Retornos{returns.length > 0 ? <b> {returns.length}</b> : null}
-              </button>
+              <button type="button" className={periodo === "dia" ? "is-on" : ""} onClick={() => { setPeriodoMode("dia"); setFilterSheet(false); }}><span className="ms">calendar_view_day</span> Dia</button>
+              <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => { setPeriodoMode("semana"); setFilterSheet(false); }}><span className="ms">calendar_view_week</span> Semana</button>
+              <button type="button" className={periodo === "mes" ? "is-on" : ""} onClick={() => { setPeriodoMode("mes"); setFilterSheet(false); }}><span className="ms">calendar_month</span> Mês</button>
+            </div>
+            <p className="ag202-filter-title">Mais opções</p>
+            <div className="ag202-filter-row">
+              <button type="button" className={topo === "retornos" ? "is-on" : ""} onClick={() => { setTopo("retornos"); setFilterSheet(false); }}><span className="ms">assignment_return</span> Retornos{returns.length > 0 ? <b> {returns.length}</b> : null}</button>
             </div>
             <p className="ag202-filter-title">Ver por</p>
             <div className="ag202-filter-row">
