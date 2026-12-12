@@ -1551,6 +1551,27 @@ a.login-forgot {
   .cadastro-overlay { padding: 0; align-items: flex-end; }
   .cadastro-overlay .cadastro-modal { width: 100%; border-radius: 16px 16px 0 0; }
 
+  /* cadastro-pop: no desktop usa calc baseado em rail+menu; no mobile centraliza */
+  .cadastro-pop {
+    left: 8px !important;
+    right: 8px !important;
+    transform: none !important;
+    width: auto !important;
+  }
+
+  /* chart-dim: no desktop recua rail+menu; no mobile ocupa tudo */
+  .chart-dim {
+    top: 50px !important;
+    right: 0 !important;
+    left: 0 !important;
+  }
+
+  /* chart-float: garante padding lateral suficiente */
+  .chart-float {
+    width: calc(100vw - 16px) !important;
+    height: calc(100vh - 100px) !important;
+  }
+
   /* Meses em coluna única */
   .ag202-months { grid-template-columns: 1fr; }
 
