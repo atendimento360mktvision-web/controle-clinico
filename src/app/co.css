@@ -1729,3 +1729,182 @@ a.login-forgot {
 
 /* Mapa de disponibilidade ocupa o espaço restante */
 .ag202-map { flex: 1; min-height: 0; }
+
+/* ============================================================
+   Estética Google Calendar — agenda visual
+   ============================================================ */
+
+/* Container principal: fundo cinza bem claro, sem card shadow */
+.ag202 {
+  background: #f8f9fa !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 10px 12px 8px !important;
+}
+
+/* Strip de datas: Google usa círculo só no número do dia */
+.ag202-strip .day {
+  border-radius: 8px;
+  gap: 0;
+}
+.ag202-strip .day strong {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 1rem;
+}
+.ag202-strip .day.is-on {
+  background: transparent !important;
+  color: #2267b8 !important;
+  padding: 4px 8px !important;
+}
+.ag202-strip .day.is-on strong {
+  background: #2267b8;
+  color: #fff;
+}
+.ag202-strip .day.is-on em,
+.ag202-strip .day.is-on small {
+  color: #2267b8 !important;
+}
+.ag202-strip .day.is-today strong {
+  border: 2px solid #2267b8;
+  color: #2267b8;
+}
+
+/* Cabeçalhos de coluna de dia */
+.ag202-cols > header {
+  background: #f8f9fa !important;
+  border-radius: 0 !important;
+  border-bottom: 2px solid #e8eaed;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5e6278;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.ag202-cols > header.is-on {
+  color: #2267b8;
+  border-bottom-color: #2267b8;
+}
+
+/* Grade de horas: bordas horizontais sutis no lugar do gradiente */
+.ag202-track {
+  background-image: none !important;
+  background-color: #fff !important;
+  border-left: 1px solid #e8eaed;
+}
+.ag202-track::before {
+  content: none;
+}
+
+/* Separadores de hora: linha forte nas horas cheias, sutil nos quartos */
+.ag202-slot.quarter {
+  border-top: 1px solid #f1f3f4 !important;
+}
+.ag202-slot.hour {
+  border-top: 1px solid #dadce0 !important;
+}
+
+/* Horas na lateral: Google usa cinza claro, fonte pequena */
+.ag202-hours span {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: #80868b !important;
+  right: 6px !important;
+}
+
+/* Cards de agendamento: mais sólidos como no Google Calendar */
+.ag202-card {
+  background: color-mix(in srgb, var(--card-pro, #2267b8) 18%, white) !important;
+  border-left: 4px solid var(--card-pro, #2267b8) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 3px rgba(60,64,67,.15) !important;
+  padding: 2px 6px !important;
+}
+.ag202-card strong {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: color-mix(in srgb, var(--card-pro, #2267b8) 80%, #000) !important;
+}
+.ag202-card em {
+  font-size: 10px !important;
+  color: color-mix(in srgb, var(--card-pro, #2267b8) 60%, #333) !important;
+}
+
+/* Modos: chips mais limpos */
+.ag202-modes .pill {
+  background: #fff !important;
+  border: 1px solid #dadce0 !important;
+  box-shadow: 0 1px 2px rgba(60,64,67,.08) !important;
+}
+.ag202-modes .pill.is-on {
+  background: color-mix(in srgb, var(--main-color, #2267b8) 10%, white) !important;
+  border-color: var(--main-color, #2267b8) !important;
+  color: var(--main-color, #2267b8) !important;
+}
+
+/* Tabs Por Profissional / Por Consultório */
+.ag202-tabs {
+  background: #f8f9fa;
+  border-bottom: 1px solid #dadce0;
+}
+
+/* Visão mensal: grid com bordas de célula */
+.ag202-months {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(60,64,67,.15);
+  padding: 12px;
+  gap: 16px;
+}
+.ag202-month-grid {
+  gap: 1px;
+  background: #dadce0;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ag202-month-grid span,
+.ag202-month-grid button,
+.ag202-month-grid i {
+  background: #fff;
+  padding: 4px 2px;
+  text-align: center;
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+}
+.ag202-month-grid button:hover {
+  background: #f1f3f4;
+}
+.ag202-month-grid button.is-on {
+  background: #2267b8 !important;
+  color: #fff !important;
+  border-radius: 50%;
+}
+.ag202-month-grid span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #80868b;
+  text-transform: uppercase;
+}
+
+/* Botão de hoje e de novo agendamento */
+.ag202-strip .hoje,
+.ag202-months .hoje {
+  background: #fff !important;
+  border: 1px solid #dadce0 !important;
+  box-shadow: 0 1px 2px rgba(60,64,67,.08) !important;
+  color: #3c4043 !important;
+}
+
+.ag202-plus {
+  background: #fff !important;
+  color: var(--main-color, #2267b8) !important;
+  box-shadow: 0 1px 3px rgba(60,64,67,.2) !important;
+}
+.ag202-plus:hover {
+  background: color-mix(in srgb, var(--main-color, #2267b8) 8%, white) !important;
+}
