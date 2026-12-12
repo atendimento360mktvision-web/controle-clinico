@@ -994,12 +994,13 @@ a.login-forgot {
 .ag202-cols > header { height: 44px; display: grid; place-items: center; background: #f8f9fa; border-radius: 6px; font-weight: 700; font-size: 13px; color: #3c4043; }
 .ag202-track { position: relative; height: calc(100% - 44px); min-height: 520px; margin-right: 0; background: #fff; }
 /* event cards — Google Calendar solid style */
-.ag202-card { position: absolute; overflow: hidden; border-radius: 6px; text-align: left; padding: 2px 6px 2px 10px; font-size: 11px; line-height: 1.25; background: color-mix(in srgb, var(--card-pro, #2267b8) 15%, white); border-left: 3px solid var(--card-pro, #2267b8); }
+.ag202-card { position: absolute; overflow: hidden; border-radius: 6px; text-align: left; padding: 2px 6px 2px 10px; font-size: 11px; line-height: 1.25; background: var(--card-pro, #2267b8); border: none; }
 .ag202-card strong, .ag202-card em { display: block; font-style: normal; }
-.ag202-card strong { font-weight: 600; color: #202124; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ag202-card em { font-size: 10px; font-weight: 500; color: color-mix(in srgb, var(--card-pro, #2267b8) 70%, #202124); font-variant-numeric: tabular-nums; }
+.ag202-card strong { font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag202-card em { font-size: 10px; font-weight: 500; color: rgba(255,255,255,.85); font-variant-numeric: tabular-nums; }
 .ag202-card.is-simple { min-height: 20px; }
-.ag202-card.is-convenio { box-shadow: inset -3px 0 0 #c8a8f8; }
+.ag202-card.is-convenio { box-shadow: inset -3px 0 0 rgba(255,255,255,.5); }
+.ag202-sbadge { display: inline-block; font-size: 9px; font-weight: 700; font-style: normal; border-radius: 999px; padding: 1px 6px; margin-top: 2px; line-height: 1.4; background: rgba(255,255,255,.25); color: #fff; }
 .agenda-legend { margin-top: 8px; border-top: 1px solid #f0f0f3; padding: 8px 12px; text-align: center; color: #8e909a; font-size: 11px; }
 .agenda-legend div { display: flex; justify-content: center; gap: 16px; align-items: center; margin: 4px 0; }
 .agenda-legend .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
@@ -1204,8 +1205,8 @@ a.login-forgot {
 .ag202-track { height: auto; min-height: 0; margin-right: 0; background-image: none; }
 .ag202-track i.hour, .ag202-track i.quarter { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; border-top: 1px dashed #e8eaed; }
 .ag202-track i.hour { border-top-style: solid; border-top-color: #dadce0; }
-.ag202-card { z-index: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; font-size: 12px; line-height: 1.2; padding: 3px 20px 3px 10px; overflow: hidden; min-width: 0; border-left: 4px solid var(--card-pro, #2267b8); background: color-mix(in srgb, var(--card-pro, #2267b8) 12%, white); }
-.ag202-more { position: absolute; top: 2px; right: 4px; color: #80868b; font-weight: 700; opacity: 0; transition: opacity .15s; }
+.ag202-card { z-index: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; font-size: 12px; line-height: 1.2; padding: 3px 20px 3px 10px; overflow: hidden; min-width: 0; border: none; background: var(--card-pro, #2267b8); }
+.ag202-more { position: absolute; top: 2px; right: 4px; color: rgba(255,255,255,.7); font-weight: 700; opacity: 0; transition: opacity .15s; }
 .ag202-card:hover .ag202-more { opacity: 1; }
 .ag202-onedate { margin: 0 0 6px; text-align: center; font-weight: 600; color: #5f6368; font-size: 13px; }
 .ag202-modes .pill { display: inline-flex; align-items: center; gap: 6px; }
@@ -1618,10 +1619,10 @@ a.login-forgot {
   .ag202-track { background: #fff !important; }
   .ag202-hours span { font-size: 10px !important; }
 
-  /* Cards mais sólidos no mobile */
-  .ag202-card { border-radius: 6px; padding: 2px 6px 2px 8px; font-size: 11px; background: color-mix(in srgb, var(--card-pro, #2267b8) 20%, white); border-left-width: 3px; }
-  .ag202-card strong { font-size: 11px; }
-  .ag202-card em { font-size: 10px; }
+  /* Cards sólidos mobile — igual Google Calendar */
+  .ag202-card { border-radius: 6px; padding: 2px 6px 2px 8px; font-size: 11px; background: var(--card-pro, #2267b8); border: none; }
+  .ag202-card strong { font-size: 11px; color: #fff; }
+  .ag202-card em { font-size: 10px; color: rgba(255,255,255,.85); }
   .ag202-sbadge { display: none; }
 
   /* Tabelas com scroll horizontal */
@@ -1748,6 +1749,35 @@ a.login-forgot {
 
 /* Mapa de disponibilidade ocupa o espaço restante */
 .ag202-map { flex: 1; min-height: 0; }
+
+/* ── FAB de filtros mobile + bottom sheet ─────────────────────────────── */
+.ag202-filter-fab { display: none; }
+@media (max-width: 768px) {
+  .ag202-filter-fab {
+    display: grid; place-items: center;
+    position: fixed; bottom: calc(60px + env(safe-area-inset-bottom, 0px) + 12px); right: 16px;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--main-color, #2267b8); color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 30;
+    font-size: 22px;
+  }
+  .ag202-filter-sheet {
+    position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 50;
+    display: flex; align-items: flex-end;
+  }
+  .ag202-filter-panel {
+    width: 100%; background: #fff; border-radius: 20px 20px 0 0;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 70vh; overflow-y: auto;
+  }
+  .ag202-filter-handle { width: 40px; height: 4px; border-radius: 2px; background: #dadce0; align-self: center; margin-bottom: 4px; }
+  .ag202-filter-title { font-size: 11px; font-weight: 700; color: #80868b; text-transform: uppercase; letter-spacing: .06em; margin: 4px 0 2px; }
+  .ag202-filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ag202-filter-row button { display: inline-flex; align-items: center; gap: 6px; height: 36px; border-radius: 999px; padding: 0 14px; background: #f1f3f4; font-size: 13px; font-weight: 600; color: #3c4043; }
+  .ag202-filter-row button.is-on { background: var(--main-color, #2267b8); color: #fff; }
+  .ag202-filter-close { align-self: stretch; height: 44px; border-radius: 10px; background: #f1f3f4; font-weight: 700; font-size: 14px; color: #3c4043; margin-top: 4px; }
+}
 
 /* ── Meses: grade melhorada ───────────────────────────────────────────── */
 .ag202-months { background: #fff; padding: 12px; gap: 16px; }

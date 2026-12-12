@@ -134,6 +134,7 @@ export function AgendaBoard({
   const [roomId, setRoomId] = useState("mapa");
   const [grade, setGrade] = useState<"detalhado" | "simples">("detalhado");
   const [mapa, setMapa] = useState(false);
+  const [filterSheet, setFilterSheet] = useState(false);
   const [menu, setMenu] = useState<{ event: EventDto; x: number; y: number } | null>(null);
   const [edit, setEdit] = useState<EventDto | null>(null);
   const [novo, setNovo] = useState<{ start: string; end: string; professionalId: string; roomId: string; patientId?: string; returnId?: string } | null>(null);
@@ -599,6 +600,39 @@ export function AgendaBoard({
         <div className="muted"><span className="ms">videocam</span> Teleconsulta <span className="ms">language</span> Online <span className="ms">repeat</span> Recorrente</div>
       </footer>
       {hint ? <p className="ag202-note">{hint}</p> : null}
+
+      {/* Mobile filter FAB + bottom sheet */}
+      <button type="button" className="ag202-filter-fab" aria-label="Filtros da agenda" onClick={(e) => { e.stopPropagation(); setFilterSheet(true); }}>
+        <span className="ms">tune</span>
+      </button>
+      {filterSheet ? (
+        <div className="ag202-filter-sheet" onClick={() => setFilterSheet(false)}>
+          <div className="ag202-filter-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="ag202-filter-handle" />
+            <p className="ag202-filter-title">Visualização</p>
+            <div className="ag202-filter-row">
+              <button type="button" className={topo === "tempo" ? "is-on" : ""} onClick={() => { setTopo("tempo"); setFilterSheet(false); }}><span className="ms">calendar_view_day</span> Linha do Tempo</button>
+              <button type="button" className={topo === "calendario" ? "is-on" : ""} onClick={() => { setTopo("calendario"); setFilterSheet(false); }}><span className="ms">calendar_month</span> Calendário</button>
+              <button type="button" className={topo === "retornos" ? "is-on" : ""} onClick={() => { setTopo("retornos"); setFilterSheet(false); }}>
+                <span className="ms">assignment_return</span> Retornos{returns.length > 0 ? <b> {returns.length}</b> : null}
+              </button>
+            </div>
+            <p className="ag202-filter-title">Ver por</p>
+            <div className="ag202-filter-row">
+              <button type="button" className={aba === "profissional" ? "is-on" : ""} onClick={() => { setAba("profissional"); setMapa(false); setFilterSheet(false); }}><span className="ms">person</span> Profissional</button>
+              <button type="button" className={aba === "consultorio" ? "is-on" : ""} onClick={() => { setAba("consultorio"); setMapa(true); setRoomId("mapa"); setFilterSheet(false); }}><span className="ms">meeting_room</span> Consultório</button>
+              <button type="button" className={aba === "fila" ? "is-on" : ""} onClick={() => { setAba("fila"); setFilterSheet(false); }}><span className="ms">queue</span> Fila de Espera</button>
+              <button type="button" className={aba === "filtrar" ? "is-on" : ""} onClick={() => { setAba("filtrar"); setFilterSheet(false); }}><span className="ms">filter_alt</span> Filtrar</button>
+            </div>
+            <p className="ag202-filter-title">Detalhe</p>
+            <div className="ag202-filter-row">
+              <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => { setGrade("detalhado"); setFilterSheet(false); }}><span className="ms">view_agenda</span> Detalhado</button>
+              <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => { setGrade("simples"); setFilterSheet(false); }}><span className="ms">view_stream</span> Simplificado</button>
+            </div>
+            <button type="button" className="ag202-filter-close" onClick={() => setFilterSheet(false)}>Fechar</button>
+          </div>
+        </div>
+      ) : null}
 
       {menu ? (
         <Modal variant="menu" label="Ações do bloco" onClose={() => setMenu(null)} panelClassName="ag202-menu" panelStyle={{ left: Math.min(menu.x, 1100), top: menu.y }}>
