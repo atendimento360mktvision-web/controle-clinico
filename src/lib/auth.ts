@@ -4,7 +4,8 @@ import { nextCookies } from "better-auth/next-js";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
-const baseURL = process.env.BETTER_AUTH_URL || "http://127.0.0.1:3847";
+const baseURL = process.env.BETTER_AUTH_URL
+  || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://127.0.0.1:3847");
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
