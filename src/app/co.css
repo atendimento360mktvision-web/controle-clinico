@@ -477,6 +477,40 @@ html.is-window .co-workspace { margin: 0; }
   color: rgba(255, 255, 255, 0.45);
 }
 
+/* Botão toggle recolher/expandir menu */
+.co-menu-toggle {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: rgba(255,255,255,0.6);
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+.co-menu-toggle:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+/* Menu colapsado — só ícones */
+.co-menu.is-collapsed {
+  width: 56px;
+  overflow: hidden;
+}
+.co-menu.is-collapsed .co-logo > *:not(.co-menu-toggle) { display: none; }
+.co-menu.is-collapsed .co-logo { justify-content: center; padding: 12px 0; }
+.co-menu.is-collapsed .co-menu-toggle { margin-left: 0; }
+.co-menu.is-collapsed .co-modules { flex-direction: column; align-items: center; padding: 8px 0; }
+.co-menu.is-collapsed .co-nav { padding: 0 4px; }
+.co-menu.is-collapsed .co-nav a { justify-content: center; padding: 10px; font-size: 0; overflow: hidden; }
+.co-menu.is-collapsed .co-nav a .ms { font-size: 20px; }
+.co-menu.is-collapsed .co-nav span.is-locked { display: none; }
+.co-menu.is-collapsed .co-menu-foot { display: none; }
+.co-menu.is-collapsed .co-menu-label { display: none; }
+.co-menu.is-collapsed .co-recent { display: none; }
+/* Workspace acompanha quando menu está colapsado */
+.co-shell.menu-collapsed .co-workspace { margin-right: 56px; }
+
 .co-menu-foot {
   margin-top: auto;
   display: flex;
@@ -942,8 +976,11 @@ a.login-forgot {
 .ag202-modes .icon.cal-btn { width: auto; padding: 0 12px; gap: 4px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; }
 .ag202-modes .icon.cal-btn.is-on { background: var(--main-color, #2267b8); color: #fff; border-radius: 999px; }
 .ag202-view button.is-on { background: var(--main-color, #2267b8); color: #fff; }
-.ag202-plus { width: 36px; height: 36px; border-radius: 50%; background: var(--main-color, #2267b8); color: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--main-color, #2267b8) 40%, transparent); transition: box-shadow .15s; }
-.ag202-plus:hover { box-shadow: 0 4px 12px color-mix(in srgb, var(--main-color, #2267b8) 55%, transparent); }
+.ag202-action { height: 30px; border-radius: 999px; padding: 0 10px; background: #f1f3f4; color: #3c4043; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.ag202-action:hover { background: #e8eaed; }
+.ag202-action .ms { font-size: 18px; }
+.ag202-action-label { } /* shown on desktop, hidden on mobile */
+.ag202-title button.is-on { background: #e8f0fe; color: var(--main-color, #2267b8); }
 /* Seletor de período Dia / Semana / Mês */
 .ag202-periodo { display: flex; align-items: center; border: 1px solid #dadce0; border-radius: 999px; overflow: hidden; }
 .ag202-periodo button { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px; font-size: 12px; font-weight: 600; color: #3c4043; border-radius: 0; white-space: nowrap; }
@@ -953,15 +990,15 @@ a.login-forgot {
 .ag202-periodo .ms { font-size: 16px; }
 .ag202-periodo-label { display: inline; }
 /* strip */
-.ag202-strip { overflow-x: auto; gap: 2px; padding: 6px 12px 4px; border-bottom: 1px solid #f0f1f3; scrollbar-width: none; }
+.ag202-strip { overflow-x: auto; gap: 2px; padding: 2px 12px 2px; border-bottom: 1px solid #f0f1f3; scrollbar-width: none; }
 .ag202-strip::-webkit-scrollbar { display: none; }
-.ag202-strip .nav { color: #5e6278; border-radius: 50%; width: 28px; height: 28px; flex-shrink: 0; }
+.ag202-strip .nav { color: #5e6278; border-radius: 50%; width: 24px; height: 24px; flex-shrink: 0; }
 .ag202-strip .nav:hover { background: #f1f3f4; }
-.ag202-strip .hoje, .ag202-months .hoje { height: 30px; border-radius: 999px; background: #f1f3f4; padding: 0 14px; font-weight: 600; font-size: 13px; color: #3c4043; flex-shrink: 0; }
+.ag202-strip .hoje, .ag202-months .hoje { height: 24px; border-radius: 999px; background: #f1f3f4; padding: 0 10px; font-weight: 600; font-size: 11px; color: #3c4043; flex-shrink: 0; }
 .ag202-strip .hoje:hover { background: #e8eaed; }
-.ag202-strip .day { min-width: 48px; border-radius: 8px; padding: 4px 6px; color: #3c4043; display: grid; justify-items: center; line-height: 1.1; gap: 1px; }
-.ag202-strip .day em, .ag202-strip .day small { font-style: normal; font-size: 10px; color: #80868b; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.ag202-strip .day strong { font-size: 20px; font-weight: 400; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; line-height: 1; }
+.ag202-strip .day { min-width: 38px; border-radius: 6px; padding: 2px 3px; color: #3c4043; display: grid; justify-items: center; line-height: 1.1; gap: 0; }
+.ag202-strip .day em, .ag202-strip .day small { font-style: normal; font-size: 9px; color: #80868b; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.ag202-strip .day strong { font-size: 14px; font-weight: 400; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; line-height: 1; }
 .ag202-strip .day:hover strong { background: #f1f3f4; }
 .ag202-strip .day.is-weekend { color: #b77a03; }
 .ag202-strip .day.is-weekend em, .ag202-strip .day.is-weekend strong { color: #b77a03; }
@@ -978,7 +1015,18 @@ a.login-forgot {
 .ag202-tabs button.is-on { color: var(--main-color, #2267b8); border-bottom-color: var(--main-color, #2267b8); }
 /* body / side / grid */
 .ag202-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0; min-height: 560px; }
-.ag202-side { display: grid; align-content: start; gap: 2px; padding: 8px 6px; border-right: 1px solid #f0f1f3; }
+.ag202-body.side-collapsed { grid-template-columns: 48px minmax(0, 1fr); }
+.ag202-side { display: grid; align-content: start; gap: 2px; padding: 8px 6px; border-right: 1px solid #f0f1f3; overflow: hidden; transition: width 0.2s; }
+/* Botão toggle do painel lateral */
+.ag202-side-toggle { justify-content: center !important; padding: 6px !important; border-radius: 8px !important; color: #80868b !important; font-size: 13px; }
+.ag202-side-toggle:hover { background: #f1f3f4; color: #3c4043 !important; }
+/* Painel colapsado */
+.ag202-side.is-collapsed { padding: 8px 4px; }
+.ag202-side.is-collapsed button:not(.ag202-side-toggle) { font-size: 0 !important; padding: 8px !important; justify-content: center !important; border-radius: 8px !important; }
+.ag202-side.is-collapsed button:not(.ag202-side-toggle) .ms { font-size: 20px; }
+.ag202-side.is-collapsed .person span { display: none !important; }
+.ag202-side.is-collapsed .person em { display: none !important; }
+.ag202-side.is-collapsed .person i { width: 28px !important; height: 28px !important; font-size: 12px !important; }
 .ag202-side button { display: flex; align-items: center; gap: 8px; border-radius: 999px; padding: 7px 12px; text-align: left; font-weight: 600; font-size: 13px; color: #3c4043; }
 .ag202-side button:hover { background: #f1f3f4; }
 .ag202-side button.is-on { background: color-mix(in srgb, var(--main-color, #2267b8) 10%, white); color: var(--main-color, #2267b8); }
@@ -999,8 +1047,19 @@ a.login-forgot {
 .ag202-hours { position: relative; }
 .ag202-hours span { position: absolute; right: 8px; font-size: 11px; font-weight: 500; color: #80868b; font-variant-numeric: tabular-nums; }
 .ag202-hours span:nth-child(1) { top: 0; }
-.ag202-cols > header { height: 44px; display: grid; place-items: center; background: #f8f9fa; border-radius: 6px; font-weight: 700; font-size: 13px; color: #3c4043; }
-.ag202-track { position: relative; height: calc(100% - 44px); min-height: 520px; margin-right: 0; background: #fff; }
+/* Cabeçalho genérico (profissional) */
+.ag202-cols > header { height: 56px; display: grid; place-items: center; background: #f8f9fa; border-radius: 6px; font-weight: 700; font-size: 13px; color: #3c4043; }
+/* Cabeçalho modo semana/dia — estilo Google Calendar */
+.ag202-cols > header.is-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 0; }
+.ag202-cols > header.is-day em { font-size: 11px; font-weight: 600; color: #80868b; text-transform: uppercase; font-style: normal; letter-spacing: .05em; }
+.ag202-cols > header.is-day b { font-size: 22px; font-weight: 400; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; line-height: 1; color: #3c4043; }
+.ag202-cols > header.is-day small { display: none; }
+/* Dia atual na grade — círculo colorido */
+.ag202-cols > header.is-day.is-today b { background: var(--main-color, #2267b8); color: #fff; font-weight: 700; }
+/* Dia selecionado (is-on) */
+.ag202-cols > header.is-day.is-on b { background: var(--main-color, #2267b8); color: #fff; font-weight: 500; }
+.ag202-corner { height: 56px; }
+.ag202-track { position: relative; height: calc(100% - 56px); min-height: 520px; margin-right: 0; background: #fff; }
 /* event cards — Google Calendar solid style */
 .ag202-card { position: absolute; overflow: hidden; border-radius: 6px; text-align: left; padding: 2px 6px 2px 10px; font-size: 11px; line-height: 1.25; background: var(--card-pro, #2267b8); border: none; }
 .ag202-card strong, .ag202-card em { display: block; font-style: normal; }
@@ -1582,7 +1641,8 @@ a.login-forgot {
   .ag202-modes .pill { height: 32px; font-size: 12px; padding: 0 12px; }
   .ag202-modes .pill .pill-label { display: none; }
   .ag202-modes .icon, .ag202-modes .icon.cal-btn { height: 32px; }
-  .ag202-modes .ag202-plus { width: 34px; height: 34px; }
+  .ag202-modes .ag202-action { height: 30px; padding: 0 8px; }
+  .ag202-action-label { display: none; }
 
   /* Strip: mostra só 7 dias centrados com scroll — sem navegar, sem "Hoje" */
   .ag202-strip { padding: 4px 8px; gap: 0; border-bottom: 1px solid #f0f1f3; }
@@ -1598,6 +1658,14 @@ a.login-forgot {
   .ag202-periodo button { height: 28px; padding: 0 10px; font-size: 11px; }
   .ag202-periodo .ms { font-size: 14px; }
   .ag202-periodo-label { display: none; }
+
+  /* Botão link: oculto no mobile */
+  .ag202-link { display: none !important; }
+
+  /* Cabeçalho da grade modo semana — compacto no mobile */
+  .ag202-cols > header.is-day { height: 48px; }
+  .ag202-cols > header.is-day em { font-size: 10px; letter-spacing: .03em; }
+  .ag202-cols > header.is-day b { font-size: 18px; width: 32px; height: 32px; }
 
   /* Tabs: compactas */
   .ag202-tabs { gap: 0; padding: 0 2px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
@@ -1801,3 +1869,170 @@ a.login-forgot {
 .ag202-month-grid button:hover { background: #f1f3f4; }
 .ag202-month-grid button.is-on { background: var(--main-color, #2267b8); color: #fff; border-radius: 50%; }
 .ag202-month-grid button small { color: var(--main-color, #2267b8); font-size: 9px; font-weight: 700; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   REDESIGN ESTÉTICO 2.0 — Modern SaaS Clean
+   Inspiração: uiuxcenter / Dolomiti — fundo cinza claro, cards brancos,
+   badges coloridos por status, appointment cards com borda lateral colorida.
+   Para reverter: remover este bloco inteiro.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Fundo geral da área de conteúdo ── */
+.co-stage { background: #F7F8FC; }
+.co-workspace { background: #F7F8FC; }
+
+/* ── Card principal da agenda ── */
+.ag202 {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
+  border: 1px solid rgba(0,0,0,.04);
+}
+
+/* ── Header da agenda ── */
+.ag202-title { border-bottom: 1px solid #ECEEF2; padding: 14px 20px 10px; }
+.ag202-title h1 { font-size: 18px; }
+
+/* ── Barra de modos (Dia/Semana/Mês + botões) ── */
+.ag202-modes { margin: 10px 20px; }
+.ag202-periodo { border-color: #E0E3EB; border-radius: 10px; }
+.ag202-periodo button { font-size: 12px; height: 32px; padding: 0 14px; }
+.ag202-periodo button.is-on { background: var(--main-color, #2267b8); color: #fff; }
+
+/* ── Tira de datas ── */
+.ag202-strip { padding: 4px 16px; border-bottom: 1px solid #ECEEF2; }
+.ag202-strip .day { border-radius: 8px; padding: 3px 4px; }
+.ag202-strip .day strong { width: 26px; height: 26px; font-size: 13px; font-weight: 500; border-radius: 50%; }
+.ag202-strip .day.is-on strong { background: var(--main-color, #2267b8); color: #fff; font-weight: 700; }
+.ag202-strip .day.is-today strong { background: #EEF2FF; color: var(--main-color, #2267b8); font-weight: 700; }
+.ag202-strip .hoje { background: #F0F2F8; border-radius: 8px; font-size: 12px; height: 26px; }
+.ag202-strip .nav { color: #94A3B8; }
+
+/* ── Abas Por Profissional / Consultório / Fila / Filtrar ── */
+.ag202-tabs { background: #F7F8FC; border-bottom: 1px solid #ECEEF2; padding: 8px 16px; gap: 4px; }
+.ag202-tabs button {
+  border-radius: 8px;
+  padding: 6px 14px;
+  border-bottom: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  transition: background .15s, color .15s;
+}
+.ag202-tabs button:hover { background: #ECEEF2; color: #3c4043; border-radius: 8px; }
+.ag202-tabs button.is-on {
+  background: #fff;
+  color: var(--main-color, #2267b8);
+  box-shadow: 0 1px 4px rgba(0,0,0,.10);
+  border-bottom-color: transparent;
+}
+
+/* ── Painel lateral de profissionais ── */
+.ag202-side { background: #FAFBFD; border-right: 1px solid #ECEEF2; padding: 10px 8px; gap: 4px; }
+.ag202-side button { border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.ag202-side button:hover { background: #ECEEF2; }
+.ag202-side button.is-on { background: #fff; color: var(--main-color, #2267b8); box-shadow: 0 1px 4px rgba(0,0,0,.10); }
+.ag202-side .person i {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12);
+}
+.ag202-side .person i:after { display: none; }
+.ag202-side .person b { font-size: 13px; font-weight: 600; color: #1E293B; }
+.ag202-side .person small { font-size: 10px; color: #94A3B8; font-weight: 500; letter-spacing: .02em; }
+.ag202-side .person em { background: #EEF2FF; color: var(--main-color, #2267b8); font-size: 10px; font-weight: 700; }
+
+/* ── Barra do grid (Todos os Profissionais + filtros) ── */
+.ag202-gridbar { background: #FAFBFD; border-bottom: 1px solid #ECEEF2; padding: 8px 16px; }
+.ag202-gridbar strong { font-size: 12px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .04em; }
+.ag202-view button { background: #ECEEF2; color: #3c4043; border-radius: 8px; font-size: 11px; height: 26px; }
+.ag202-view button:hover { background: #E0E3EB; }
+.ag202-view button.is-on { background: var(--main-color, #2267b8); color: #fff; }
+
+/* ── Cabeçalhos de coluna (nome do profissional na grade) ── */
+.ag202-cols > header.is-person {
+  background: #F7F8FC;
+  border-radius: 10px 10px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1E293B;
+  border-bottom: 2px solid #ECEEF2;
+  height: 48px;
+}
+.ag202-cols > header.is-day em { color: #94A3B8; font-size: 10px; }
+.ag202-cols > header.is-day b { font-size: 22px; font-weight: 500; color: #1E293B; width: 38px; height: 38px; }
+.ag202-cols > header.is-day.is-today b { background: var(--main-color, #2267b8); color: #fff; border-radius: 50%; }
+.ag202-cols > header.is-day.is-on b { background: var(--main-color, #2267b8); color: #fff; border-radius: 50%; }
+
+/* ── Faixas de horário (track) ── */
+.ag202-track { background: #fff; border-left: 1px solid #F0F2F8; }
+.ag202-slot.hour { border-top: 1px solid #ECEEF2; }
+.ag202-slot.quarter { border-top: 1px solid #F5F6F9; }
+.ag202-slot:hover { background: color-mix(in srgb, var(--main-color, #2267b8) 5%, transparent); }
+.ag202-hours span { font-size: 10px; color: #94A3B8; font-weight: 600; }
+
+/* ── Cards de agendamento — estilo moderno com borda lateral ── */
+.ag202-card {
+  background: color-mix(in srgb, var(--card-pro, #2267b8) 10%, #fff);
+  border: none;
+  border-left: 3px solid var(--card-pro, #2267b8);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  padding: 4px 8px 4px 8px;
+}
+.ag202-card strong { color: #1E293B; font-size: 11px; font-weight: 700; }
+.ag202-card em { color: #64748B; font-size: 10px; }
+
+/* ── Status badges — pills coloridos por status ── */
+.ag202-sbadge {
+  font-size: 9px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 7px;
+  margin-top: 2px;
+  display: inline-block;
+  line-height: 1.4;
+}
+.ag202-sbadge-confirmado  { background: #D1FAE5; color: #065F46; }
+.ag202-sbadge-pendente    { background: #FEF3C7; color: #92400E; }
+.ag202-sbadge-cancelado   { background: #FEE2E2; color: #991B1B; }
+.ag202-sbadge-faltou      { background: #FEE2E2; color: #991B1B; }
+.ag202-sbadge-concluido   { background: #DBEAFE; color: #1E40AF; }
+.ag202-sbadge-chegou      { background: #EDE9FE; color: #5B21B6; }
+.ag202-sbadge-em_atendimento { background: #ECFDF5; color: #065F46; }
+
+/* ── Linha de data selecionada ── */
+.ag202-onedate { font-size: 12px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: .06em; padding: 6px 16px; margin: 0; text-align: left; }
+
+/* ── Botões de ação (Novo / link) ── */
+.ag202-action { background: var(--main-color, #2267b8); color: #fff; border-radius: 8px; height: 32px; padding: 0 14px; font-weight: 600; font-size: 12px; gap: 4px; }
+.ag202-action:hover { background: color-mix(in srgb, var(--main-color, #2267b8) 85%, #000); }
+.ag202-action.ag202-link { background: #EEF2FF; color: var(--main-color, #2267b8); }
+.ag202-action.ag202-link:hover { background: #E0E8FF; }
+
+/* ── Prohead (modo semana/profissional) ── */
+.ag202-prohead { background: #FAFBFD; border-bottom: 1px solid #ECEEF2; padding: 8px 16px; }
+.ag202-prohead strong { font-size: 16px; font-weight: 700; color: #1E293B; }
+
+/* ── Rolar legenda ── */
+.agenda-legend { background: #FAFBFD; border-top: 1px solid #ECEEF2; }
+
+/* ── Menu lateral direito: polimento ── */
+.co-menu { border-left: 1px solid rgba(255,255,255,.06); }
+.co-nav a, .co-nav span.is-locked { border-radius: 10px; }
+
+/* ── Top bar: polimento ── */
+.co-top { background: #fff; border-bottom: 1px solid #ECEEF2; }
+
+/* ── Seção de toggle do painel esquerdo ── */
+.ag202-side-toggle { border-radius: 8px !important; color: #94A3B8 !important; }
+.ag202-side-toggle:hover { background: #ECEEF2; color: #3c4043 !important; }
+
+/* ── Responsivo: manter no mobile ── */
+@media (max-width: 768px) {
+  .co-stage { background: #F7F8FC; }
+  .ag202 { border-radius: 12px; }
+  .ag202-tabs button { padding: 6px 10px; font-size: 11px; }
+}
