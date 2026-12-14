@@ -1286,15 +1286,23 @@ table tbody tr:hover { background: var(--s-soft) !important; }
     padding: 8px 12px !important;
     align-items: center !important;
   }
-  .gcal-fill { display: none !important; }
+  /* o espacador vira a quebra entre as duas linhas */
+  .gcal-fill {
+    display: block !important;
+    order: 5;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    height: 0 !important;
+    min-width: 0 !important;
+  }
 
-  .gcal-step { order: 1; }
+  .gcal-step { order: 1; flex: 0 0 auto; }
   .gcal-step button { width: 40px !important; height: 40px !important; }
   .gcal-step .ms { font-size: 22px !important; }
 
   .gcal-period {
     order: 2;
-    flex: 1 1 auto !important;
+    flex: 1 1 40px !important;
     min-width: 0 !important;
     font-size: 17px !important;
     line-height: 1.15 !important;
@@ -1328,7 +1336,7 @@ table tbody tr:hover { background: var(--s-soft) !important; }
     flex: 0 0 auto;
   }
 
-  .gcal-tools { order: 5; gap: 2px !important; flex: 0 0 auto; }
+  .gcal-tools { order: 8; gap: 2px !important; flex: 0 0 auto; }
   .gcal-tools button { width: 38px !important; height: 38px !important; }
   /* no celular so o essencial: retornos e atualizar */
   .gcal-tools button[aria-label="Gerar link público"],
@@ -1338,6 +1346,7 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   /* segunda linha: periodo + escopo, lado a lado */
   .gcal-seg {
     order: 6;
+    height: 38px !important;
     flex: 1 1 46% !important;
     justify-content: stretch !important;
   }
@@ -1349,6 +1358,7 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   }
   .gcal-scope {
     order: 7;
+    flex-shrink: 1;
     flex: 1 1 46% !important;
     height: 38px !important;
     font-size: 13px !important;
