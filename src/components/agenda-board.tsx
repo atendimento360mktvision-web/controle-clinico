@@ -134,6 +134,7 @@ export function AgendaBoard({
   const [roomId, setRoomId] = useState("mapa");
   const [grade, setGrade] = useState<"detalhado" | "simples">("detalhado");
   const [mapa, setMapa] = useState(false);
+  const [sideOpen, setSideOpen] = useState(false);
   const [filterSheet, setFilterSheet] = useState(false);
   const [periodo, setPeriodo] = useState<"dia" | "semana" | "mes">("dia");
 
@@ -158,6 +159,7 @@ export function AgendaBoard({
   const [filaAba, setFilaAba] = useState<"pendentes" | "hoje">("pendentes");
   const [searchOpen, setSearchOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
 
   const strip = Array.from({ length: 24 }, (_, index) => shift(day, index - 10));
   // No celular a faixa de dias rola na horizontal: centraliza o dia escolhido (hoje, ao abrir).
@@ -169,7 +171,7 @@ export function AgendaBoard({
   }, [day, topo]);
   const selected = shift(day, 0);
   const weekStart = shift(day, selected.dow === 0 ? -6 : 1 - selected.dow);
-  const week = [0, 1, 2, 3, 4].map((offset) => shift(weekStart.iso, offset));
+  const week = [0, 1, 2, 3, 4, 5, 6].map((offset) => shift(weekStart.iso, offset));
   const people = personId === "todos" ? professionals : professionals.filter((person) => person.id === personId);
   const weekMode = aba === "profissional" && personId !== "todos" && !mapa && topo !== "retornos";
   const roomWeek = aba === "consultorio" && roomId !== "mapa" && roomId !== "todos" && !mapa;
@@ -241,7 +243,7 @@ export function AgendaBoard({
 
   const filterIso = filterDay === "hoje" ? initialDay : filterDay === "ontem" ? shift(initialDay, -1).iso : shift(initialDay, 1).iso;
   const filtered = events.filter((event) => saoPaulo(event.start).date === filterIso);
-  const slotPx = weekMode || roomWeek ? 46 : 28;
+  const slotPx = weekMode || roomWeek ? 56 : 40;
   const slotCount = (END_MIN - START_MIN) / 15;
   const trackHeight = slotCount * slotPx;
 
@@ -270,7 +272,7 @@ export function AgendaBoard({
       <header className="ag202-title">
         <h1 className="co-title"><span className="ms">calendar_month</span> Agendamentos</h1>
         <div>
-          <button type="button" aria-label="Ajuda" title="Faixa de datas, abas Por Profissional, Por Consultório, Fila de Espera e Filtrar. No cartão: Editar, Confirmar, Desmarcar e Excluir."><span className="ms">info</span></button>
+          <button type="button" aria-label="Ajuda" title="Legenda da agenda" onClick={() => setLegendOpen(v => !v)} className={legendOpen ? "is-on" : ""}><span className="ms">info</span></button>
           <button type="button" aria-label="Atualizar" onClick={() => router.refresh()}><span className="ms">refresh</span></button>
           <button type="button" aria-label="Modo janela" title="Modo janela" onClick={() => document.documentElement.classList.toggle("is-window")}><span className="ms">open_in_full</span></button>
         </div>
@@ -279,17 +281,17 @@ export function AgendaBoard({
         {/* Período: Dia / Semana / Mês */}
         <div className="ag202-periodo">
           <button type="button" className={periodo === "dia" ? "is-on" : ""} onClick={() => setPeriodoMode("dia")}><span className="ms">calendar_view_day</span><span className="ag202-periodo-label">Dia</span></button>
-          <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => setPeriodoMode("semana")}><span className="ms">calendar_view_week</span><span className="ag202-periodo-label">Semana</span></button>
+          <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => setPeriodoMode("semana")}><span className="ms">event</span><span className="ag202-periodo-label">Semana</span></button>
           <button type="button" className={periodo === "mes" ? "is-on" : ""} onClick={() => setPeriodoMode("mes")}><span className="ms">calendar_month</span><span className="ag202-periodo-label">Mês</span></button>
         </div>
         <button type="button" className={topo === "retornos" ? "icon is-on" : "icon"} aria-label="Retornos" onClick={() => setTopo("retornos")}>
           <span className="ms">assignment_return</span>
           {returns.length > 0 ? <b>{returns.length}</b> : null}
         </button>
-        <button type="button" className="ag202-plus" aria-label="Novo Agendamento" onClick={() => { const slot = nextFree(day, personId); openSlot(slot.iso, slot.start, personId !== "todos" ? personId : professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30); }}>
-          <span className="ms">add</span>
+        <button type="button" className="ag202-action" aria-label="Novo Agendamento" onClick={() => { const slot = nextFree(day, personId); openSlot(slot.iso, slot.start, personId !== "todos" ? personId : professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30); }}>
+          <span className="ms">add</span><span className="ag202-action-label">Novo</span>
         </button>
-        <button type="button" className="ag202-plus" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">link</span></button>
+        <button type="button" className="ag202-action ag202-link" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">link</span></button>
       </div>
 
       {topo === "calendario" ? (
@@ -450,8 +452,11 @@ export function AgendaBoard({
           </div>
         </section>
       ) : (
-        <div className="ag202-body">
-          <aside className="ag202-side">
+        <div className={`ag202-body${sideOpen ? "" : " side-collapsed"}`}>
+          <aside className={`ag202-side${sideOpen ? "" : " is-collapsed"}`}>
+            <button type="button" className="ag202-side-toggle" aria-label={sideOpen ? "Recolher painel" : "Expandir painel"} onClick={() => setSideOpen((v) => !v)}>
+              <span className="ms">{sideOpen ? "chevron_left" : "chevron_right"}</span>
+            </button>
             <button type="button" className={mapa ? "is-on" : ""} onClick={() => setMapa(true)}><span className="ms">grid_view</span> Mapa Disponibilidade</button>
             {aba === "consultorio" ? (
               <button type="button" className={roomId === "todos" ? "is-on" : ""} onClick={() => { setRoomId("todos"); setMapa(false); }}><span className="ms">meeting_room</span> Todos os consultórios</button>
@@ -499,17 +504,19 @@ export function AgendaBoard({
             )}
             {!(weekMode || roomWeek) ? <p className="ag202-onedate">{selected.num}-{selected.mon} ({selected.weekLong})</p> : null}
             <div className="ag202-scroll">
-              <div className="ag202-cols" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(180px, 1fr))` }}>
+              <div className="ag202-cols" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(200px, 1fr))` }}>
                 <div className="ag202-corner" />
                 {columns.map((column) => {
                   const when = shift(column.iso, 0);
                   return (
                     <header
                       key={`${column.key}-h`}
-                      className={weekMode || roomWeek ? "is-day" : "is-person"}
-                      style={weekMode || roomWeek ? { backgroundColor: DAY_HEADER_BG[when.dow] } : undefined}
+                      className={weekMode || roomWeek
+                        ? `is-day${column.iso === initialDay ? " is-today" : ""}${column.iso === day ? " is-on" : ""}`
+                        : "is-person"}
+                      style={weekMode || roomWeek ? { backgroundColor: column.iso === day ? undefined : DAY_HEADER_BG[when.dow] } : undefined}
                     >
-                      {weekMode || roomWeek ? <><em>{when.weekUp}</em><b>{when.num}</b><small>{when.mon.toUpperCase()}/{when.iso.slice(2, 4)}</small></> : <b>{column.title}</b>}
+                      {weekMode || roomWeek ? <><em>{when.week.toUpperCase()}</em><b>{when.num}</b></> : <b>{column.title}</b>}
                     </header>
                   );
                 })}
@@ -596,26 +603,28 @@ export function AgendaBoard({
         </div>
       )}
 
-      <footer className="agenda-legend">
-        <div>
-          <span className="swatch swatch-tipo" /> Tipo de Atendimento
-          <span className="swatch swatch-compromisso" /> Compromisso
-          <span className="swatch swatch-convenio" /> Convênio
-        </div>
-        <div>
-          <i className="dot pendente" /> Pendente
-          <i className="dot confirmado" /> Confirmado
-          <i className="dot atendido" /> Atendido
-          <i className="dot falta" /> Falta
-          <i className="dot cancelado" /> Cancelado / Desistiu
-        </div>
-        <div className="muted"><span className="ms">videocam</span> Teleconsulta <span className="ms">language</span> Online <span className="ms">repeat</span> Recorrente</div>
-      </footer>
+      {legendOpen ? (
+        <footer className="agenda-legend">
+          <div>
+            <span className="swatch swatch-tipo" /> Tipo de Atendimento
+            <span className="swatch swatch-compromisso" /> Compromisso
+            <span className="swatch swatch-convenio" /> Convênio
+          </div>
+          <div>
+            <i className="dot pendente" /> Pendente
+            <i className="dot confirmado" /> Confirmado
+            <i className="dot atendido" /> Atendido
+            <i className="dot falta" /> Falta
+            <i className="dot cancelado" /> Cancelado / Desistiu
+          </div>
+          <div className="muted"><span className="ms">videocam</span> Teleconsulta <span className="ms">language</span> Online <span className="ms">repeat</span> Recorrente</div>
+        </footer>
+      ) : null}
       {hint ? <p className="ag202-note">{hint}</p> : null}
 
       {/* Mobile filter FAB + bottom sheet */}
       <button type="button" className="ag202-filter-fab" aria-label="Filtros da agenda" onClick={(e) => { e.stopPropagation(); setFilterSheet(true); }}>
-        <span className="ms">tune</span>
+        <span className="ms">more_vert</span>
       </button>
       {filterSheet ? (
         <div className="ag202-filter-sheet" onClick={() => setFilterSheet(false)}>
@@ -624,7 +633,7 @@ export function AgendaBoard({
             <p className="ag202-filter-title">Período</p>
             <div className="ag202-filter-row">
               <button type="button" className={periodo === "dia" ? "is-on" : ""} onClick={() => { setPeriodoMode("dia"); setFilterSheet(false); }}><span className="ms">calendar_view_day</span> Dia</button>
-              <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => { setPeriodoMode("semana"); setFilterSheet(false); }}><span className="ms">calendar_view_week</span> Semana</button>
+              <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => { setPeriodoMode("semana"); setFilterSheet(false); }}><span className="ms">event</span> Semana</button>
               <button type="button" className={periodo === "mes" ? "is-on" : ""} onClick={() => { setPeriodoMode("mes"); setFilterSheet(false); }}><span className="ms">calendar_month</span> Mês</button>
             </div>
             <p className="ag202-filter-title">Mais opções</p>
@@ -635,13 +644,13 @@ export function AgendaBoard({
             <div className="ag202-filter-row">
               <button type="button" className={aba === "profissional" ? "is-on" : ""} onClick={() => { setAba("profissional"); setMapa(false); setFilterSheet(false); }}><span className="ms">person</span> Profissional</button>
               <button type="button" className={aba === "consultorio" ? "is-on" : ""} onClick={() => { setAba("consultorio"); setMapa(true); setRoomId("mapa"); setFilterSheet(false); }}><span className="ms">meeting_room</span> Consultório</button>
-              <button type="button" className={aba === "fila" ? "is-on" : ""} onClick={() => { setAba("fila"); setFilterSheet(false); }}><span className="ms">list_alt</span> Fila de Espera</button>
+              <button type="button" className={aba === "fila" ? "is-on" : ""} onClick={() => { setAba("fila"); setFilterSheet(false); }}><span className="ms">groups</span> Fila de Espera</button>
               <button type="button" className={aba === "filtrar" ? "is-on" : ""} onClick={() => { setAba("filtrar"); setFilterSheet(false); }}><span className="ms">filter_alt</span> Filtrar</button>
             </div>
             <p className="ag202-filter-title">Detalhe</p>
             <div className="ag202-filter-row">
-              <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => { setGrade("detalhado"); setFilterSheet(false); }}><span className="ms">density_medium</span> Detalhado</button>
-              <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => { setGrade("simples"); setFilterSheet(false); }}><span className="ms">density_small</span> Simplificado</button>
+              <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => { setGrade("detalhado"); setFilterSheet(false); }}>Detalhado</button>
+              <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => { setGrade("simples"); setFilterSheet(false); }}>Simplificado</button>
             </div>
             <button type="button" className="ag202-filter-close" onClick={() => setFilterSheet(false)}>Fechar</button>
           </div>
