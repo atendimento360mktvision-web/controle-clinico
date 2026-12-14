@@ -1877,16 +1877,72 @@ a.login-forgot {
    Para reverter: remover este bloco inteiro.
    ══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Fundo geral da área de conteúdo ── */
-.co-stage { background: #F7F8FC; }
-.co-workspace { background: #F7F8FC; }
+/* ══════════════════════════════════════════════════════════
+   REDESIGN ESTÉTICO 2.0 — Modern SaaS / Dolomiti-inspired
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Variáveis de tema ── */
+:root {
+  --aside-bg: #fff;
+  --aside-nav-active-bg: #EEF2FF;
+  --aside-width: 240px;
+}
+
+/* ── Fundo geral ── */
+body { background: #F0F2F7; }
+.co-stage { background: #F0F2F7 !important; }
+.co-workspace { background: #F0F2F7 !important; }
+
+/* ── Sidebar clara (substitui o gradiente escuro) ── */
+.co-menu {
+  background: #fff !important;
+  border-left: 1px solid #E8EBF2;
+  color: #374151 !important;
+  box-shadow: -2px 0 12px rgba(0,0,0,.04);
+}
+.co-menu::before { background: #fff !important; }
+.co-logo strong { color: #1E293B !important; }
+.co-logo span { color: #64748B !important; }
+.co-mark { background: var(--main-color, #2267b8) !important; }
+.co-nav a {
+  color: #64748B !important;
+  font-size: 13px;
+  font-weight: 500;
+}
+.co-nav a:hover { background: #F3F4F6; color: #1E293B !important; }
+.co-nav a.is-on {
+  background: color-mix(in srgb, var(--main-color,#2267b8) 12%, #fff) !important;
+  color: var(--main-color, #2267b8) !important;
+  font-weight: 700;
+}
+.co-menu-label { color: #9CA3AF !important; }
+.co-menu-toggle { color: #94A3B8 !important; background: #F3F4F6 !important; }
+.co-menu-toggle:hover { background: #E5E7EB !important; }
+.co-menu-foot { border-top: 1px solid #E8EBF2; }
+.co-nav span.is-locked { color: #CBD5E1 !important; }
+.co-recent { color: #9CA3AF !important; }
+
+/* ── Top bar limpa ── */
+.co-top {
+  background: rgba(255,255,255,.95) !important;
+  border-bottom: 1px solid #E8EBF2 !important;
+  backdrop-filter: blur(12px);
+}
+.co-search { background: #F3F4F6 !important; border-radius: 10px !important; }
+.co-top-icons { color: #374151 !important; }
+.co-top-icons a:hover, .co-top-icons button:hover { background: #F3F4F6; }
+
+/* ── Rail esquerdo ── */
+.co-rail { background: #fff; border-right: 1px solid #E8EBF2; }
+.co-rail a.is-on, .co-rail a:hover { background: #EEF2FF; color: var(--main-color, #2267b8); }
 
 /* ── Card principal da agenda ── */
 .ag202 {
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.07);
-  border: 1px solid rgba(0,0,0,.04);
+  background: #fff !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.06) !important;
+  border: 1px solid #E8EBF2 !important;
+  overflow: hidden;
 }
 
 /* ── Header da agenda ── */
