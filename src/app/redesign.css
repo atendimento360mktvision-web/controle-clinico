@@ -1542,3 +1542,29 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   }
   .co-menu:not(.is-open) { display: none !important; }
 }
+
+/* ---- Menu no celular: grupos em linha e itens a esquerda ---- */
+@media (max-width: 768px) {
+  .co-menu.is-open {
+    border-radius: 22px 22px 0 0 !important;
+    text-align: left !important;
+  }
+  .co-menu.is-open .co-groups,
+  .co-menu.is-open .co-menu-groups {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-around !important;
+    gap: 6px !important;
+    padding: 4px 0 10px !important;
+  }
+  .co-menu.is-open .co-groups button,
+  .co-menu.is-open .co-menu-groups button { margin: 0 !important; }
+  .co-menu.is-open .co-nav a,
+  .co-menu.is-open .co-recent a {
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 0 12px !important;
+    border-radius: 12px;
+  }
+  .co-menu.is-open .co-menu-toggle { display: none !important; }
+}
