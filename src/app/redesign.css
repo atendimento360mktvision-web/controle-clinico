@@ -1477,3 +1477,33 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .gcal-period em { display: none !important; }
   .gcal-today { padding: 0 11px !important; font-size: 12px !important; }
 }
+
+/* ---- Prontuarios no celular: indice de letras em faixa ---- */
+@media (max-width: 768px) {
+  .screen-split { display: block !important; }
+  .letter-nav {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    padding: 8px 10px !important;
+    margin: 0 0 10px !important;
+    height: auto !important;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .letter-nav::-webkit-scrollbar { display: none; }
+  .letter-nav > a {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 36px !important;
+    display: inline-flex !important;
+    align-items: center;
+    white-space: nowrap;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    border-radius: var(--r-pill);
+    background: var(--s-soft);
+    font-size: 13px;
+  }
+}
