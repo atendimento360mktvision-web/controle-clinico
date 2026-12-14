@@ -1528,13 +1528,13 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .co-menu.is-open .co-nav,
   .co-menu.is-open .co-recent,
   .co-menu.is-open .co-menu-foot,
-  .co-menu.is-open .co-modules,
   .co-menu.is-open .co-logo,
   .co-menu.is-open.is-collapsed .co-nav,
   .co-menu.is-open.is-collapsed .co-recent,
   .co-menu.is-open.is-collapsed .co-menu-foot,
-  .co-menu.is-open.is-collapsed .co-modules,
   .co-menu.is-open.is-collapsed .co-logo { display: block !important; }
+  .co-menu.is-open .co-modules,
+  .co-menu.is-open.is-collapsed .co-modules { display: flex !important; }
   .co-menu.is-open .co-nav a,
   .co-menu.is-open .co-recent a {
     min-height: 44px;
