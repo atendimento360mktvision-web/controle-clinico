@@ -1239,3 +1239,8 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .gcal-create { height: 36px; padding: 0 14px; font-size: 13px; }
   .ag202-side { width: 100% !important; }
 }
+
+/* Painel lateral recolhido: nada do conteudo pode vazar sobre a grade. */
+.ag202-side.is-collapsed { overflow: hidden !important; }
+.ag202-side.is-collapsed .gcal-mini,
+.ag202-side.is-collapsed .gcal-side-label { display: none !important; }
