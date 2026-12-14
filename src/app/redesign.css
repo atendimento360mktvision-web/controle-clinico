@@ -536,9 +536,9 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   background: color-mix(in srgb, var(--card-pro, #2563EB) 16%, #fff) !important;
   border: none !important;
   border-left: none !important;
-  border-radius: var(--r-xs) !important;
+  border-radius: 10px !important;
   box-shadow: none !important;
-  padding: 5px 8px 6px 10px !important;
+  padding: 4px 8px 5px 9px !important;
   overflow: hidden !important;
   display: flex !important;
   flex-direction: column;
@@ -549,7 +549,7 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   cursor: pointer;
   transition: box-shadow .15s ease, filter .15s ease, transform .12s ease;
   /* faixa colorida fina à esquerda, desenhada sem alterar o box */
-  background-image: linear-gradient(to right, var(--card-pro, #2563EB) 0 4px, transparent 4px) !important;
+  background-image: linear-gradient(to right, var(--card-pro, #2563EB) 0 3px, transparent 3px) !important;
   background-repeat: no-repeat !important;
 }
 .ag202-card:hover {
@@ -966,4 +966,276 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .co-stage { padding: 0 10px 84px !important; }
   .co-stage > * { border-radius: var(--r-md); }
   .co-top { padding: 0 12px !important; }
+}
+
+/* ============================================================
+   7. AGENDA 5.0 — LAYOUT GOOGLE CALENDAR
+   Uma barra de controle só, mini-calendário lateral e grade
+   ocupando o resto. As 5 faixas empilhadas do sistema antigo
+   (strip de 24 dias, abas, data repetida) não existem mais.
+   ============================================================ */
+
+/* ---- 7.1 Barra única ---- */
+.gcal-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.gcal-today {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--t-1);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+}
+.gcal-today:hover { background: var(--s-hover); }
+
+.gcal-step { display: flex; gap: 2px; }
+.gcal-step button {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border: none; border-radius: 50%;
+  background: transparent;
+  color: var(--t-2);
+  cursor: pointer;
+  transition: background .15s;
+}
+.gcal-step button:hover { background: var(--s-hover); color: var(--t-1); }
+
+.gcal-period {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  color: var(--t-1);
+  text-transform: none;
+}
+.gcal-period em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--t-3);
+}
+.gcal-fill { flex: 1 1 auto; }
+
+.gcal-scope {
+  height: 36px;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-pill) !important;
+  background: #fff;
+  color: var(--t-1);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 12px !important;
+  cursor: pointer;
+}
+
+.gcal-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--s-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+}
+.gcal-seg button {
+  border: none;
+  background: transparent;
+  border-radius: var(--r-pill);
+  padding: 6px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t-2);
+  cursor: pointer;
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+.gcal-seg button:hover { color: var(--t-1); }
+.gcal-seg button.is-on { background: #fff; color: var(--t-1); box-shadow: var(--sh-1); }
+
+.gcal-tools { display: flex; gap: 2px; }
+.gcal-tools button {
+  position: relative;
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border: none; border-radius: 50%;
+  background: transparent;
+  color: var(--t-2);
+  cursor: pointer;
+  transition: background .15s;
+}
+.gcal-tools button:hover { background: var(--s-hover); color: var(--t-1); }
+.gcal-tools button.is-on { background: color-mix(in srgb, var(--brand) 13%, #fff); color: var(--brand); }
+.gcal-tools button b {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 16px; height: 16px;
+  display: grid; place-items: center;
+  border-radius: 999px;
+  background: #DC2626; color: #fff;
+  font-size: 9px; font-weight: 700;
+  padding: 0 4px;
+}
+
+.gcal-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 20px 0 16px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 35%, transparent);
+  transition: filter .15s, transform .1s;
+}
+.gcal-create:hover { filter: brightness(1.08); }
+.gcal-create:active { transform: translateY(1px); }
+.gcal-create .ms { font-size: 20px; }
+
+/* ---- 7.2 Mini calendário lateral ---- */
+.ag202-side { width: 232px !important; padding: 14px 10px !important; }
+.gcal-mini { padding: 0 4px 12px; border-bottom: 1px solid var(--line-soft); margin-bottom: 10px; }
+.gcal-mini-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.gcal-mini-head strong {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t-1);
+  text-transform: capitalize;
+  letter-spacing: -.01em;
+}
+.gcal-mini-head button {
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  border: none; border-radius: 50%;
+  background: transparent;
+  color: var(--t-3);
+  cursor: pointer;
+}
+.gcal-mini-head button:hover { background: var(--s-hover); color: var(--t-1); }
+.gcal-mini-head .ms { font-size: 17px; }
+
+.gcal-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+.gcal-mini-grid > span {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--t-3);
+  padding-bottom: 4px;
+  text-transform: uppercase;
+}
+.gcal-mini-grid > i { display: block; }
+.gcal-mini-grid > button {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--t-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.gcal-mini-grid > button:hover { background: var(--s-hover); color: var(--t-1); }
+.gcal-mini-grid > button.has-events::after {
+  content: "";
+  position: absolute;
+  bottom: 2px; left: 50%;
+  transform: translateX(-50%);
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: var(--t-3);
+}
+.gcal-mini-grid > button.is-today { color: var(--brand); font-weight: 700; }
+.gcal-mini-grid > button.is-on {
+  background: var(--brand) !important;
+  color: #fff !important;
+  font-weight: 600;
+}
+.gcal-mini-grid > button.is-on::after { background: #fff; }
+
+.gcal-side-label {
+  display: block;
+  padding: 2px 8px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--t-3);
+}
+
+/* ---- 7.3 Barra fina acima da grade ---- */
+.gcal-gridbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.gcal-gridbar strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t-2);
+  letter-spacing: -.01em;
+}
+
+/* ---- 7.4 Linha do agora ---- */
+.gcal-now {
+  position: absolute;
+  left: 0; right: 0;
+  height: 0;
+  border-top: 2px solid #EA4335;
+  z-index: 15;
+  pointer-events: none;
+}
+.gcal-now::before {
+  content: "";
+  position: absolute;
+  left: -5px; top: -6px;
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  background: #EA4335;
+}
+
+/* ---- 7.5 Ajustes de moldura ---- */
+.ag202-title { display: none !important; }
+.ag202 { padding: 0 !important; }
+.ag202-body { border-radius: 0 0 24px 24px; overflow: hidden; }
+
+@media (max-width: 900px) {
+  .gcal-bar { gap: 6px; padding: 8px 10px; }
+  .gcal-period { font-size: 16px; margin-left: 2px; width: 100%; order: 9; }
+  .gcal-period em { display: none; }
+  .gcal-seg button { padding: 6px 10px; font-size: 12px; }
+  .gcal-create { height: 36px; padding: 0 14px; font-size: 13px; }
+  .ag202-side { width: 100% !important; }
 }

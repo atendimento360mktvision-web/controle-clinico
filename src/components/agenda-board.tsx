@@ -150,7 +150,6 @@ export function AgendaBoard({
   const [localEvents, setLocalEvents] = useState(events);
   const [localPatients, setLocalPatients] = useState(patients);
   useEffect(() => setLocalEvents(events), [events]);
-  const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => setLocalPatients(patients), [patients]);
   const [compromisso, setCompromisso] = useState<{ start: string; end: string; professionalId: string } | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; lines: string[] } | null>(null);
@@ -161,14 +160,6 @@ export function AgendaBoard({
   const [hint, setHint] = useState<string | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
 
-  const strip = Array.from({ length: 24 }, (_, index) => shift(day, index - 10));
-  // No celular a faixa de dias rola na horizontal: centraliza o dia escolhido (hoje, ao abrir).
-  useEffect(() => {
-    const box = stripRef.current;
-    const on = box?.querySelector<HTMLElement>(".day.is-on");
-    if (!box || !on || box.scrollWidth <= box.clientWidth) return;
-    box.scrollLeft = on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2;
-  }, [day, topo]);
   const selected = shift(day, 0);
   const weekStart = shift(day, selected.dow === 0 ? -6 : 1 - selected.dow);
   const week = [0, 1, 2, 3, 4, 5, 6].map((offset) => shift(weekStart.iso, offset));
@@ -244,9 +235,24 @@ export function AgendaBoard({
   const filterIso = filterDay === "hoje" ? initialDay : filterDay === "ontem" ? shift(initialDay, -1).iso : shift(initialDay, 1).iso;
   const filtered = events.filter((event) => saoPaulo(event.start).date === filterIso);
   // Densidade estilo Google Calendar: ~96px por hora no dia, ~72px na semana
-  const slotPx = weekMode || roomWeek ? 18 : 24;
+  // Altura por hora dentro da faixa usada pelo Google Calendar (20–120px/h):
+  // 64px/h no dia, 48px/h na semana, para o dia inteiro caber sem rolagem longa.
+  const slotPx = weekMode || roomWeek ? 12 : 16;
+  const navStep = periodo === "dia" ? 1 : periodo === "semana" ? 7 : 30;
   const slotCount = (END_MIN - START_MIN) / 15;
   const trackHeight = slotCount * slotPx;
+
+  // Linha do "agora", como no Google Calendar
+  const [nowMin, setNowMin] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const sp = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      setNowMin(sp.getHours() * 60 + sp.getMinutes());
+    };
+    tick();
+    const timer = setInterval(tick, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   async function runStatus(id: string, status: string) {
     const data = new FormData();
@@ -270,30 +276,54 @@ export function AgendaBoard({
 
   return (
     <div className="ag202" onClick={() => setMenu(null)}>
-      <header className="ag202-title">
-        <h1 className="co-title"><span className="ms">calendar_month</span> Agendamentos</h1>
-        <div>
-          <button type="button" aria-label="Ajuda" title="Legenda da agenda" onClick={() => setLegendOpen(v => !v)} className={legendOpen ? "is-on" : ""}><span className="ms">info</span></button>
-          <button type="button" aria-label="Atualizar" onClick={() => router.refresh()}><span className="ms">refresh</span></button>
+      {/* ── Barra única de controle, no modelo do Google Calendar ── */}
+      <header className="gcal-bar">
+        <button type="button" className="gcal-today" onClick={() => setDay(initialDay)}>Hoje</button>
+        <div className="gcal-step">
+          <button type="button" aria-label="Período anterior" onClick={() => setDay(shift(day, -navStep).iso)}><span className="ms">chevron_left</span></button>
+          <button type="button" aria-label="Próximo período" onClick={() => setDay(shift(day, navStep).iso)}><span className="ms">chevron_right</span></button>
+        </div>
+        <h1 className="gcal-period">
+          {periodo === "dia"
+            ? `${Number(day.slice(8))} de ${MONTH_LONG[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`
+            : `${MONTH_LONG[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`}
+          <em>{periodo === "dia" ? selected.weekLong : null}</em>
+        </h1>
+        <span className="gcal-fill" />
+        <select
+          className="gcal-scope"
+          aria-label="Modo de visualização"
+          value={aba}
+          onChange={(change) => {
+            const value = change.target.value as typeof aba;
+            if (value === "consultorio") { setAba("consultorio"); setMapa(true); setRoomId("mapa"); }
+            else { setAba(value); setMapa(false); }
+          }}
+        >
+          <option value="profissional">Por profissional</option>
+          <option value="consultorio">Por consultório</option>
+          <option value="fila">Fila de espera</option>
+          <option value="filtrar">Filtrar</option>
+        </select>
+        <div className="gcal-seg">
+          <button type="button" className={periodo === "dia" ? "is-on" : ""} onClick={() => setPeriodoMode("dia")}>Dia</button>
+          <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => setPeriodoMode("semana")}>Semana</button>
+          <button type="button" className={periodo === "mes" ? "is-on" : ""} onClick={() => setPeriodoMode("mes")}>Mês</button>
+        </div>
+        <div className="gcal-tools">
+          <button type="button" className={topo === "retornos" ? "is-on" : ""} aria-label="Retornos" title="Retornos pendentes" onClick={() => setTopo("retornos")}>
+            <span className="ms">assignment_return</span>
+            {returns.length > 0 ? <b>{returns.length}</b> : null}
+          </button>
+          <button type="button" aria-label="Gerar link público" title="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">link</span></button>
+          <button type="button" aria-label="Ajuda" title="Legenda da agenda" className={legendOpen ? "is-on" : ""} onClick={() => setLegendOpen((v) => !v)}><span className="ms">info</span></button>
+          <button type="button" aria-label="Atualizar" title="Atualizar" onClick={() => router.refresh()}><span className="ms">refresh</span></button>
           <button type="button" aria-label="Modo janela" title="Modo janela" onClick={() => document.documentElement.classList.toggle("is-window")}><span className="ms">open_in_full</span></button>
         </div>
+        <button type="button" className="gcal-create" onClick={() => { const slot = nextFree(day, personId); openSlot(slot.iso, slot.start, personId !== "todos" ? personId : professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30); }}>
+          <span className="ms">add</span> Criar
+        </button>
       </header>
-      <div className="ag202-modes">
-        {/* Período: Dia / Semana / Mês */}
-        <div className="ag202-periodo">
-          <button type="button" className={periodo === "dia" ? "is-on" : ""} onClick={() => setPeriodoMode("dia")}><span className="ms">calendar_view_day</span><span className="ag202-periodo-label">Dia</span></button>
-          <button type="button" className={periodo === "semana" ? "is-on" : ""} onClick={() => setPeriodoMode("semana")}><span className="ms">event</span><span className="ag202-periodo-label">Semana</span></button>
-          <button type="button" className={periodo === "mes" ? "is-on" : ""} onClick={() => setPeriodoMode("mes")}><span className="ms">calendar_month</span><span className="ag202-periodo-label">Mês</span></button>
-        </div>
-        <button type="button" className={topo === "retornos" ? "icon is-on" : "icon"} aria-label="Retornos" onClick={() => setTopo("retornos")}>
-          <span className="ms">assignment_return</span>
-          {returns.length > 0 ? <b>{returns.length}</b> : null}
-        </button>
-        <button type="button" className="ag202-action" aria-label="Novo Agendamento" onClick={() => { const slot = nextFree(day, personId); openSlot(slot.iso, slot.start, personId !== "todos" ? personId : professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30); }}>
-          <span className="ms">add</span><span className="ag202-action-label">Novo</span>
-        </button>
-        <button type="button" className="ag202-action ag202-link" aria-label="Gerar link público" onClick={() => setLinkOpen(true)}><span className="ms">link</span></button>
-      </div>
 
       {topo === "calendario" ? (
         <div className="ag202-months">
@@ -317,32 +347,6 @@ export function AgendaBoard({
               </div>
             );
           })}
-        </div>
-      ) : topo !== "retornos" ? (
-        <div className="ag202-strip" ref={stripRef}>
-          <button type="button" className="nav" aria-label="Dias anteriores" onClick={() => setDay(shift(day, -7).iso)}><span className="ms">chevron_left</span></button>
-          <button type="button" className="hoje" onClick={() => setDay(initialDay)}>Hoje</button>
-          {strip.map((item) => {
-            const busy = events.some((event) => saoPaulo(event.start).date === item.iso && event.status !== "cancelado");
-            return (
-              <button key={item.iso} type="button" className={`day ${item.iso === day ? "is-on" : ""} ${item.dow === 0 || item.dow === 6 ? "is-weekend" : ""} ${item.iso === initialDay && item.iso !== day ? "is-today" : ""}`} onClick={() => setDay(item.iso)}>
-                <em>{item.week}</em>
-                <strong>{item.num}</strong>
-                <small>{item.mon}</small>
-                {busy ? <i /> : null}
-              </button>
-            );
-          })}
-          <button type="button" className="nav" aria-label="Próximos dias" onClick={() => setDay(shift(day, 7).iso)}><span className="ms">chevron_right</span></button>
-        </div>
-      ) : null}
-
-      {topo !== "retornos" ? (
-        <div className="ag202-tabs">
-          <button type="button" className={aba === "profissional" ? "is-on" : ""} onClick={() => { setAba("profissional"); setMapa(false); }}>Por Profissional</button>
-          <button type="button" className={aba === "consultorio" ? "is-on" : ""} onClick={() => { setAba("consultorio"); setMapa(true); setRoomId("mapa"); }}>Por Consultório</button>
-          <button type="button" className={aba === "fila" ? "is-on" : ""} onClick={() => setAba("fila")}>Fila de Espera</button>
-          <button type="button" className={aba === "filtrar" ? "is-on" : ""} onClick={() => setAba("filtrar")}>Filtrar</button>
         </div>
       ) : null}
 
@@ -458,7 +462,42 @@ export function AgendaBoard({
             <button type="button" className="ag202-side-toggle" aria-label={sideOpen ? "Recolher painel" : "Expandir painel"} onClick={() => setSideOpen((v) => !v)}>
               <span className="ms">{sideOpen ? "chevron_left" : "chevron_right"}</span>
             </button>
-            <button type="button" className={mapa ? "is-on" : ""} onClick={() => setMapa(true)}><span className="ms">grid_view</span> Mapa Disponibilidade</button>
+            {/* ── Mini calendário do mês, como no Google Calendar ── */}
+            <div className="gcal-mini">
+              <div className="gcal-mini-head">
+                <strong>{MONTH_LONG[Number(day.slice(5, 7)) - 1]} {day.slice(0, 4)}</strong>
+                <button type="button" aria-label="Mês anterior" onClick={() => setDay(shift(day, -28).iso)}><span className="ms">chevron_left</span></button>
+                <button type="button" aria-label="Próximo mês" onClick={() => setDay(shift(day, 28).iso)}><span className="ms">chevron_right</span></button>
+              </div>
+              <div className="gcal-mini-grid">
+                {WEEK.map((name) => <span key={name}>{name.slice(0, 1)}</span>)}
+                {(() => {
+                  const year = Number(day.slice(0, 4));
+                  const month = Number(day.slice(5, 7)) - 1;
+                  const pad = new Date(Date.UTC(year, month, 1)).getUTCDay();
+                  const total = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+                  return [
+                    ...Array.from({ length: pad }, (_, index) => <i key={`pad-${index}`} />),
+                    ...Array.from({ length: total }, (_, index) => {
+                      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(index + 1).padStart(2, "0")}`;
+                      const busy = localEvents.some((event) => saoPaulo(event.start).date === iso && event.status !== "cancelado");
+                      return (
+                        <button
+                          key={iso}
+                          type="button"
+                          className={`${iso === day ? "is-on" : ""} ${iso === initialDay ? "is-today" : ""} ${busy ? "has-events" : ""}`}
+                          onClick={() => { setDay(iso); setTopo("tempo"); }}
+                        >
+                          {index + 1}
+                        </button>
+                      );
+                    }),
+                  ];
+                })()}
+              </div>
+            </div>
+            <strong className="gcal-side-label">Agendas</strong>
+            <button type="button" className={mapa ? "is-on" : ""} onClick={() => setMapa(true)}><span className="ms">grid_view</span> Mapa de disponibilidade</button>
             {aba === "consultorio" ? (
               <button type="button" className={roomId === "todos" ? "is-on" : ""} onClick={() => { setRoomId("todos"); setMapa(false); }}><span className="ms">meeting_room</span> Todos os consultórios</button>
             ) : (
@@ -481,29 +520,13 @@ export function AgendaBoard({
             <Mapa day={day} professionals={aba === "consultorio" ? [] : professionals} rooms={aba === "consultorio" ? rooms : []} events={visible} hours={hours} />
           ) : (
           <div className="ag202-gridwrap">
-            {weekMode || roomWeek ? (
-              <div className="ag202-prohead">
-                <span className="ag202-photo" aria-hidden>
-                  <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#7da9d8" /><circle cx="32" cy="26" r="12" fill="#f4d7c4" /><path d="M12 58c4-12 12-18 20-18s16 6 20 18" fill="#2267b8" /></svg>
-                </span>
-                <strong>{weekMode ? people[0]?.name : rooms.find((room) => room.id === roomId)?.name}</strong>
-                <div className="ag202-view">
-                  <button type="button" aria-label="Filtrar grade"><span className="ms">filter_alt</span></button>
-                  <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => setGrade("detalhado")}>Detalhado</button>
-                  <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => setGrade("simples")}>Simplificado</button>
-                </div>
+            <div className="gcal-gridbar">
+              <strong>{weekMode ? people[0]?.name : roomWeek ? rooms.find((room) => room.id === roomId)?.name : aba === "consultorio" ? "Consultórios" : "Todos os profissionais"}</strong>
+              <div className="ag202-view">
+                <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => setGrade("detalhado")}>Detalhado</button>
+                <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => setGrade("simples")}>Compacto</button>
               </div>
-            ) : (
-              <div className="ag202-gridbar">
-                <strong>{aba === "consultorio" ? "Consultórios" : "Todos os Profissionais"}</strong>
-                <div className="ag202-view">
-                  <button type="button" aria-label="Filtrar grade"><span className="ms">filter_alt</span></button>
-                  <button type="button" className={grade === "detalhado" ? "is-on" : ""} onClick={() => setGrade("detalhado")}>Detalhado</button>
-                  <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => setGrade("simples")}>Simplificado</button>
-                </div>
-              </div>
-            )}
-            {!(weekMode || roomWeek) ? <p className="ag202-onedate">{selected.num}-{selected.mon} ({selected.weekLong})</p> : null}
+            </div>
             <div className="ag202-scroll">
               <div className="ag202-cols" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(200px, 1fr))` }}>
                 <div className="ag202-corner" />
@@ -533,6 +556,9 @@ export function AgendaBoard({
                   const placed = place(list);
                   return (
                     <div key={column.key} className="ag202-track" style={{ height: trackHeight }}>
+                      {column.iso === initialDay && nowMin !== null && nowMin >= START_MIN && nowMin <= END_MIN ? (
+                        <div className="gcal-now" style={{ top: ((nowMin - START_MIN) / 15) * slotPx }} aria-hidden />
+                      ) : null}
                       {Array.from({ length: slotCount }, (_, index) => {
                         const minutes = START_MIN + index * 15;
                         const when = shift(column.iso, 0);
