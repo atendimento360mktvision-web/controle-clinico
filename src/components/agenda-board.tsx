@@ -337,7 +337,7 @@ export function AgendaBoard({
           <em>{periodo === "dia" ? selected.weekLong : null}</em>
         </h1>
         <button type="button" className="gcal-datebtn" aria-label="Escolher data" onClick={() => setDateSheet(true)}>
-          <span className="ms">expand_more</span>
+          <span className="ms">calendar_month</span>
         </button>
         <span className="gcal-fill" />
         <select
@@ -668,7 +668,7 @@ export function AgendaBoard({
 
       {/* Mobile filter FAB + bottom sheet */}
       <button type="button" className="ag202-filter-fab" aria-label="Filtros da agenda" onClick={(e) => { e.stopPropagation(); setFilterSheet(true); }}>
-        <span className="ms">more_vert</span>
+        <span className="ms">filter_alt</span>
       </button>
       {filterSheet ? (
         <div className="ag202-filter-sheet" onClick={() => setFilterSheet(false)}>

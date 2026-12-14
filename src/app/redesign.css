@@ -1401,6 +1401,15 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .ag202-side.is-collapsed .gcal-mini,
   .ag202-side.is-collapsed .gcal-side-label { display: none !important; }
 
+  /* fila de profissionais: compacta e rolando na horizontal */
+  .ag202-side {
+    padding: 6px 10px !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  .ag202-side::-webkit-scrollbar { display: none; }
+
   /* ---- barra fina acima da grade ---- */
   .gcal-gridbar { padding: 6px 12px !important; }
   .gcal-gridbar strong { font-size: 12px !important; }
