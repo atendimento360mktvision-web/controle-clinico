@@ -1510,7 +1510,10 @@ table tbody tr:hover { background: var(--s-soft) !important; }
 
 /* ---- Menu no celular: folha de baixo, largura toda ---- */
 @media (max-width: 768px) {
-  .co-menu {
+  .co-menu,
+  .co-menu.is-collapsed,
+  .co-shell .co-menu.is-collapsed,
+  .co-shell.menu-collapsed .co-menu {
     width: 100% !important;
     left: 0 !important;
     right: 0 !important;
