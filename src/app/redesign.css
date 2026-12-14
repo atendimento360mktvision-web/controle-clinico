@@ -1507,3 +1507,35 @@ table tbody tr:hover { background: var(--s-soft) !important; }
     font-size: 13px;
   }
 }
+
+/* ---- Menu no celular: folha de baixo, largura toda ---- */
+@media (max-width: 768px) {
+  .co-menu {
+    width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+    max-width: none !important;
+  }
+  .co-menu.is-open,
+  .co-menu.is-open.is-collapsed {
+    overflow: auto !important;
+    max-height: 62vh !important;
+    padding: 14px 14px 18px !important;
+  }
+  .co-menu.is-open .co-nav,
+  .co-menu.is-open .co-recent,
+  .co-menu.is-open .co-menu-foot,
+  .co-menu.is-open .co-logo,
+  .co-menu.is-open.is-collapsed .co-nav,
+  .co-menu.is-open.is-collapsed .co-recent,
+  .co-menu.is-open.is-collapsed .co-menu-foot,
+  .co-menu.is-open.is-collapsed .co-logo { display: block !important; }
+  .co-menu.is-open .co-nav a,
+  .co-menu.is-open .co-recent a {
+    min-height: 44px;
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+  }
+  .co-menu:not(.is-open) { display: none !important; }
+}
