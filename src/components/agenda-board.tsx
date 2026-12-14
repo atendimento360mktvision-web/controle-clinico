@@ -136,6 +136,8 @@ export function AgendaBoard({
   const [mapa, setMapa] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
   const [filterSheet, setFilterSheet] = useState(false);
+  // No celular o mini calendário abre numa folha sobre a tela, em vez de ocupar a lateral.
+  const [dateSheet, setDateSheet] = useState(false);
   const [periodo, setPeriodo] = useState<"dia" | "semana" | "mes">("dia");
 
   function setPeriodoMode(p: "dia" | "semana" | "mes") {
@@ -274,6 +276,43 @@ export function AgendaBoard({
     router.refresh();
   }
 
+  // Mini calendário reutilizado na lateral (desktop) e na folha de datas (celular).
+  const miniCalendar = (
+    <div className="gcal-mini">
+      <div className="gcal-mini-head">
+        <strong>{MONTH_LONG[Number(day.slice(5, 7)) - 1]} {day.slice(0, 4)}</strong>
+        <button type="button" aria-label="Mês anterior" onClick={() => setDay(shift(day, -28).iso)}><span className="ms">chevron_left</span></button>
+        <button type="button" aria-label="Próximo mês" onClick={() => setDay(shift(day, 28).iso)}><span className="ms">chevron_right</span></button>
+      </div>
+      <div className="gcal-mini-grid">
+        {WEEK.map((name) => <span key={name}>{name.slice(0, 1)}</span>)}
+        {(() => {
+          const year = Number(day.slice(0, 4));
+          const month = Number(day.slice(5, 7)) - 1;
+          const pad = new Date(Date.UTC(year, month, 1)).getUTCDay();
+          const total = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+          return [
+            ...Array.from({ length: pad }, (_, index) => <i key={`pad-${index}`} />),
+            ...Array.from({ length: total }, (_, index) => {
+              const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(index + 1).padStart(2, "0")}`;
+              const busy = localEvents.some((event) => saoPaulo(event.start).date === iso && event.status !== "cancelado");
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  className={`${iso === day ? "is-on" : ""} ${iso === initialDay ? "is-today" : ""} ${busy ? "has-events" : ""}`}
+                  onClick={() => { setDay(iso); setTopo("tempo"); setDateSheet(false); }}
+                >
+                  {index + 1}
+                </button>
+              );
+            }),
+          ];
+        })()}
+      </div>
+    </div>
+  );
+
   return (
     <div className="ag202" onClick={() => setMenu(null)}>
       {/* ── Barra única de controle, no modelo do Google Calendar ── */}
@@ -284,11 +323,22 @@ export function AgendaBoard({
           <button type="button" aria-label="Próximo período" onClick={() => setDay(shift(day, navStep).iso)}><span className="ms">chevron_right</span></button>
         </div>
         <h1 className="gcal-period">
-          {periodo === "dia"
-            ? `${Number(day.slice(8))} de ${MONTH_LONG[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`
-            : `${MONTH_LONG[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`}
+          <span className="gcal-period-full">
+            {periodo === "dia"
+              ? `${Number(day.slice(8))} de ${MONTH_LONG[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`
+              : `${MONTH_LONG[Number(day.slice(5, 7)) - 1]} de ${day.slice(0, 4)}`}
+          </span>
+          {/* versão curta, usada só no celular */}
+          <span className="gcal-period-short">
+            {periodo === "dia"
+              ? `${Number(day.slice(8))} ${MONTH_LONG[Number(day.slice(5, 7)) - 1].slice(0, 3)} ${day.slice(0, 4)}`
+              : `${MONTH_LONG[Number(day.slice(5, 7)) - 1].slice(0, 3)} ${day.slice(0, 4)}`}
+          </span>
           <em>{periodo === "dia" ? selected.weekLong : null}</em>
         </h1>
+        <button type="button" className="gcal-datebtn" aria-label="Escolher data" onClick={() => setDateSheet(true)}>
+          <span className="ms">expand_more</span>
+        </button>
         <span className="gcal-fill" />
         <select
           className="gcal-scope"
@@ -462,40 +512,7 @@ export function AgendaBoard({
             <button type="button" className="ag202-side-toggle" aria-label={sideOpen ? "Recolher painel" : "Expandir painel"} onClick={() => setSideOpen((v) => !v)}>
               <span className="ms">{sideOpen ? "chevron_left" : "chevron_right"}</span>
             </button>
-            {/* ── Mini calendário do mês, como no Google Calendar ── */}
-            <div className="gcal-mini">
-              <div className="gcal-mini-head">
-                <strong>{MONTH_LONG[Number(day.slice(5, 7)) - 1]} {day.slice(0, 4)}</strong>
-                <button type="button" aria-label="Mês anterior" onClick={() => setDay(shift(day, -28).iso)}><span className="ms">chevron_left</span></button>
-                <button type="button" aria-label="Próximo mês" onClick={() => setDay(shift(day, 28).iso)}><span className="ms">chevron_right</span></button>
-              </div>
-              <div className="gcal-mini-grid">
-                {WEEK.map((name) => <span key={name}>{name.slice(0, 1)}</span>)}
-                {(() => {
-                  const year = Number(day.slice(0, 4));
-                  const month = Number(day.slice(5, 7)) - 1;
-                  const pad = new Date(Date.UTC(year, month, 1)).getUTCDay();
-                  const total = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-                  return [
-                    ...Array.from({ length: pad }, (_, index) => <i key={`pad-${index}`} />),
-                    ...Array.from({ length: total }, (_, index) => {
-                      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(index + 1).padStart(2, "0")}`;
-                      const busy = localEvents.some((event) => saoPaulo(event.start).date === iso && event.status !== "cancelado");
-                      return (
-                        <button
-                          key={iso}
-                          type="button"
-                          className={`${iso === day ? "is-on" : ""} ${iso === initialDay ? "is-today" : ""} ${busy ? "has-events" : ""}`}
-                          onClick={() => { setDay(iso); setTopo("tempo"); }}
-                        >
-                          {index + 1}
-                        </button>
-                      );
-                    }),
-                  ];
-                })()}
-              </div>
-            </div>
+            {miniCalendar}
             <strong className="gcal-side-label">Agendas</strong>
             <button type="button" className={mapa ? "is-on" : ""} onClick={() => setMapa(true)}><span className="ms">grid_view</span> Mapa de disponibilidade</button>
             {aba === "consultorio" ? (
@@ -680,6 +697,19 @@ export function AgendaBoard({
               <button type="button" className={grade === "simples" ? "is-on" : ""} onClick={() => { setGrade("simples"); setFilterSheet(false); }}>Simplificado</button>
             </div>
             <button type="button" className="ag202-filter-close" onClick={() => setFilterSheet(false)}>Fechar</button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Folha com o calendário do mês — usada no celular */}
+      {dateSheet ? (
+        <div className="gcal-date-sheet" onClick={() => setDateSheet(false)}>
+          <div className="gcal-date-panel" onClick={(e) => e.stopPropagation()}>
+            {miniCalendar}
+            <div className="gcal-date-actions">
+              <button type="button" onClick={() => { setDay(initialDay); setTopo("tempo"); setDateSheet(false); }}>Ir para hoje</button>
+              <button type="button" className="is-ghost" onClick={() => setDateSheet(false)}>Fechar</button>
+            </div>
           </div>
         </div>
       ) : null}

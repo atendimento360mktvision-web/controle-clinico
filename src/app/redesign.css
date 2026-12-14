@@ -1251,3 +1251,205 @@ table tbody tr:hover { background: var(--s-soft) !important; }
 .co-menu.is-collapsed .co-recent,
 .co-menu.is-collapsed .co-menu-foot,
 .co-menu.is-collapsed .co-logo { display: none !important; }
+
+/* ============================================================
+   8. CELULAR — uso com uma mao so
+   A barra de controle vira duas linhas curtas, o calendario do
+   mes abre numa folha, criar vira botao flutuante e a grade
+   rola na horizontal com a coluna das horas fixa.
+   ============================================================ */
+
+/* a versao curta da data so aparece no celular */
+.gcal-period-short { display: none; }
+.gcal-datebtn { display: none; }
+
+@media (max-width: 768px) {
+  /* ---- palco: o conteudo ocupa a tela inteira ---- */
+  .co-stage { padding: 0 0 86px !important; }
+  .co-stage > * {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .co-top { height: 54px !important; padding: 0 12px !important; }
+  .co-workspace { margin-left: 0 !important; margin-right: 0 !important; }
+
+  /* ---- barra de controle em duas linhas ---- */
+  .gcal-bar {
+    flex-wrap: wrap !important;
+    row-gap: 8px !important;
+    column-gap: 6px !important;
+    padding: 8px 12px !important;
+    align-items: center !important;
+  }
+  .gcal-fill { display: none !important; }
+
+  .gcal-step { order: 1; }
+  .gcal-step button { width: 40px !important; height: 40px !important; }
+  .gcal-step .ms { font-size: 22px !important; }
+
+  .gcal-period {
+    order: 2;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 17px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gcal-period-full { display: none !important; }
+  .gcal-period-short { display: inline !important; }
+  .gcal-period em { font-size: 11px !important; display: block; }
+
+  /* seta que abre o calendario do mes */
+  .gcal-datebtn {
+    order: 3;
+    display: inline-grid !important;
+    place-items: center;
+    width: 36px; height: 36px;
+    flex: 0 0 auto;
+    border-radius: var(--r-pill);
+    background: var(--s-soft);
+    color: var(--t-2);
+    border: none;
+  }
+  .gcal-datebtn .ms { font-size: 22px; }
+
+  .gcal-today {
+    order: 4;
+    height: 36px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    flex: 0 0 auto;
+  }
+
+  .gcal-tools { order: 5; gap: 2px !important; flex: 0 0 auto; }
+  .gcal-tools button { width: 38px !important; height: 38px !important; }
+  /* no celular so o essencial: retornos e atualizar */
+  .gcal-tools button[aria-label="Gerar link público"],
+  .gcal-tools button[aria-label="Ajuda"],
+  .gcal-tools button[aria-label="Modo janela"] { display: none !important; }
+
+  /* segunda linha: periodo + escopo, lado a lado */
+  .gcal-seg {
+    order: 6;
+    flex: 1 1 46% !important;
+    justify-content: stretch !important;
+  }
+  .gcal-seg button {
+    flex: 1 1 0 !important;
+    height: 38px !important;
+    font-size: 13px !important;
+    padding: 0 !important;
+  }
+  .gcal-scope {
+    order: 7;
+    flex: 1 1 46% !important;
+    height: 38px !important;
+    font-size: 13px !important;
+    min-width: 0 !important;
+  }
+
+  /* ---- criar: botao flutuante, como no Google Agenda ---- */
+  .gcal-create {
+    position: fixed !important;
+    right: 16px;
+    bottom: 72px;
+    z-index: 36;
+    width: 56px !important;
+    height: 56px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 18px !important;
+    font-size: 0 !important;
+    justify-content: center !important;
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--brand) 42%, transparent) !important;
+  }
+  .gcal-create .ms { font-size: 28px !important; margin: 0 !important; }
+
+  /* o botao de filtros vai para o lado oposto, para nao brigar com o Criar */
+  .ag202-filter-fab {
+    left: 16px !important;
+    right: auto !important;
+    bottom: 72px !important;
+    width: 48px !important;
+    height: 48px !important;
+    z-index: 36 !important;
+  }
+
+  /* ---- lateral: so a fila de profissionais, em chips ---- */
+  .gcal-mini { display: none !important; }
+  .gcal-side-label { display: none !important; }
+  .ag202-side-toggle { display: none !important; }
+  .ag202-side.is-collapsed { overflow: visible !important; }
+  .ag202-side.is-collapsed .gcal-mini,
+  .ag202-side.is-collapsed .gcal-side-label { display: none !important; }
+
+  /* ---- barra fina acima da grade ---- */
+  .gcal-gridbar { padding: 6px 12px !important; }
+  .gcal-gridbar strong { font-size: 12px !important; }
+  .gcal-gridbar .ag202-view button { height: 30px !important; font-size: 12px !important; padding: 0 12px !important; }
+
+  /* ---- grade: rola na horizontal com as horas fixas ---- */
+  .ag202-scroll {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .ag202-corner,
+  .ag202-hours {
+    position: sticky !important;
+    left: 0;
+    z-index: 6;
+    background: #fff !important;
+  }
+  .ag202-cols > header { scroll-snap-align: start; }
+  .ag202-cols > header.is-person b { font-size: 13px !important; }
+
+  /* alvos de toque maiores nos cartoes */
+  .ag202-card { min-height: 26px !important; }
+  .ag202-card strong { font-size: 12px !important; }
+  .ag202-card em { font-size: 10.5px !important; }
+
+  /* ---- folha do calendario do mes ---- */
+  .gcal-date-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(8, 18, 36, .45);
+    display: flex;
+    align-items: flex-end;
+  }
+  .gcal-date-panel {
+    width: 100%;
+    background: #fff;
+    border-radius: 22px 22px 0 0;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    animation: gcalSheetUp .2s ease;
+  }
+  @keyframes gcalSheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .gcal-date-panel .gcal-mini { display: block !important; }
+  .gcal-date-panel .gcal-mini-grid button { font-size: 15px; }
+  .gcal-date-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .gcal-date-actions button {
+    flex: 1;
+    height: 46px;
+    border-radius: var(--r-pill);
+    border: none;
+    background: var(--brand);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .gcal-date-actions button.is-ghost {
+    background: var(--s-soft);
+    color: var(--t-1);
+  }
+}
+
+/* telas bem estreitas: a data perde o dia da semana */
+@media (max-width: 400px) {
+  .gcal-period em { display: none !important; }
+  .gcal-today { padding: 0 11px !important; font-size: 12px !important; }
+}
