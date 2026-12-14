@@ -1272,7 +1272,11 @@ table tbody tr:hover { background: var(--s-soft) !important; }
     box-shadow: none !important;
   }
   .co-top { height: 54px !important; padding: 0 12px !important; }
-  .co-workspace { margin-left: 0 !important; margin-right: 0 !important; }
+  .co-workspace,
+  .co-shell .co-workspace,
+  .co-shell.menu-collapsed .co-workspace,
+  .co-shell.menu-open .co-workspace { margin-left: 0 !important; margin-right: 0 !important; }
+  .co-rail { display: none !important; }
 
   /* ---- barra de controle em duas linhas ---- */
   .gcal-bar {
