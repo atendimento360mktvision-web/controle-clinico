@@ -1329,14 +1329,14 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .gcal-datebtn .ms { font-size: 22px; }
 
   .gcal-today {
-    order: 4;
+    order: 6;
     height: 36px !important;
     padding: 0 14px !important;
     font-size: 13px !important;
     flex: 0 0 auto;
   }
 
-  .gcal-tools { order: 8; gap: 2px !important; flex: 0 0 auto; }
+  .gcal-tools { order: 4; gap: 2px !important; flex: 0 0 auto; }
   .gcal-tools button { width: 38px !important; height: 38px !important; }
   /* no celular so o essencial: retornos e atualizar */
   .gcal-tools button[aria-label="Gerar link público"],
@@ -1345,9 +1345,9 @@ table tbody tr:hover { background: var(--s-soft) !important; }
 
   /* segunda linha: periodo + escopo, lado a lado */
   .gcal-seg {
-    order: 6;
+    order: 7;
     height: 38px !important;
-    flex: 1 1 46% !important;
+    flex: 1 1 38% !important;
     justify-content: stretch !important;
   }
   .gcal-seg button {
@@ -1357,7 +1357,7 @@ table tbody tr:hover { background: var(--s-soft) !important; }
     padding: 0 !important;
   }
   .gcal-scope {
-    order: 7;
+    order: 8;
     flex-shrink: 1;
     flex: 1 1 46% !important;
     height: 38px !important;
