@@ -1244,3 +1244,10 @@ table tbody tr:hover { background: var(--s-soft) !important; }
 .ag202-side.is-collapsed { overflow: hidden !important; }
 .ag202-side.is-collapsed .gcal-mini,
 .ag202-side.is-collapsed .gcal-side-label { display: none !important; }
+
+/* Menu principal recolhido: so os icones, nada de texto vazando. */
+.co-menu.is-collapsed { overflow: hidden !important; }
+.co-menu.is-collapsed .co-nav,
+.co-menu.is-collapsed .co-recent,
+.co-menu.is-collapsed .co-menu-foot,
+.co-menu.is-collapsed .co-logo { display: none !important; }
