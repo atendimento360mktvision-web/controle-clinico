@@ -2051,6 +2051,7 @@ body { background: #F0F2F7; }
   display: inline-block;
   line-height: 1.4;
 }
+.ag202-sbadge-agendado    { background: #FEF3C7; color: #92400E; }
 .ag202-sbadge-confirmado  { background: #D1FAE5; color: #065F46; }
 .ag202-sbadge-pendente    { background: #FEF3C7; color: #92400E; }
 .ag202-sbadge-cancelado   { background: #FEE2E2; color: #991B1B; }
