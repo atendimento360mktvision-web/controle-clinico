@@ -7,6 +7,11 @@ import * as schema from "@/db/schema";
 const baseURL = process.env.BETTER_AUTH_URL
   || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://127.0.0.1:3847");
 
+const trustedOrigins = [baseURL];
+if (process.env.VERCEL_URL) trustedOrigins.push(`https://${process.env.VERCEL_URL}`);
+if (process.env.VERCEL_BRANCH_URL) trustedOrigins.push(`https://${process.env.VERCEL_BRANCH_URL}`);
+if (process.env.BETTER_AUTH_URL) trustedOrigins.push(process.env.BETTER_AUTH_URL);
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -44,6 +49,6 @@ export const auth = betterAuth({
     },
   },
   baseURL,
-  trustedOrigins: [baseURL],
+  trustedOrigins,
   plugins: [nextCookies()],
 });
