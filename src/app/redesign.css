@@ -1528,10 +1528,12 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .co-menu.is-open .co-nav,
   .co-menu.is-open .co-recent,
   .co-menu.is-open .co-menu-foot,
+  .co-menu.is-open .co-modules,
   .co-menu.is-open .co-logo,
   .co-menu.is-open.is-collapsed .co-nav,
   .co-menu.is-open.is-collapsed .co-recent,
   .co-menu.is-open.is-collapsed .co-menu-foot,
+  .co-menu.is-open.is-collapsed .co-modules,
   .co-menu.is-open.is-collapsed .co-logo { display: block !important; }
   .co-menu.is-open .co-nav a,
   .co-menu.is-open .co-recent a {
@@ -1549,16 +1551,16 @@ table tbody tr:hover { background: var(--s-soft) !important; }
     border-radius: 22px 22px 0 0 !important;
     text-align: left !important;
   }
-  .co-menu.is-open .co-groups,
-  .co-menu.is-open .co-menu-groups {
+  .co-menu.is-open .co-modules,
+  .co-menu.is-open .co-groups {
     display: flex !important;
     flex-direction: row !important;
     justify-content: space-around !important;
     gap: 6px !important;
     padding: 4px 0 10px !important;
   }
-  .co-menu.is-open .co-groups button,
-  .co-menu.is-open .co-menu-groups button { margin: 0 !important; }
+  .co-menu.is-open .co-modules button,
+  .co-menu.is-open .co-groups button { margin: 0 !important; }
   .co-menu.is-open .co-nav a,
   .co-menu.is-open .co-recent a {
     justify-content: flex-start !important;
