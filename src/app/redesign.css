@@ -1347,7 +1347,8 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   .gcal-seg {
     order: 7;
     height: 38px !important;
-    flex: 1 1 38% !important;
+    flex: 1 1 110px !important;
+    min-width: 0 !important;
     justify-content: stretch !important;
   }
   .gcal-seg button {
@@ -1358,8 +1359,8 @@ table tbody tr:hover { background: var(--s-soft) !important; }
   }
   .gcal-scope {
     order: 8;
-    flex-shrink: 1;
-    flex: 1 1 46% !important;
+    flex: 1 1 90px !important;
+    width: 0 !important;
     height: 38px !important;
     font-size: 13px !important;
     min-width: 0 !important;
