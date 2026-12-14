@@ -1,0 +1,720 @@
+/* ============================================================
+   CONTROLE CLÍNICO — SISTEMA VISUAL 3.0
+   Clean SaaS (ref. Dolomiti) + Agenda estilo Google Calendar
+   Este arquivo é carregado DEPOIS de co.css e redefine a
+   linguagem visual inteira. Nenhuma função é alterada.
+   ============================================================ */
+
+:root {
+  /* superfícies */
+  --s-app: #F4F6FB;
+  --s-card: #FFFFFF;
+  --s-soft: #F7F8FC;
+  --s-hover: #F1F3F9;
+
+  /* traços */
+  --line: #E9ECF3;
+  --line-soft: #F2F4F8;
+
+  /* texto */
+  --t-1: #1A1D29;
+  --t-2: #5B6274;
+  --t-3: #8E95A8;
+
+  /* marca */
+  --brand: var(--main-color, #2563EB);
+
+  /* raios */
+  --r-xs: 8px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+
+  /* sombras em camadas, bem suaves */
+  --sh-1: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
+  --sh-2: 0 2px 4px rgba(16, 24, 40, .03), 0 6px 16px rgba(16, 24, 40, .06);
+  --sh-3: 0 4px 8px rgba(16, 24, 40, .04), 0 16px 32px rgba(16, 24, 40, .10);
+
+  --aside-bg: #fff;
+  --aside-width: 248px;
+}
+
+/* ------------------------------------------------------------
+   1. BASE
+   ------------------------------------------------------------ */
+html, body {
+  background: var(--s-app) !important;
+  color: var(--t-1);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D5D9E3; border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #B9BFCD; background-clip: content-box; }
+
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+
+/* ------------------------------------------------------------
+   2. ESTRUTURA — stage, workspace, rail, menu, topbar
+   ------------------------------------------------------------ */
+.co-stage,
+.co-workspace { background: var(--s-app) !important; }
+
+/* Rail esquerdo: branco, ícones em chip arredondado */
+.co-rail {
+  background: #fff !important;
+  border-right: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  padding-top: 10px;
+}
+.co-rail a,
+.co-rail button {
+  border-radius: var(--r-md) !important;
+  color: var(--t-2) !important;
+  transition: background .15s ease, color .15s ease, transform .15s ease;
+}
+.co-rail a .ms,
+.co-rail button .ms { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+.co-rail a:hover,
+.co-rail button:hover { background: var(--s-hover) !important; color: var(--t-1) !important; }
+.co-rail a.is-on,
+.co-rail button.is-on {
+  background: color-mix(in srgb, var(--brand) 12%, #fff) !important;
+  color: var(--brand) !important;
+  box-shadow: none !important;
+}
+.co-rail a.is-on .ms,
+.co-rail button.is-on .ms { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24; }
+
+/* Menu lateral */
+.co-menu {
+  background: #fff !important;
+  border-left: 1px solid var(--line) !important;
+  color: var(--t-1) !important;
+  box-shadow: var(--sh-3) !important;
+}
+.co-menu::before { background: #fff !important; }
+.co-menu a, .co-menu button { border-radius: var(--r-sm) !important; color: var(--t-2) !important; }
+.co-menu a:hover, .co-menu button:hover { background: var(--s-hover) !important; color: var(--t-1) !important; }
+.co-menu a.is-on { background: color-mix(in srgb, var(--brand) 10%, #fff) !important; color: var(--brand) !important; font-weight: 600; }
+
+/* Topbar: vidro fosco, sem peso */
+.co-top {
+  background: rgba(255, 255, 255, .88) !important;
+  border-bottom: 1px solid var(--line) !important;
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: none !important;
+}
+.co-search {
+  background: var(--s-soft) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--r-pill) !important;
+  box-shadow: none !important;
+  transition: background .15s, border-color .15s;
+}
+.co-search:focus-within {
+  background: #fff !important;
+  border-color: color-mix(in srgb, var(--brand) 35%, #fff) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 10%, transparent) !important;
+}
+.co-search input { background: transparent !important; }
+.co-top-icons button,
+.co-top-icons a {
+  border-radius: var(--r-md) !important;
+  color: var(--t-2) !important;
+  transition: background .15s, color .15s;
+}
+.co-top-icons button:hover,
+.co-top-icons a:hover { background: var(--s-hover) !important; color: var(--t-1) !important; }
+
+/* ------------------------------------------------------------
+   3. PAINÉIS, CARDS E CONTROLES GENÉRICOS
+   ------------------------------------------------------------ */
+.ag202,
+.co-panel,
+.co-card,
+.dash-card,
+.ag202-panel {
+  background: var(--s-card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-lg) !important;
+  box-shadow: var(--sh-1) !important;
+}
+
+/* botão primário */
+.co-btn,
+.ag202-action,
+button[type="submit"] {
+  border-radius: var(--r-md) !important;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  box-shadow: none !important;
+  transition: filter .15s ease, transform .1s ease;
+}
+.co-btn:hover,
+.ag202-action:hover,
+button[type="submit"]:hover { filter: brightness(1.06); }
+.co-btn:active,
+.ag202-action:active { transform: translateY(1px); }
+
+/* campos de formulário */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-radius: var(--r-sm) !important;
+  border-color: var(--line) !important;
+  transition: border-color .15s, box-shadow .15s;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  border-color: color-mix(in srgb, var(--brand) 45%, #fff) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 10%, transparent) !important;
+  outline: none !important;
+}
+
+/* tabelas */
+table thead th {
+  background: var(--s-soft) !important;
+  border-bottom: 1px solid var(--line) !important;
+  color: var(--t-3) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+table tbody tr { border-bottom: 1px solid var(--line-soft) !important; }
+table tbody tr:hover { background: var(--s-soft) !important; }
+
+/* ============================================================
+   4. AGENDA — GOOGLE CALENDAR
+   ============================================================ */
+
+.ag202 { overflow: visible !important; padding: 0 0 10px !important; }
+
+/* ---- 4.1 Barra de período: segmented control ---- */
+.ag202-periodo {
+  background: var(--s-soft) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-pill) !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  box-shadow: none !important;
+}
+.ag202-periodo button {
+  background: transparent !important;
+  border: none !important;
+  border-radius: var(--r-pill) !important;
+  color: var(--t-2) !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  padding: 7px 16px !important;
+  box-shadow: none !important;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.ag202-periodo button:hover { color: var(--t-1) !important; }
+.ag202-periodo button.is-on {
+  background: #fff !important;
+  color: var(--t-1) !important;
+  box-shadow: var(--sh-1) !important;
+}
+
+/* ---- 4.2 Faixa de dias: círculos estilo Google ---- */
+.ag202-strip {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 6px 10px 10px !important;
+  gap: 2px !important;
+}
+.ag202-strip .nav,
+.ag202-strip .hoje {
+  background: #fff !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-pill) !important;
+  color: var(--t-2) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  transition: background .15s;
+}
+.ag202-strip .nav:hover,
+.ag202-strip .hoje:hover { background: var(--s-hover) !important; }
+
+.ag202-strip .day {
+  background: transparent !important;
+  border: none !important;
+  border-radius: var(--r-md) !important;
+  padding: 4px 2px 6px !important;
+  min-width: 46px !important;
+  box-shadow: none !important;
+  transition: background .15s ease;
+}
+.ag202-strip .day:hover { background: var(--s-hover) !important; }
+.ag202-strip .day em {
+  display: block;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--t-3) !important;
+  font-style: normal !important;
+  margin-bottom: 2px;
+}
+.ag202-strip .day strong {
+  display: grid !important;
+  place-items: center;
+  width: 34px; height: 34px;
+  margin: 0 auto;
+  border-radius: 50% !important;
+  font-size: 17px !important;
+  font-weight: 500 !important;
+  color: var(--t-1) !important;
+  background: transparent !important;
+  transition: background .15s ease, color .15s ease;
+}
+.ag202-strip .day small {
+  display: block;
+  font-size: 9px !important;
+  color: var(--t-3) !important;
+  letter-spacing: .04em;
+  margin-top: 1px;
+}
+.ag202-strip .day.is-weekend em,
+.ag202-strip .day.is-weekend small { color: #C0566B !important; }
+.ag202-strip .day.is-today strong { color: var(--brand) !important; font-weight: 700 !important; }
+.ag202-strip .day.is-on strong {
+  background: var(--brand) !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+}
+.ag202-strip .day i {
+  display: block;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--brand) !important;
+  margin: 3px auto 0;
+}
+
+/* ---- 4.3 Abas ---- */
+.ag202-tabs {
+  background: transparent !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 0 14px !important;
+  gap: 4px !important;
+}
+.ag202-tabs button {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  color: var(--t-2) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 12px 14px !important;
+  box-shadow: inset 0 -2px 0 transparent !important;
+  transition: color .15s ease, box-shadow .15s ease;
+}
+.ag202-tabs button:hover { color: var(--t-1) !important; }
+.ag202-tabs button.is-on {
+  color: var(--brand) !important;
+  box-shadow: inset 0 -2px 0 var(--brand) !important;
+  background: transparent !important;
+}
+
+/* ---- 4.4 Barra da grade ---- */
+.ag202-gridbar,
+.ag202-prohead {
+  background: #fff !important;
+  border-bottom: 1px solid var(--line) !important;
+  padding: 12px 16px !important;
+}
+.ag202-gridbar strong,
+.ag202-prohead strong {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--t-3) !important;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+}
+.ag202-onedate {
+  background: #fff !important;
+  color: var(--t-1) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.01em;
+  padding: 10px 16px 4px !important;
+  border: none !important;
+}
+.ag202-view {
+  background: var(--s-soft) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-pill) !important;
+  padding: 3px !important;
+  gap: 2px !important;
+}
+.ag202-view button {
+  background: transparent !important;
+  border: none !important;
+  border-radius: var(--r-pill) !important;
+  color: var(--t-2) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 5px 13px !important;
+  box-shadow: none !important;
+}
+.ag202-view button.is-on {
+  background: #fff !important;
+  color: var(--t-1) !important;
+  box-shadow: var(--sh-1) !important;
+}
+
+/* ---- 4.5 Painel lateral de profissionais ---- */
+.ag202-side {
+  background: #fff !important;
+  border-right: 1px solid var(--line) !important;
+  padding: 10px 8px !important;
+}
+.ag202-side button {
+  background: transparent !important;
+  border: none !important;
+  border-radius: var(--r-md) !important;
+  color: var(--t-2) !important;
+  font-size: 13px !important;
+  padding: 8px 10px !important;
+  box-shadow: none !important;
+  transition: background .15s ease;
+}
+.ag202-side button:hover { background: var(--s-hover) !important; }
+.ag202-side button.is-on {
+  background: color-mix(in srgb, var(--brand) 10%, #fff) !important;
+  color: var(--brand) !important;
+  font-weight: 600 !important;
+}
+.ag202-side button.person i {
+  width: 32px; height: 32px;
+  border-radius: 50% !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  font-style: normal;
+  display: grid; place-items: center;
+  box-shadow: none !important;
+}
+.ag202-side button.person b { font-size: 13px !important; font-weight: 600 !important; color: var(--t-1) !important; }
+.ag202-side button.person small { font-size: 11px !important; color: var(--t-3) !important; }
+.ag202-side button.person em {
+  background: color-mix(in srgb, var(--brand) 12%, #fff) !important;
+  color: var(--brand) !important;
+  border-radius: var(--r-pill) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  font-style: normal;
+  padding: 2px 7px !important;
+}
+
+/* ---- 4.6 A GRADE (coração do visual Google Calendar) ---- */
+.ag202-body { background: #fff !important; }
+.ag202-gridwrap { background: #fff !important; }
+.ag202-scroll { background: #fff !important; }
+
+/* canto vazio acima da régua de horas */
+.ag202-corner {
+  background: #fff !important;
+  border: none !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-right: 1px solid var(--line-soft) !important;
+}
+
+/* cabeçalhos de coluna: brancos, sem bloco cinza */
+.ag202-cols > header,
+.ag202-cols > header.is-person,
+.ag202-cols > header.is-day {
+  background: #fff !important;
+  background-color: #fff !important;
+  border: none !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-left: 1px solid var(--line-soft) !important;
+  box-shadow: none !important;
+  padding: 10px 8px !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  position: sticky; top: 0; z-index: 6;
+}
+.ag202-cols > header.is-person b {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--t-1) !important;
+  letter-spacing: -.01em;
+}
+.ag202-cols > header.is-day em {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  font-style: normal !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--t-3) !important;
+}
+.ag202-cols > header.is-day b {
+  display: grid !important;
+  place-items: center;
+  width: 36px; height: 36px;
+  border-radius: 50% !important;
+  font-size: 19px !important;
+  font-weight: 400 !important;
+  color: var(--t-1) !important;
+  background: transparent !important;
+}
+.ag202-cols > header.is-day.is-today em { color: var(--brand) !important; }
+.ag202-cols > header.is-day.is-today b { color: var(--brand) !important; font-weight: 600 !important; }
+.ag202-cols > header.is-day.is-on b {
+  background: var(--brand) !important;
+  color: #fff !important;
+  font-weight: 500 !important;
+}
+
+/* régua de horas: rótulo pequeno, encostado na linha */
+.ag202-hours {
+  background: #fff !important;
+  border: none !important;
+  border-right: 1px solid var(--line-soft) !important;
+  position: relative;
+}
+.ag202-hours span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  color: var(--t-3) !important;
+  letter-spacing: .02em;
+  background: #fff;
+  padding: 0 2px;
+  border: none !important;
+}
+.ag202-hours span:first-child { transform: translateY(-2px); }
+
+/* pista das colunas */
+.ag202-track {
+  background: #fff !important;
+  border-left: 1px solid var(--line-soft) !important;
+  position: relative;
+}
+
+/* linhas: só a hora cheia é visível; o quarto de hora quase some */
+.ag202-slot {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background .12s ease;
+}
+.ag202-slot.hour { border-top: 1px solid #E6E9F0 !important; }
+.ag202-slot.quarter { border-top: 1px solid transparent !important; }
+.ag202-slot.quarter:nth-child(odd) { border-top: 1px solid transparent !important; }
+.ag202-slot:hover {
+  background: color-mix(in srgb, var(--brand) 7%, transparent) !important;
+}
+.ag202-slot > span {
+  opacity: 0;
+  font-size: 13px;
+  color: var(--brand);
+  font-weight: 600;
+  transition: opacity .12s ease;
+}
+.ag202-slot:hover > span { opacity: .55; }
+
+/* ---- 4.7 CARDS DE AGENDAMENTO — Google Calendar ---- */
+.ag202-card {
+  /* preenchimento sólido suave na cor do profissional + texto escuro legível */
+  background: color-mix(in srgb, var(--card-pro, #2563EB) 16%, #fff) !important;
+  border: none !important;
+  border-left: none !important;
+  border-radius: var(--r-xs) !important;
+  box-shadow: none !important;
+  padding: 5px 8px 6px 10px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 1px;
+  text-align: left !important;
+  cursor: pointer;
+  transition: box-shadow .15s ease, filter .15s ease, transform .12s ease;
+  /* faixa colorida fina à esquerda, desenhada sem alterar o box */
+  background-image: linear-gradient(to right, var(--card-pro, #2563EB) 0 4px, transparent 4px) !important;
+  background-repeat: no-repeat !important;
+}
+.ag202-card:hover {
+  box-shadow: var(--sh-2) !important;
+  filter: brightness(.985);
+  z-index: 20 !important;
+}
+.ag202-card:active { transform: scale(.995); }
+
+.ag202-card strong {
+  display: block !important;
+  width: 100%;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.01em;
+  color: color-mix(in srgb, var(--card-pro, #2563EB) 72%, #000) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-transform: none;
+}
+.ag202-card em {
+  display: block !important;
+  width: 100%;
+  font-size: 11px !important;
+  font-style: normal !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  color: color-mix(in srgb, var(--card-pro, #2563EB) 55%, #334) !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.ag202-card .ag202-more {
+  position: absolute;
+  top: 3px; right: 4px;
+  opacity: 0;
+  font-size: 13px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--card-pro, #2563EB) 65%, #000);
+  transition: opacity .15s ease;
+}
+.ag202-card:hover .ag202-more { opacity: .6; }
+
+/* cartão curto (15–30 min): só o nome, em uma linha */
+.ag202-card.is-simple { padding: 3px 8px 3px 10px !important; }
+.ag202-card.is-simple strong { font-size: 11.5px !important; }
+
+/* convênio: tracinho pontilhado à direita */
+.ag202-card.is-convenio::after {
+  content: "";
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--card-pro) 60%, #000) 0 4px, transparent 4px 8px);
+  opacity: .5;
+}
+
+/* ---- 4.8 Badges de status: pill clean ---- */
+.ag202-sbadge {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  border-radius: var(--r-pill) !important;
+  padding: 2px 7px !important;
+  margin-top: 3px !important;
+  line-height: 1.5 !important;
+  border: none !important;
+  font-style: normal;
+}
+.ag202-sbadge-agendado,
+.ag202-sbadge-pendente       { background: #FFF4D6 !important; color: #8A5B00 !important; }
+.ag202-sbadge-confirmado     { background: #D7F5E3 !important; color: #06603C !important; }
+.ag202-sbadge-chegou         { background: #EDE9FE !important; color: #5B21B6 !important; }
+.ag202-sbadge-em_atendimento { background: #D8F3F7 !important; color: #0E5A66 !important; }
+.ag202-sbadge-concluido      { background: #DCE8FE !important; color: #1D4ED8 !important; }
+.ag202-sbadge-cancelado,
+.ag202-sbadge-faltou         { background: #FDE2E2 !important; color: #9B1C1C !important; }
+
+/* ---- 4.9 Tooltip e menu de contexto ---- */
+.ag202-tip,
+.ag202-menu {
+  background: #fff !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: var(--sh-3) !important;
+  color: var(--t-1) !important;
+  font-size: 12.5px !important;
+  padding: 10px 12px !important;
+}
+.ag202-menu button {
+  border-radius: var(--r-sm) !important;
+  font-size: 13px !important;
+  padding: 8px 10px !important;
+  color: var(--t-2) !important;
+}
+.ag202-menu button:hover { background: var(--s-hover) !important; color: var(--t-1) !important; }
+
+/* ---- 4.10 Calendário de meses ---- */
+.ag202-months { background: #fff !important; padding: 14px !important; }
+.ag202-month-grid button {
+  border-radius: 50% !important;
+  width: 32px; height: 32px;
+  font-size: 12.5px !important;
+  color: var(--t-1) !important;
+  background: transparent !important;
+  border: none !important;
+  transition: background .15s;
+}
+.ag202-month-grid button:hover { background: var(--s-hover) !important; }
+.ag202-month-grid button.is-on { background: var(--brand) !important; color: #fff !important; font-weight: 600 !important; }
+.ag202-month-grid > span {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: var(--t-3) !important;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+/* ---- 4.11 Legenda e painéis auxiliares ---- */
+.agenda-legend {
+  background: var(--s-soft) !important;
+  border-top: 1px solid var(--line) !important;
+  border-radius: 0 0 var(--r-lg) var(--r-lg) !important;
+  font-size: 11.5px !important;
+  color: var(--t-2) !important;
+}
+.ag202-return {
+  background: #fff !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: none !important;
+}
+.ag202-empty { color: var(--t-3) !important; font-size: 13px !important; }
+.ag202-seal { border-radius: var(--r-pill) !important; font-size: 9.5px !important; font-weight: 700 !important; padding: 2px 7px !important; }
+
+/* barras de estatística */
+.ag-bars > div { border-bottom: 1px solid var(--line-soft) !important; }
+.ag-bars i { background: var(--brand) !important; border-radius: var(--r-pill) !important; opacity: .85; }
+
+/* ------------------------------------------------------------
+   5. MOBILE — mantém a mesma linguagem
+   ------------------------------------------------------------ */
+@media (max-width: 760px) {
+  .ag202 { border-radius: var(--r-md) !important; }
+  .ag202-card {
+    border-radius: var(--r-xs) !important;
+    padding: 4px 6px 4px 9px !important;
+    background: color-mix(in srgb, var(--card-pro, #2563EB) 16%, #fff) !important;
+    background-image: linear-gradient(to right, var(--card-pro, #2563EB) 0 3px, transparent 3px) !important;
+    border: none !important;
+  }
+  .ag202-card strong { font-size: 11.5px !important; }
+  .ag202-card em { font-size: 10px !important; }
+  .ag202-strip .day { min-width: 40px !important; }
+  .ag202-strip .day strong { width: 30px; height: 30px; font-size: 15px !important; }
+  .co-bottom-nav {
+    background: rgba(255,255,255,.92) !important;
+    border-top: 1px solid var(--line) !important;
+    backdrop-filter: blur(14px);
+  }
+}

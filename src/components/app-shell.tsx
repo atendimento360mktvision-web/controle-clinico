@@ -146,6 +146,7 @@ export function AppShell({
   const [openModule, setOpenModule] = useState<ModuleId>(moduleFor(pathname));
   useEffect(() => { setOpenModule(moduleFor(pathname)); }, [pathname]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sideCollapsed, setSideCollapsed] = useState(true);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [hits, setHits] = useState<{ id: string; fullName: string; chartNumber: string | null; nickname: string | null; cpf: string | null }[]>([]);
@@ -158,7 +159,7 @@ export function AppShell({
     .toUpperCase();
 
   return (
-    <div className="co-shell">
+    <div className={`co-shell${sideCollapsed ? " menu-collapsed" : ""}`}>
       {menuOpen && <div className="co-menu-backdrop" aria-hidden onClick={() => setMenuOpen(false)} />}
       <aside className="co-rail">
         <button type="button" aria-label="Trocar" title="Trocar"><span className="ms">swap_horiz</span></button>
@@ -173,7 +174,7 @@ export function AppShell({
         <span className="rail-flag" title="BRL">BRL</span>
         <button type="button" className="co-avatar-btn rail-avatar" aria-label="Menu do usuário" onClick={() => setAvatarOpen((value) => !value)}>{initials}</button>
       </aside>
-      <aside className={`co-menu ${menuOpen ? "is-open" : ""}`}>
+      <aside className={`co-menu ${menuOpen ? "is-open" : ""}${sideCollapsed ? " is-collapsed" : ""}`}>
         <div className="co-logo">
           {clinicLogo ? (
             <img src={clinicLogo} alt={clinicName} className="co-logo-img" />
@@ -190,6 +191,9 @@ export function AppShell({
           )}
           <button type="button" className="co-menu-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
             <span className="ms">close</span>
+          </button>
+          <button type="button" className="co-menu-toggle" aria-label={sideCollapsed ? "Expandir menu" : "Recolher menu"} onClick={() => setSideCollapsed((v) => !v)}>
+            <span className="ms">{sideCollapsed ? "chevron_left" : "chevron_right"}</span>
           </button>
         </div>
         <div className="co-modules" aria-label="Módulos">

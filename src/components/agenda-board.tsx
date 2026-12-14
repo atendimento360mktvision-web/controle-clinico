@@ -243,7 +243,8 @@ export function AgendaBoard({
 
   const filterIso = filterDay === "hoje" ? initialDay : filterDay === "ontem" ? shift(initialDay, -1).iso : shift(initialDay, 1).iso;
   const filtered = events.filter((event) => saoPaulo(event.start).date === filterIso);
-  const slotPx = weekMode || roomWeek ? 56 : 40;
+  // Densidade estilo Google Calendar: ~96px por hora no dia, ~72px na semana
+  const slotPx = weekMode || roomWeek ? 18 : 24;
   const slotCount = (END_MIN - START_MIN) / 15;
   const trackHeight = slotCount * slotPx;
 
@@ -585,8 +586,8 @@ export function AgendaBoard({
                             })}
                             onMouseLeave={() => setTip(null)}
                           >
-                            <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : `${event.patientName.toUpperCase()} - ${event.code}`}</strong>
-                            {grade === "detalhado" ? <em>{event.allDay ? "Dia todo" : span}</em> : null}
+                            <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : event.patientName}</strong>
+                            {grade === "detalhado" ? <em>{event.allDay ? "Dia todo" : `${clock(event.startMin).replace(/^0/, "")} – ${clock(event.endMin).replace(/^0/, "")}`}</em> : null}
                             {grade === "detalhado" && event.phone && event.type !== "compromisso" ? <em>{event.phone}</em> : null}
                             {grade === "detalhado" && !isBlock ? <b className={`ag202-sbadge ag202-sbadge-${event.status}`}>{STATUS_LABEL[event.status] ?? ""}</b> : null}
                             <span className="ag202-more" aria-hidden="true">⋮</span>
