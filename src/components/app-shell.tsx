@@ -146,7 +146,16 @@ export function AppShell({
   const [openModule, setOpenModule] = useState<ModuleId>(moduleFor(pathname));
   useEffect(() => { setOpenModule(moduleFor(pathname)); }, [pathname]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sideCollapsed, setSideCollapsed] = useState(true);
+  const [sideCollapsed, setSideCollapsedState] = useState(false);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("cc_menu") === "recolhido") setSideCollapsedState(true);
+    } catch {}
+  }, []);
+  const setSideCollapsed = (next: boolean) => {
+    setSideCollapsedState(next);
+    try { window.localStorage.setItem("cc_menu", next ? "recolhido" : "aberto"); } catch {}
+  };
   const [toolsOpen, setToolsOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [hits, setHits] = useState<{ id: string; fullName: string; chartNumber: string | null; nickname: string | null; cpf: string | null }[]>([]);
@@ -162,7 +171,7 @@ export function AppShell({
     <div className={`co-shell${sideCollapsed ? " menu-collapsed" : ""}`}>
       {menuOpen && <div className="co-menu-backdrop" aria-hidden onClick={() => setMenuOpen(false)} />}
       <aside className="co-rail">
-        <button type="button" aria-label="Trocar" title="Trocar"><span className="ms">swap_horiz</span></button>
+        <Link prefetch={false} href="/em-breve?titulo=Trocar de sistema" aria-label="Trocar de sistema" title="Trocar de sistema"><span className="ms">swap_horiz</span></Link>
         <Link prefetch={false} href="/dashboard" className={pathname.startsWith("/dashboard") ? "is-on" : ""} title="200 Dashboard" aria-label="200 Dashboard"><span className="ms">speed</span></Link>
         <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} title="201 Fluxo na Clínica" aria-label="201 Fluxo na Clínica"><span className="ms">account_tree</span></Link>
         <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} title="202 Agendamentos" aria-label="202 Agendamentos"><span className="ms">event_available</span></Link>
@@ -192,8 +201,8 @@ export function AppShell({
           <button type="button" className="co-menu-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
             <span className="ms">close</span>
           </button>
-          <button type="button" className="co-menu-toggle" aria-label={sideCollapsed ? "Expandir menu" : "Recolher menu"} onClick={() => setSideCollapsed((v) => !v)}>
-            <span className="ms">{sideCollapsed ? "chevron_left" : "chevron_right"}</span>
+          <button type="button" className="co-menu-toggle" aria-label={sideCollapsed ? "Expandir menu" : "Recolher menu"} title={sideCollapsed ? "Expandir menu" : "Recolher menu"} onClick={() => setSideCollapsed(!sideCollapsed)}>
+            <span className="ms">{sideCollapsed ? "chevron_right" : "chevron_left"}</span>
           </button>
         </div>
         <div className="co-modules" aria-label="Módulos">
@@ -208,7 +217,7 @@ export function AppShell({
                 onClick={() => {
                   if (!allowed) return;
                   setOpenModule(item.id);
-                  setMenuOpen(false);
+                  if (sideCollapsed) setSideCollapsed(false);
                 }}
               >
                 <span className="ms">{item.icon}</span>
@@ -255,8 +264,8 @@ export function AppShell({
             <strong>Consumos</strong>
             <span>sem saldo</span>
           </div>
-          <button type="button" title="Conectar TV ou Totem"><span className="ms">tv</span></button>
-          <button type="button" title="Botão de Pânico"><span className="ms">sos</span></button>
+          <Link prefetch={false} href="/em-breve?titulo=Conectar TV ou Totem" className="co-foot-icon" title="Conectar TV ou Totem" aria-label="Conectar TV ou Totem"><span className="ms">tv</span></Link>
+          <Link prefetch={false} href="/em-breve?titulo=Botão de Pânico" className="co-foot-icon" title="Botão de Pânico" aria-label="Botão de Pânico"><span className="ms">sos</span></Link>
           <Link prefetch={false} href="/em-breve?titulo=Aprendizado e Suporte">Aprendizado & Suporte</Link>
         </div>
       </aside>
@@ -297,7 +306,7 @@ export function AppShell({
             </button>
             <div className={`top-tools${toolsOpen ? " is-open" : ""}`}>
               <Link prefetch={false} href="/" aria-label="Bem vindo" onClick={() => setToolsOpen(false)}><span className="ms">home</span><span className="top-tool-label">Bem vindo</span></Link>
-              <button type="button" aria-label="Comandos de voz" title="Comandos de voz"><span className="ms">auto_awesome</span><span className="top-tool-label">Comandos de voz</span></button>
+              <Link prefetch={false} href="/em-breve?titulo=Comandos de voz" aria-label="Comandos de voz" title="Comandos de voz" onClick={() => setToolsOpen(false)}><span className="ms">auto_awesome</span><span className="top-tool-label">Comandos de voz</span></Link>
               <Link prefetch={false} href="/conversas" aria-label="Comunicação Interna" onClick={() => setToolsOpen(false)}><span className="ms">forum</span><span className="top-tool-label">Comunicação</span></Link>
               <Link prefetch={false} href="/lembretes" aria-label="Mostrar Lembretes e Alertas" onClick={() => setToolsOpen(false)}><span className="ms">notifications</span><span className="top-tool-label">Lembretes</span></Link>
             </div>

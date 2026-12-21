@@ -20,7 +20,7 @@ export default async function DocumentTemplatesPage({ searchParams }: { searchPa
     .orderBy(schema.documentTemplates.name);
   return (
     <div>
-      <PageHeader title="Modelos de documentos" description="Prescrição, atestado, pedido de exame e termo de consentimento. Emita pelo prontuário do paciente (Histórico ou CRM)." />
+      <PageHeader icon="description" title="Modelos de documentos" description="Prescrição, atestado, pedido de exame e termo de consentimento. Emita pelo prontuário do paciente (Histórico ou CRM)." />
       <div className="co-tabs">
         {DOCUMENT_KINDS.map(([id, label]) => <Link prefetch={false} key={id} href={`/documentos?tipo=${id}`} className={kind === id ? "is-on" : ""}>{label}</Link>)}
       </div>

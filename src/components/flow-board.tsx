@@ -59,7 +59,6 @@ export function FlowBoard({
 
   return (
     <div className="grid gap-4">
-      <button type="button" className="flow-menu" aria-label="Menu do fluxo"><span className="ms">menu</span></button>
       <div className="kpi-row">
         <article className="kpi" style={{ borderColor: (rows.length ? Math.round((busy / rows.length) * 100) : 0) < 50 ? "#cc1233" : "#3bac4d" }}><span className="ms">percent</span><b>{rows.length ? Math.round((busy / rows.length) * 100) : 0}%</b><span>Taxa de Ocupação</span></article>
         <article className="kpi"><span className="ms">hourglass_empty</span><b>{waitAvg} min</b><span>Tempo Médio Espera</span></article>

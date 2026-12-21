@@ -16,7 +16,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
   const names = new Map(bundle.patients.map((patient) => [patient.id, patient.fullName]));
   return (
     <div>
-      <PageHeader title="Controle de Retornos" description="Para resolver, resolvidos e os próximos meses." />
+      <PageHeader icon="replay" title="Controle de Retornos" description="Para resolver, resolvidos e os próximos meses." />
       <div className="co-tabs">
         <Link prefetch={false} href="/retornos?mes=pendentes" className={mes !== "resolvidos" ? "is-on" : ""}>Retornos Para Resolver</Link>
         <Link prefetch={false} href="/retornos?mes=resolvidos" className={mes === "resolvidos" ? "is-on" : ""}>Resolvidos</Link>

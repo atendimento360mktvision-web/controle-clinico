@@ -35,7 +35,7 @@ export default async function ContractsPage() {
   }
   return (
     <div>
-      <PageHeader title="Gestão de Contratos" description="Contratos gerados na aprovação dos orçamentos, com vigência e situação dos títulos." />
+      <PageHeader icon="contract" title="Gestão de Contratos" description="Contratos gerados na aprovação dos orçamentos, com vigência e situação dos títulos." />
       {contracts.length === 0 ? <EmptyState title="Nenhum contrato" body="Aprove um orçamento para gerar o contrato." /> : (
         <Panel className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm" data-testid="contratos-tabela">

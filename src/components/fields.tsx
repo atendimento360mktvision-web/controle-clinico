@@ -14,17 +14,20 @@ export function Field({ label, children }: { label: string; children: React.Reac
 
 export function PageHeader({
   title,
+  icon,
   description,
   children,
 }: {
   title: ReactNode;
+  /** Ícone Material Symbols do título, o mesmo do item no menu. */
+  icon?: string;
   description?: string;
   children?: React.ReactNode;
 }) {
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="co-title flex items-center gap-2">{title}</h1>
+        <h1 className="co-title flex items-center gap-2">{icon ? <span className="ms" aria-hidden="true">{icon}</span> : null}{title}</h1>
         {description ? <p className="mt-1 text-sm text-[#5C6B78]">{description}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>

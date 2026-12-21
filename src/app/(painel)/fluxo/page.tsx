@@ -44,7 +44,7 @@ export default async function FlowPage() {
 
   return (
     <div>
-      <PageHeader title="Fluxo na Clínica" description="Indicadores do dia e kanban em três colunas: aguardando, em espera e em atendimento.">
+      <PageHeader icon="account_tree" title="Fluxo na Clínica" description="Indicadores do dia e kanban em três colunas: aguardando, em espera e em atendimento.">
         <ScreenTools help="Os indicadores usam os horários de hoje. O kanban move o paciente de Aguardando para Em espera e depois para Em atendimento." />
       </PageHeader>
       {rows.length === 0 ? (

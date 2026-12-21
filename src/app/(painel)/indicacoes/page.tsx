@@ -25,7 +25,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
   const year = new Date().getFullYear();
   return (
     <div>
-      <PageHeader title="Indicações" description="Pacientes que chegaram por indicação e quem indicou (campo “Detalhe da origem” do cadastro)." />
+      <PageHeader icon="redeem" title="Indicações" description="Pacientes que chegaram por indicação e quem indicou (campo “Detalhe da origem” do cadastro)." />
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <Panel><p className="text-xs uppercase text-[#5C6B78]">Pacientes indicados</p><p className="text-2xl font-semibold text-[#0B244C]" data-testid="indicacoes-total">{rows.length}</p></Panel>
         <Panel><p className="text-xs uppercase text-[#5C6B78]">Indicados em {year}</p><p className="text-2xl font-semibold text-[#0B244C]">{rows.filter((row) => clinicParts(row.createdAt).year === year).length}</p></Panel>

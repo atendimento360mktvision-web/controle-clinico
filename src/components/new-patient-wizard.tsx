@@ -18,7 +18,7 @@ export function NewPatientWizard() {
 
   return (
     <Modal label={step === 1 ? "Pesquisar Cadastro" : "Cadastrar Paciente"} fallbackHref="/pacientes" panelClassName="cadastro-modal">
-      <PageHeader title={step === 1 ? "Pesquisar Cadastro" : "Cadastrar Paciente"} />
+      <PageHeader icon={step === 1 ? "person_search" : "person_add"} title={step === 1 ? "Pesquisar Cadastro" : "Cadastrar Paciente"} />
       {step === 1 ? (
         <Panel>
           <p className="cadastro-alert"><span className="ms">info</span><span>Pesquise antes de cadastrar para evitar duplicidade.</span></p>

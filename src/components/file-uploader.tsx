@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FileInput } from "./file-input";
 
 export function FileUploader({ patientId, accept }: { patientId: string; accept: string }) {
   const router = useRouter();
@@ -27,7 +28,7 @@ export function FileUploader({ patientId, accept }: { patientId: string; accept:
         router.refresh();
       }}
     >
-      <input ref={input} type="file" name="file" accept={accept} data-testid="arquivo-input" className="text-sm" />
+      <FileInput ref={input} name="file" accept={accept} testId="arquivo-input" />
       <p className="text-xs text-[#5e6278]">Fotos (JPG, PNG, WEBP) ou PDF, até 2 MB.</p>
       <div>
         <button type="submit" disabled={state.pending} className="h-9 rounded-lg bg-[#0B4EA2] px-4 text-sm font-medium text-white disabled:opacity-60">

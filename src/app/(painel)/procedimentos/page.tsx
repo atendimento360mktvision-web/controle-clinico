@@ -46,7 +46,7 @@ export default async function ProceduresPage({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <PageHeader title="Procedimentos" description="Contratados, realizados, em aberto e aguardando aprovação." />
+      <PageHeader icon="medical_services" title="Procedimentos" description="Contratados, realizados, em aberto e aguardando aprovação." />
       <div className="co-tabs">
         {FILTERS.map(([value, label]) => (
           <Link prefetch={false} key={value} href={`/procedimentos?status=${value}`} className={status === value ? "is-on" : ""}>{label}</Link>

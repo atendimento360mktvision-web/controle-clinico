@@ -5,7 +5,7 @@ import { OnboardingForm } from "./onboarding-form";
 export default async function OnboardingPage() {
   const ctx = await getContext();
   if (!ctx) redirect("/entrar");
-  if (ctx.clinic?.onboardingDone) redirect("/");
+  if (ctx.clinic?.onboardingDone || ctx.role !== "administrador") redirect("/");
 
   const clinicName = ctx.clinic?.name ?? "";
 

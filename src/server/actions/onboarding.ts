@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
+import { SPECIALTIES } from "@/lib/constants";
 
 const ALLOWED_COLORS = [
   "#2267B8", "#1A56A0", "#0E7490", "#047857",
@@ -15,13 +16,15 @@ const ALLOWED_COLORS = [
 export async function saveOnboarding(formData: FormData) {
   const ctx = await getContext();
   if (!ctx?.clinic) redirect("/entrar");
+  // Só o administrador configura a clínica; os demais perfis seguem para o sistema.
+  if (ctx.role !== "administrador") redirect("/");
 
   const name = String(formData.get("clinicName") ?? "").trim();
   const color = String(formData.get("primaryColor") ?? "");
   const specialty = String(formData.get("specialty") ?? "").trim();
 
   if (!name || name.length < 2) return;
-  if (!specialty) return;
+  if (!(SPECIALTIES as readonly string[]).includes(specialty)) return;
 
   const logoFile = formData.get("logo") as File | null;
   let logo: string | undefined = undefined;
@@ -35,7 +38,9 @@ export async function saveOnboarding(formData: FormData) {
     .set({
       name,
       primaryColor: ALLOWED_COLORS.includes(color) ? color : "#2267B8",
-      specialties: [specialty],
+      // A principal vai na frente, sem apagar as especialidades que a clínica já tinha.
+      specialties: [specialty, ...ctx.clinic.specialties.filter((item) => item !== specialty)],
+      ...(specialty === "odontologia" ? { odontogramEnabled: true } : {}),
       onboardingDone: true,
       ...(logo ? { logo } : {}),
     })

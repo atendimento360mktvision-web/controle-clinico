@@ -9,6 +9,8 @@ import { addDaysISO, clinicInstant, clinicParts, todayISO } from "../src/lib/for
 import { makeCpf } from "../src/lib/rules";
 
 const DEMO_PASSWORD = "Horizonte-Demo-2026";
+// Na Vercel (produção e prévias) a demonstração nunca ganha a senha pública do README.
+if (process.env.VERCEL) process.env.SEED_SEM_SENHAS = "1";
 
 function at(offset: number, hour: number, minute = 0) {
   return clinicInstant(addDaysISO(todayISO(), offset), hour, minute);
@@ -62,7 +64,9 @@ async function seed() {
       updatedAt: now,
     })),
   );
-  await db.insert(schema.account).values(
+  // Em produção (SEED_SEM_SENHAS=1) os usuários fictícios existem só como equipe,
+  // sem senha: ninguém entra com a senha de demonstração que está no README.
+  if (!process.env.SEED_SEM_SENHAS) await db.insert(schema.account).values(
     users.map(([id]) => ({
       id: `acc_${id}`,
       accountId: id,
@@ -87,6 +91,7 @@ async function seed() {
       phone: "(19) 3200-1000",
       specialties: ["odontologia", "clinica_geral"],
       odontogramEnabled: true,
+      onboardingDone: true,
     },
     {
       id: "clinic_estetica",
@@ -94,8 +99,9 @@ async function seed() {
       name: "Clínica Horizonte Estética",
       city: "Campinas",
       phone: "(19) 3200-2000",
-      specialties: ["estetica"],
+      specialties: ["estetica_facial"],
       odontogramEnabled: false,
+      onboardingDone: true,
     },
   ]);
 
@@ -806,6 +812,50 @@ async function ensureLuiz() {
   console.log("Conta luizfellipe@horizonte.exemplo criada como administrador nas duas clínicas.");
 }
 
+/**
+ * Conta do dono da plataforma (OWNER_EMAIL / OWNER_NAME). Criada sem senha:
+ * o primeiro acesso é pelo "Esqueci minha senha", e quem define a senha é o dono.
+ * Fica como administrador das clínicas da demonstração; sem elas, ganha uma clínica própria.
+ */
+async function ensureOwner() {
+  const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
+  if (!email) return;
+  const name = process.env.OWNER_NAME?.trim() || email.split("@")[0];
+  const now = new Date();
+  let [owner] = await db.select().from(schema.user).where(eq(schema.user.email, email)).limit(1);
+  if (!owner) {
+    [owner] = await db.insert(schema.user).values({
+      id: `usr_${crypto.randomUUID()}`,
+      name,
+      email,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+    }).returning();
+    console.log(`Conta do dono criada: ${email}. Defina a senha em /esqueci-senha.`);
+  }
+  const demo = await db.select({ id: schema.clinics.id }).from(schema.clinics).where(eq(schema.clinics.organizationId, "org_horizonte"));
+  const memberships = await db.select().from(schema.clinicMembers).where(eq(schema.clinicMembers.userId, owner.id));
+  if (demo.length) {
+    for (const clinic of demo) {
+      const current = memberships.find((item) => item.clinicId === clinic.id);
+      if (!current) {
+        await db.insert(schema.clinicMembers).values({ id: `mem_${crypto.randomUUID()}`, clinicId: clinic.id, userId: owner.id, role: "administrador", active: true });
+      } else if (!current.active || current.role !== "administrador") {
+        await db.update(schema.clinicMembers).set({ role: "administrador", active: true }).where(eq(schema.clinicMembers.id, current.id));
+      }
+    }
+    console.log(`Dono ${email} é administrador das ${demo.length} clínicas da demonstração.`);
+  } else if (!memberships.length) {
+    const organizationId = `org_${crypto.randomUUID()}`;
+    const clinicId = `clinic_${crypto.randomUUID()}`;
+    await db.insert(schema.organizations).values({ id: organizationId, name: "Marketing Vision", createdAt: now });
+    await db.insert(schema.clinics).values({ id: clinicId, organizationId, name: "Clínica Marketing Vision", city: "Não informada", phone: "Não informado", specialties: ["clinica_geral"], odontogramEnabled: false, createdAt: now });
+    await db.insert(schema.clinicMembers).values({ id: `mem_${crypto.randomUUID()}`, clinicId, userId: owner.id, role: "administrador", active: true });
+    console.log(`Dono ${email} ganhou a clínica própria Clínica Marketing Vision.`);
+  }
+}
+
 async function main() {
   await migrate(db, { migrationsFolder: "./drizzle" });
   await sql.unsafe(
@@ -814,11 +864,26 @@ async function main() {
   const reset = process.argv.includes("--reset");
   if (reset) await resetData();
   const [row] = await db.select({ value: count() }).from(schema.organizations);
-  if ((row?.value ?? 0) === 0) {
+  const [clinicRow] = await db.select({ value: count() }).from(schema.clinics);
+  const [userRow] = await db.select({ value: count() }).from(schema.user);
+  console.log(`Banco: ${row?.value ?? 0} organização(ões), ${clinicRow?.value ?? 0} clínica(s), ${userRow?.value ?? 0} usuário(s).`);
+  if ((clinicRow?.value ?? 0) === 0 && ((row?.value ?? 0) > 0 || (userRow?.value ?? 0) > 0)) {
+    // Sobras de um seed ou cadastro que quebrou no meio (sem nenhuma clínica criada).
+    // Remove só a demonstração e as organizações vazias; contas de pessoas reais ficam.
+    console.log("Seed incompleto encontrado: limpando as sobras da demonstração.");
+    await sql.unsafe(`
+      DELETE FROM session WHERE user_id IN (SELECT id FROM "user" WHERE email LIKE '%@horizonte.exemplo');
+      DELETE FROM account WHERE user_id IN (SELECT id FROM "user" WHERE email LIKE '%@horizonte.exemplo');
+      DELETE FROM "user" WHERE email LIKE '%@horizonte.exemplo';
+      DELETE FROM organizations WHERE id NOT IN (SELECT organization_id FROM clinics);
+    `);
+  }
+  const [again] = await db.select({ value: count() }).from(schema.clinics);
+  if ((again?.value ?? 0) === 0) {
     await seed();
     console.log("Schema aplicado e dados fictícios carregados.");
   } else {
-    console.log("Schema aplicado. Seed ignorado porque já existe organização. Use --reset para recarregar a demonstração.");
+    console.log("Schema aplicado. Seed ignorado porque já existem clínicas. Use --reset para recarregar a demonstração.");
   }
   await seedFluxos();
   await sql.unsafe(`
@@ -828,7 +893,18 @@ async function main() {
     ON CONFLICT (clinic_id) DO NOTHING
   `);
   await sql.unsafe(`UPDATE patients SET chart_number = chart_from_id(id) WHERE chart_number IS NULL OR chart_number = '' OR chart_number = '000000'`);
+  if (process.env.SEED_SEM_SENHAS) {
+    // A senha de demonstração está no README de um repositório público: em produção ela não pode abrir conta nenhuma.
+    const removed = await sql.unsafe(`
+      DELETE FROM account
+      WHERE provider_id = 'credential'
+        AND user_id IN (SELECT id FROM "user" WHERE email LIKE '%@horizonte.exemplo' AND email <> 'luizfellipe@horizonte.exemplo')
+      RETURNING id
+    `);
+    if (removed.length) console.log(`Senha de demonstração desativada em ${removed.length} conta(s) fictícia(s).`);
+  }
   await ensureLuiz();
+  await ensureOwner();
   await sql.end();
 }
 

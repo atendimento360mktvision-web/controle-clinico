@@ -12,7 +12,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   const roomMessages = messages.filter((message) => message.room === sala);
   return (
     <div>
-      <PageHeader title="Comunicação Interna" description="Chat da equipe. O WhatsApp dos pacientes continua desacoplado e não envia mensagem." />
+      <PageHeader icon="forum" title="Comunicação Interna" description="Chat da equipe. O WhatsApp dos pacientes continua desacoplado e não envia mensagem." />
       <div className="co-tabs">
         <a href="/conversas" className={sala === "administrativo" ? "is-on" : ""}>Administrativo</a>
         <a href="/conversas?sala=corpo_clinico" className={sala === "corpo_clinico" ? "is-on" : ""}>Corpo Clínico</a>

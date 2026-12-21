@@ -20,7 +20,7 @@ export default async function PainelLayout({ children }: { children: React.React
     .limit(1);
   const pathname = (await headers()).get("x-pathname") ?? "/";
   if (account?.mustChangePassword && pathname !== "/conta") redirect("/conta?troca=1");
-  if (ctx.clinic && !ctx.clinic.onboardingDone && pathname !== "/onboarding") redirect("/onboarding");
+  if (ctx.clinic && !ctx.clinic.onboardingDone && ctx.role === "administrador" && pathname !== "/onboarding") redirect("/onboarding");
   if (!ctx.clinic || !ctx.role) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#F2F3F5] p-6">

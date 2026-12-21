@@ -22,7 +22,7 @@ export default async function BudgetDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div>
-      <PageHeader title={`Orçamento #${budget.number}`} description={patient?.fullName}>
+      <PageHeader icon="request_quote" title={`Orçamento #${budget.number}`} description={patient?.fullName}>
         <StatusBadge value={budget.status} />
       </PageHeader>
       {budget.status === "em_aberto" || budget.status === "aguardando_aprovacao" ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clinicParts, toDateTimeLocal } from "@/lib/format";
 import { APPOINTMENT_TYPE_LABEL, APPOINTMENT_TYPES } from "@/lib/constants";
@@ -135,6 +135,8 @@ export function AgendaBoard({
   const [grade, setGrade] = useState<"detalhado" | "simples">("detalhado");
   const [mapa, setMapa] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
+  // Em telas largas o painel com o mini calendário e os profissionais já abre aberto.
+  useEffect(() => { if (window.innerWidth >= 1360) setSideOpen(true); }, []);
   const [filterSheet, setFilterSheet] = useState(false);
   // No celular o mini calendário abre numa folha sobre a tela, em vez de ocupar a lateral.
   const [dateSheet, setDateSheet] = useState(false);
@@ -370,7 +372,7 @@ export function AgendaBoard({
           <button type="button" aria-label="Atualizar" title="Atualizar" onClick={() => router.refresh()}><span className="ms">refresh</span></button>
           <button type="button" aria-label="Modo janela" title="Modo janela" onClick={() => document.documentElement.classList.toggle("is-window")}><span className="ms">open_in_full</span></button>
         </div>
-        <button type="button" className="gcal-create" onClick={() => { const slot = nextFree(day, personId); openSlot(slot.iso, slot.start, personId !== "todos" ? personId : professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30); }}>
+        <button type="button" className="gcal-create" aria-label="Criar novo agendamento" title="Criar novo agendamento" onClick={() => { const slot = nextFree(day, personId); openSlot(slot.iso, slot.start, personId !== "todos" ? personId : professionals[0]?.id ?? "", rooms[0]?.id ?? "", 30); }}>
           <span className="ms">add</span> Criar
         </button>
       </header>
@@ -614,7 +616,8 @@ export function AgendaBoard({
                           <button
                             key={event.id}
                             type="button"
-                            className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""}`}
+                            className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""} ${height < 44 ? "is-short" : ""}`}
+                            data-status={isBlock ? undefined : event.status}
                             style={cardStyle}
                             onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}
                             onMouseEnter={(hover) => setTip({
@@ -631,7 +634,7 @@ export function AgendaBoard({
                           >
                             <strong>{event.type === "compromisso" ? (event.notes || "Compromisso") : event.patientName}</strong>
                             {grade === "detalhado" ? <em>{event.allDay ? "Dia todo" : `${clock(event.startMin).replace(/^0/, "")} – ${clock(event.endMin).replace(/^0/, "")}`}</em> : null}
-                            {grade === "detalhado" && event.phone && event.type !== "compromisso" ? <em>{event.phone}</em> : null}
+                            {grade === "detalhado" && event.phone && event.type !== "compromisso" ? <em className="ag202-phone">{event.phone}</em> : null}
                             {grade === "detalhado" && !isBlock ? <b className={`ag202-sbadge ag202-sbadge-${event.status}`}>{STATUS_LABEL[event.status] ?? ""}</b> : null}
                             <span className="ag202-more" aria-hidden="true">⋮</span>
                           </button>

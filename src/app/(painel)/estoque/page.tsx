@@ -11,7 +11,7 @@ export default async function StockPage() {
   const bundle = await loadBundle(ctx.clinic.id);
   return (
     <div>
-      <PageHeader title="Estoque" description="Controle básico de saldo. Compras, lotes e fornecedores ficam na fase 2." />
+      <PageHeader icon="inventory" title="Estoque" description="Controle básico de saldo. Compras, lotes e fornecedores ficam na fase 2." />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid gap-3">
           {bundle.stock.map((item) => (

@@ -159,10 +159,10 @@ export async function PatientDirectory({
 
   return (
     <div>
-      <PageHeader title={<><span className="ms">folder_shared</span> Prontuários</>}>
+      <PageHeader icon="folder_shared" title="Prontuários">
         <ScreenTools help="Ambiente 301. A coluna à esquerda escolhe a pesquisa simples, a avançada ou a letra." />
       </PageHeader>
-      <Button render={<Link prefetch={false} href="/pacientes/novo" />} className="mb-3 h-9 border border-[#d9dadf] bg-white text-[#0B244C] hover:bg-white">
+      <Button nativeButton={false} render={<Link prefetch={false} href="/pacientes/novo" />} className="mb-3 h-9 border border-[#d9dadf] bg-white text-[#0B244C] hover:bg-white">
         Cadastrar Paciente
       </Button>
       <div className="co-tabs">
@@ -170,7 +170,11 @@ export async function PatientDirectory({
         <Link prefetch={false} href={href({ aba: "aniversariantes" })} className={aba === "aniversariantes" ? "is-on" : ""}>Aniversariantes</Link>
         <Link prefetch={false} href={href({ aba: "lgpd" })} className={aba === "lgpd" ? "is-on" : ""}>LGPD</Link>
         <Link prefetch={false} href={href({ aba: "questionarios" })} className={aba === "questionarios" ? "is-on" : ""}>Questionários</Link>
-        <span className="is-locked" title="Somente Usuário Administrador">Integrações</span>
+        {ctx.role === "administrador" ? (
+          <Link prefetch={false} href="/em-breve?titulo=Integrações">Integrações</Link>
+        ) : (
+          <span className="is-locked" title="Somente Usuário Administrador">Integrações</span>
+        )}
       </div>
       {aba === "aniversariantes" ? (
         <Panel>

@@ -23,7 +23,7 @@ export default async function NegociosPage({ searchParams }: { searchParams: Pro
   const deals = await db.select().from(schema.deals).where(eq(schema.deals.clinicId, ctx.clinic.id)).orderBy(desc(schema.deals.updatedAt));
   return (
     <div>
-      <PageHeader title="Gestão de Negócios" description="Do primeiro contato ao fechamento. Arraste o cartão para mudar a fase.">
+      <PageHeader icon="handshake" title="Gestão de Negócios" description="Do primeiro contato ao fechamento. Arraste o cartão para mudar a fase.">
         <ScreenTools help="Abordagem, sondagem, apresentação, negociação e fechado. O rodapé soma os ativos." />
       </PageHeader>
       <div className="co-tabs">

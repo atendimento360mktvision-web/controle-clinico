@@ -1,0 +1,220 @@
+/* =====================================================================
+   Correções de acabamento (dez/2026). Carregado depois de redesign.css.
+   Cada bloco corrige um defeito visto na revisão tela a tela.
+   ===================================================================== */
+
+/* 1. Menu recolhido: o botão de expandir sumia junto com o logo e o menu
+      ficava preso só com os ícones dos módulos. */
+.co-menu.is-collapsed .co-logo {
+  display: flex !important;
+  justify-content: center !important;
+  padding: 12px 0 8px !important;
+  border-bottom: none !important;
+  margin-bottom: 0 !important;
+}
+.co-menu.is-collapsed .co-logo > *:not(.co-menu-toggle) { display: none !important; }
+.co-menu .co-menu-toggle {
+  color: var(--t-3, #64748b) !important;
+  border-radius: 8px !important;
+}
+.co-menu .co-menu-toggle:hover {
+  color: var(--t-1, #0f172a) !important;
+  background: var(--s-hover, #eef2f7) !important;
+}
+.co-menu.is-collapsed .co-menu-toggle { margin: 0 !important; }
+.co-menu.is-collapsed .co-modules { border-bottom: none !important; }
+
+/* 2. Avatar: iniciais azuis sobre fundo azul ficavam invisíveis. */
+.co-top .co-avatar-btn,
+.co-avatar-head .co-avatar-btn {
+  color: #fff !important;
+  background: var(--brand, #2267b8) !important;
+  font-size: 13px !important;
+  letter-spacing: .02em;
+}
+
+/* 3. Telas simples (estoque, metas, contratos...) encostavam o texto na borda
+      do painel e o canto arredondado cortava a primeira letra. */
+.co-stage > div:not([class]) { padding: 20px 24px 24px; }
+.co-stage .co-title .ms { font-size: 22px; color: var(--brand, #2267b8); }
+@media (max-width: 980px) {
+  .co-stage > div:not([class]) { padding: 14px 12px 18px; }
+}
+
+/* 4. Agenda: nome e horário encolhiam até sumir (itens flex com overflow
+      hidden) e só o selo de status aparecia no cartão. */
+.ag202-card > strong,
+.ag202-card > em,
+.ag202-card > b { flex-shrink: 0 !important; }
+.ag202-card.is-short {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.ag202-card.is-short > strong { width: auto !important; flex: 1 1 auto; min-width: 0; flex-shrink: 1 !important; }
+.ag202-card.is-short > em { width: auto !important; flex: 0 0 auto; opacity: .85; }
+.ag202-card.is-short > em.ag202-phone,
+.ag202-card.is-short > b.ag202-sbadge { display: none !important; }
+.ag202-card.is-short::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-dot, transparent);
+}
+.ag202-card[data-status="confirmado"],
+.ag202-card[data-status="chegou"] { --status-dot: #16a34a; }
+.ag202-card[data-status="pendente"],
+.ag202-card[data-status="agendado"] { --status-dot: #d97706; }
+.ag202-card[data-status="em_atendimento"] { --status-dot: #0891b2; }
+.ag202-card[data-status="concluido"] { --status-dot: #2563eb; }
+.ag202-card[data-status="faltou"],
+.ag202-card[data-status="cancelado"] { --status-dot: #dc2626; }
+
+/* 5. Campo de arquivo nativo ("Choose File / No file chosen") virou botão do sistema. */
+.co-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.co-file input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.co-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid #c9d0d6;
+  background: #fff;
+  color: #173942;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.co-file-btn:hover { border-color: var(--brand, #2267b8); color: var(--brand, #2267b8); }
+.co-file input[type="file"]:focus-visible + .co-file-btn { outline: 2px solid var(--brand, #2267b8); outline-offset: 2px; }
+.co-file-btn .ms { font-size: 18px; }
+.co-file-name { font-size: 13px; color: #5c6b78; }
+
+/* 6. Onboarding: com rótulo em duas linhas o ícone subia e saía da linha dos outros. */
+.onboarding-specialty-card {
+  justify-content: flex-start !important;
+  min-height: 84px;
+  padding-top: 14px !important;
+}
+.onboarding-specialty-card .ms { line-height: 1; }
+
+/* 7. Agenda, painel lateral recolhido: o painel continuava com 232px dentro de uma
+      coluna de 48px, então o botão de expandir e os ícones ficavam fora da área
+      visível e sobrava só um quadrado vazio. */
+@media (min-width: 981px) {
+  .ag202-side.is-collapsed {
+    width: 48px !important;
+    padding: 10px 6px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .ag202-side.is-collapsed > button {
+    width: 36px !important;
+    height: 36px !important;
+    min-height: 36px;
+    padding: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+    font-size: 0 !important;
+    border-radius: 10px !important;
+  }
+  .ag202-side.is-collapsed > button .ms { font-size: 20px !important; }
+  .ag202-side.is-collapsed > button.person i { width: 28px !important; height: 28px !important; font-size: 12px !important; }
+  .ag202-side.is-collapsed > button.person > span,
+  .ag202-side.is-collapsed > button.person > em { display: none !important; }
+  .ag202-side-toggle .ms { font-size: 20px !important; }
+}
+
+/* 8. Rodapé do menu lateral: ficava escuro (resto do visual antigo) e o link
+      "Aprendizado & Suporte" era cortado no fim da tela. */
+.co-menu .co-menu-foot {
+  background: transparent !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px !important;
+  padding: 12px 14px 14px !important;
+  height: auto !important;
+}
+.co-menu.is-collapsed .co-menu-foot { display: none !important; }
+.co-menu .co-menu-foot > div { display: grid; gap: 1px; }
+.co-menu .co-menu-foot > div span { color: var(--t-3, #64748b) !important; }
+.co-menu .co-menu-foot .co-foot-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line, #e2e8f0);
+  display: grid !important;
+  place-items: center !important;
+  color: var(--t-2, #334155) !important;
+}
+.co-menu .co-menu-foot .co-foot-icon .ms { font-size: 18px; }
+.co-menu .co-menu-foot > a:not(.co-foot-icon) { grid-column: 1 / -1; font-size: 12px !important; }
+
+/* 9. Barra da agenda: o botão Criar caía sozinho numa segunda linha à esquerda. */
+@media (min-width: 981px) {
+  .gcal-bar { flex-wrap: wrap; row-gap: 8px; }
+  .gcal-bar .gcal-create { margin-left: auto; }
+}
+
+/* 10. Mini calendário da agenda: o estilo dos botões do painel (padding largo)
+       vazava para os dias e para as setas do mês; o sábado e as setas ficavam
+       fora do painel. */
+.ag202-side .gcal-mini { width: 100%; box-sizing: border-box; }
+.ag202-side .gcal-mini button {
+  padding: 0 !important;
+  min-width: 0 !important;
+  font-size: 11.5px !important;
+  border-radius: 50% !important;
+}
+.ag202-side .gcal-mini-head button { width: 26px !important; height: 26px !important; flex: 0 0 26px; }
+.ag202-side .gcal-mini-head .ms { font-size: 17px !important; }
+.ag202-side .gcal-mini-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+.ag202-side:not(.is-collapsed) > .ag202-side-toggle { align-self: flex-end; margin-left: auto; display: grid !important; place-items: center; width: 30px; height: 30px; padding: 0 !important; }
+
+/* Título da agenda menor em telas médias, para o Criar caber na mesma linha. */
+@media (min-width: 981px) and (max-width: 1599px) {
+  .gcal-period { font-size: 18px !important; }
+  .gcal-period em { display: none !important; }
+}
+
+/* 11. Agenda no celular: o encaixe da rolagem prendia a primeira coluna embaixo
+       da coluna fixa das horas e cortava o começo dos nomes. */
+@media (max-width: 980px) {
+  .ag202-scroll { scroll-padding-left: 64px; scroll-padding-inline-start: 64px; }
+}
+
+/* 12. Prontuário em janela: o X do modal ficava por cima do botão "Fechar" da barra. */
+.chart-float > .app-modal-x { display: none !important; }
+
+/* 13. Página pública de horários livres: título e dias sem hierarquia visual. */
+.public-schedule > h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: #173942;
+  margin-bottom: 4px;
+}
+.public-schedule > p { color: #5c6b78; margin-bottom: 16px; }
+.public-schedule section > h2,
+.public-schedule section > strong:first-child { display: block; font-size: 15px; font-weight: 700; color: #173942; margin-bottom: 6px; }

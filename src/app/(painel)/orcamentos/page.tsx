@@ -42,8 +42,8 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <PageHeader title="Orçamentos" description="Em aberto, aguardando aprovação, contratados e realizados.">
-        <Button render={<Link prefetch={false} href="/orcamentos/novo" />} className="h-9 bg-[#0F4A9A]">Novo orçamento</Button>
+      <PageHeader icon="request_quote" title="Orçamentos" description="Em aberto, aguardando aprovação, contratados e realizados.">
+        <Button nativeButton={false} render={<Link prefetch={false} href="/orcamentos/novo" />} className="h-9 bg-[#0F4A9A]">Novo orçamento</Button>
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map(([value, label]) => (

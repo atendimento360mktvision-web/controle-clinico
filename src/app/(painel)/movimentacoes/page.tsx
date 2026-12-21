@@ -47,7 +47,7 @@ export default async function MovimentacoesPage({ searchParams }: { searchParams
 
   return (
     <div>
-      <PageHeader title="Movimentações" description="Atendimentos, orçamentos e contratos, por dia ou mês." />
+      <PageHeader icon="swap_horiz" title="Movimentações" description="Atendimentos, orçamentos e contratos, por dia ou mês." />
       <div className="co-tabs">
         <Link prefetch={false} href={`/movimentacoes?de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "atendimentos" ? "is-on" : ""}>Atendimentos</Link>
         <Link prefetch={false} href={`/movimentacoes?aba=orcamentos&de=${de}&ate=${ate}&grupo=${grupo}&profissional=${profissional}`} className={aba === "orcamentos" ? "is-on" : ""}>Orçamentos</Link>

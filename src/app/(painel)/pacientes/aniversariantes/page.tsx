@@ -19,7 +19,7 @@ export default async function BirthdaysPage() {
 
   return (
     <div>
-      <PageHeader title="Aniversariantes" description="Pacientes que fazem aniversário neste mês." />
+      <PageHeader icon="cake" title="Aniversariantes" description="Pacientes que fazem aniversário neste mês." />
       {rows.length === 0 ? (
         <EmptyState title="Nenhum aniversariante" body="Não há nascimentos cadastrados neste mês." />
       ) : (

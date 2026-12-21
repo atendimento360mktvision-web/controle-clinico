@@ -1,3 +1,4 @@
+import { FileInput } from "@/components/file-input";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getContext } from "@/lib/context";
@@ -45,7 +46,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const matches = (value: string) => !query || value.toLowerCase().includes(query);
   return (
     <div>
-      <PageHeader title="Administração" description="Unidades, profissionais, salas, perfis e tabelas da clínica." />
+      <PageHeader icon="settings" title="Administração" description="Unidades, profissionais, salas, perfis e tabelas da clínica." />
       <form className="mb-3"><input name="q" defaultValue={params.q ?? ""} placeholder="Buscar" className={controlClass} /><input type="hidden" name="aba" value={aba} /></form>
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map(([id, label]) => (
@@ -97,7 +98,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </label>
                   </div>
                 ) : null}
-                <input type="file" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="text-sm" />
+                <FileInput name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" label="Escolher logo" />
                 <p className="mt-1 text-xs text-[#5C6B78]">PNG, JPG, SVG ou WebP · máx. 512 KB · preferencialmente fundo transparente</p>
               </Field>
             </ActionForm>

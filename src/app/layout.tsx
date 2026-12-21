@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import "./co.css";
 import "./redesign.css";
+import "./fixes.css";
 
 const inter = Inter({
   subsets: ["latin"],

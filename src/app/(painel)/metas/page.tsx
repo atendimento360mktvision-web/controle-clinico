@@ -38,7 +38,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
   const [year, mon] = month.split("-").map(Number);
   return (
     <div>
-      <PageHeader title="Metas" description="Metas do mês e quanto já foi realizado. Os números vêm do financeiro, contratos, cadastros e agenda." />
+      <PageHeader icon="trending_up" title="Metas" description="Metas do mês e quanto já foi realizado. Os números vêm do financeiro, contratos, cadastros e agenda." />
       <div className="mb-4 flex items-center gap-3 text-sm">
         <Link prefetch={false} href={`/metas?mes=${shiftMonth(month, -1)}`} className="co-btn ghost">‹ Anterior</Link>
         <strong className="text-[#0B244C]">{MONTHS[mon - 1]} {year}</strong>

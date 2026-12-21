@@ -75,7 +75,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <PageHeader title="Gestão Financeira" description="Contas a receber, contas a pagar e caixa da clínica." />
+      <PageHeader icon="account_balance_wallet" title="Gestão Financeira" description="Contas a receber, contas a pagar e caixa da clínica." />
       <div className="co-tabs">
         {tab("receber", "Contas a Receber")}
         {tab("pagar", "Contas a Pagar")}

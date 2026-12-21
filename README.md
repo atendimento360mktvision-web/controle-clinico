@@ -41,6 +41,16 @@ A senha não aparece na tela de login. A tela inicial também cria conta e redef
 
 Os pacientes, telefones, CPFs e a clínica Rede Horizonte são fictícios.
 
+## Conta do dono e banco na Vercel
+
+O `npm run build` roda antes `scripts/vercel-db.ts`. Na Vercel ele aplica as migrações pendentes, repara um seed que tenha quebrado no meio e, se o banco não tiver nenhuma clínica, carrega a demonstração **sem a senha pública** (os usuários fictícios existem só como equipe). Em produção a senha de demonstração do README não abre nenhuma conta.
+
+Com `OWNER_EMAIL` e `OWNER_NAME` definidos na Vercel, o build garante a conta do dono como administrador das clínicas da demonstração (ou de uma clínica própria, se não houver demonstração). A conta nasce sem senha: o primeiro acesso é por **Esqueci minha senha** em `/esqueci-senha`. Sem `RESEND_API_KEY`, o link aparece no log da função na Vercel (`[redefinicao] ... link para ...`).
+
+## Ícones
+
+Os ícones vêm de um subconjunto da Material Symbols Outlined em `public/fonts`. Para usar um ícone novo, escreva o nome dele no código e rode `npm run icons` (precisa de `python3 -m pip install fonttools brotli`). O script monta a fonte a partir do pacote `material-symbols` do npm, sem depender do Google Fonts, e mantém o eixo FILL.
+
 ## Testes
 
 ```bash

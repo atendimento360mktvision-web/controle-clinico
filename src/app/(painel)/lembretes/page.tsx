@@ -28,7 +28,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
   });
   return (
     <div>
-      <PageHeader title="Lembretes e mensagens" description="O WhatsApp está desacoplado. O provedor mock registra a mensagem e não envia nada." />
+      <PageHeader icon="notifications" title="Lembretes e mensagens" description="O WhatsApp está desacoplado. O provedor mock registra a mensagem e não envia nada." />
       <div className="co-tabs">
         <Link prefetch={false} href="/lembretes" className={aba === "lembretes" ? "is-on" : ""}>Lembretes</Link>
         <Link prefetch={false} href="/lembretes?aba=mensagens" className={aba === "mensagens" ? "is-on" : ""}>Mensagens</Link>

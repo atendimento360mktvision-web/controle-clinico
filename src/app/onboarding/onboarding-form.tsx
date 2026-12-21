@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { saveOnboarding } from "@/server/actions/onboarding";
+import { FileInput } from "@/components/file-input";
 
 const SPECIALTIES = [
-  { value: "clinica_geral", label: "Clínica Geral", icon: "local_hospital" },
+  { value: "clinica_geral", label: "Clínica Geral", icon: "stethoscope" },
   { value: "estetica_facial", label: "Estética Facial", icon: "face_retouching_natural" },
-  { value: "odontologia", label: "Odontologia", icon: "stethoscope" },
+  { value: "odontologia", label: "Odontologia", icon: "dentistry" },
   { value: "dermatologia", label: "Dermatologia", icon: "dermatology" },
   { value: "nutricao", label: "Nutrição", icon: "nutrition" },
   { value: "psicologia", label: "Psicologia", icon: "psychology" },
@@ -127,7 +128,7 @@ export function OnboardingForm({ clinicName }: { clinicName: string }) {
         {logoPreview ? (
           <img src={logoPreview} alt="Preview" className="mb-2 h-14 max-w-[180px] rounded object-contain border border-[#D0D7DE] p-1" />
         ) : null}
-        <input type="file" name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={handleLogo} className="text-sm" />
+        <FileInput name="logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" label="Escolher logo" onChange={handleLogo} />
         <p className="text-xs text-[#5C6B78]">PNG, JPG, SVG ou WebP · máx. 512 KB · preferencialmente fundo transparente</p>
       </div>
 

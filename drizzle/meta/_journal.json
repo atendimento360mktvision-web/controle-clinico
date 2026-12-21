@@ -169,6 +169,27 @@
       "when": 1795492000000,
       "tag": "0023_metas",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795578400000,
+      "tag": "0024_onboarding",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795664800000,
+      "tag": "0025_clinic_logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795751200000,
+      "tag": "0026_onboarding_existentes",
+      "breakpoints": true
     }
   ]
 }

@@ -29,7 +29,7 @@ export default async function InsurancePage({ searchParams }: { searchParams: Pr
   const priceOf = new Map(prices.filter((row) => row.insuranceId === selected?.id).map((row) => [row.catalogId, row.priceCents]));
   return (
     <div>
-      <PageHeader title="Controle de Convênios" description="Cadastro de convênios, tabela de preços por procedimento e pacientes vinculados. O orçamento usa o preço do convênio do paciente." />
+      <PageHeader icon="health_and_safety" title="Controle de Convênios" description="Cadastro de convênios, tabela de preços por procedimento e pacientes vinculados. O orçamento usa o preço do convênio do paciente." />
       <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
           <Panel>
