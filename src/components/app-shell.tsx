@@ -266,7 +266,7 @@ export function AppShell({
           </div>
           <Link prefetch={false} href="/em-breve?titulo=Conectar TV ou Totem" className="co-foot-icon" title="Conectar TV ou Totem" aria-label="Conectar TV ou Totem"><span className="ms">tv</span></Link>
           <Link prefetch={false} href="/em-breve?titulo=Botão de Pânico" className="co-foot-icon" title="Botão de Pânico" aria-label="Botão de Pânico"><span className="ms">sos</span></Link>
-          <Link prefetch={false} href="/em-breve?titulo=Aprendizado e Suporte">Aprendizado & Suporte</Link>
+          <Link prefetch={false} href="/aprendizado">Aprendizado & Suporte</Link>
         </div>
       </aside>
       <div className="co-workspace">
@@ -327,7 +327,7 @@ export function AppShell({
                   <Link prefetch={false} href="/conta" onClick={() => setAvatarOpen(false)}><span className="ms">badge</span> Meu perfil</Link>
                   <Link prefetch={false} href="/admin?aba=equipe" onClick={() => setAvatarOpen(false)}><span className="ms">groups</span> Usuários da clínica</Link>
                   <Link prefetch={false} href="/agenda" onClick={() => setAvatarOpen(false)}><span className="ms">calendar_month</span> Agenda Pessoal</Link>
-                  <Link prefetch={false} href="/em-breve?titulo=Aprendizado e Suporte" onClick={() => setAvatarOpen(false)}><span className="ms">school</span> Aprendizado & Suporte</Link>
+                  <Link prefetch={false} href="/aprendizado" onClick={() => setAvatarOpen(false)}><span className="ms">school</span> Aprendizado & Suporte</Link>
                   <Link prefetch={false} href="/lembretes" onClick={() => setAvatarOpen(false)}><span className="ms">notifications</span> Lembretes & Mensagens</Link>
                   <Link prefetch={false} href="/indicacoes" onClick={() => setAvatarOpen(false)}><span className="ms">redeem</span> Indicações & Bônus</Link>
                   <Link prefetch={false} href="/admin?aba=auditoria" onClick={() => setAvatarOpen(false)}><span className="ms">history</span> Log de Atualizações</Link>
