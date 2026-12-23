@@ -95,8 +95,10 @@ export async function saveCatalog(formData: FormData): Promise<ActionResult> {
   if (isGenericProcedureName(name)) {
     return { ok: false, error: "Não cadastre procedimento com nome genérico." };
   }
-  const price = parseMoneyToCents(str(formData, "priceReais"));
-  if (!price) return { ok: false, error: "Informe o preço." };
+  // Preço em branco vale como "a definir": cirurgias costumam ter o valor fechado no orçamento.
+  const priceText = str(formData, "priceReais");
+  const price = priceText ? parseMoneyToCents(priceText) : 0;
+  if (priceText && !price) return { ok: false, error: "Preço inválido." };
   const id = crypto.randomUUID();
   await db.insert(schema.catalogItems).values({
     id,
@@ -104,7 +106,7 @@ export async function saveCatalog(formData: FormData): Promise<ActionResult> {
     name,
     specialty: str(formData, "specialty") || "outra",
     requiresRegion: formData.get("requiresRegion") === "on",
-    priceCents: price,
+    priceCents: price ?? 0,
     durationMin: Number(str(formData, "durationMin") || 30),
     active: true,
   });
@@ -371,14 +373,16 @@ export async function saveCatalogRecord(formData: FormData): Promise<ActionResul
   if (!access.ctx?.clinic) return { ok: false, error: access.error ?? "Sem permissão." };
   const name = str(formData, "name");
   if (isGenericProcedureName(name)) return { ok: false, error: "Não cadastre procedimento com nome genérico." };
-  const price = parseMoneyToCents(str(formData, "priceReais"));
-  if (!price) return { ok: false, error: "Informe o preço." };
+  // Preço em branco vale como "a definir": cirurgias costumam ter o valor fechado no orçamento.
+  const priceText = str(formData, "priceReais");
+  const price = priceText ? parseMoneyToCents(priceText) : 0;
+  if (priceText && !price) return { ok: false, error: "Preço inválido." };
   const id = str(formData, "id") || crypto.randomUUID();
   const values = {
     name,
     specialty: str(formData, "specialty") || "outra",
     requiresRegion: formData.get("requiresRegion") === "on",
-    priceCents: price,
+    priceCents: price ?? 0,
     durationMin: Number(str(formData, "durationMin") || 30),
     active: formData.get("active") === "on",
   };

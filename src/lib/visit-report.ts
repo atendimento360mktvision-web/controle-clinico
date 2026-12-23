@@ -41,7 +41,7 @@ function brDateToISO(value: string) {
 }
 
 /** Nome próprio com a primeira letra de cada palavra em maiúscula (preposições em minúscula). */
-function tidyName(value: string) {
+export function tidyName(value: string) {
   const small = new Set(["da", "de", "do", "das", "dos", "e"]);
   return value
     .toLowerCase()
@@ -51,15 +51,31 @@ function tidyName(value: string) {
     .join(" ");
 }
 
-/** "R/CI" vira ["R", "CI"]; "A/I" é uma sigla só e fica inteira. */
+/**
+ * "R/CI" vira ["R", "CI"]. Fica inteira a sigla "A/I" e qualquer combinação
+ * que a clínica descreveu por inteiro (ex.: "C/CI=Consulta cirúrgica").
+ */
 const WHOLE_CODES = ["A/I"];
-function splitCodes(value: string) {
+function splitCodes(value: string, labels: Labels) {
   const upper = value.toUpperCase().replace(/\s+/g, "");
-  if (WHOLE_CODES.includes(upper)) return [upper];
+  if (WHOLE_CODES.includes(upper) || labels[upper]) return [upper];
   return upper.split("/").filter(Boolean);
 }
 
-export function parseVisitReport(xml: string): { rows: VisitRow[]; totalCents: number | null; errors: string[] } {
+export type Labels = Record<string, string>;
+
+/** Lê "R=Retorno; C=Consulta" (separado por ponto e vírgula ou quebra de linha). */
+export function parseLabels(value: string | null | undefined): Labels {
+  const labels: Labels = {};
+  for (const part of (value ?? "").split(/[;\n]/)) {
+    const [code, ...rest] = part.split("=");
+    const label = rest.join("=").trim();
+    if (code?.trim() && label) labels[code.trim().toUpperCase().replace(/\s+/g, "")] = label;
+  }
+  return labels;
+}
+
+export function parseVisitReport(xml: string, labels: Labels = {}): { rows: VisitRow[]; totalCents: number | null; errors: string[] } {
   if (!/<NewDataSet[\s>]/.test(xml)) return { rows: [], totalCents: null, errors: ["O arquivo não é o relatório de visitas em XML."] };
   const rows: VisitRow[] = [];
   const errors: string[] = [];
@@ -89,7 +105,7 @@ export function parseVisitReport(xml: string): { rows: VisitRow[]; totalCents: n
       time,
       dueCents: moneyToCents(cell.VlrPagar),
       paidCents: moneyToCents(cell.VlrPago),
-      codes: splitCodes(cell.Atendimento),
+      codes: splitCodes(cell.Atendimento, labels),
       rawCode: cell.Atendimento.toUpperCase(),
       city: cell.Cidade.replace(/\s+/g, " ").trim(),
     });
@@ -103,13 +119,15 @@ export const REPORT_CODE_LABEL: Record<string, string> = {
   C: "Consulta",
 };
 
-export function codeLabel(code: string) {
-  return REPORT_CODE_LABEL[code] ?? code;
+export function codeLabel(code: string, labels: Labels = {}) {
+  return labels[code] ?? REPORT_CODE_LABEL[code] ?? code;
 }
 
-/** Tipo de visita do sistema a partir da primeira sigla do atendimento. */
-export function visitKindFor(codes: string[]) {
-  if (codes.includes("C")) return "avaliacao_clinico";
-  if (codes[0] === "R") return "avulso_retorno";
+/** Tipo de visita do sistema a partir das siglas (ou do nome que a clínica deu a elas). */
+export function visitKindFor(codes: string[], labels: Labels = {}) {
+  const names = codes.map((code) => codeLabel(code, labels).toLowerCase());
+  if (codes.includes("C") || names.some((name) => name.startsWith("consulta"))) return "avaliacao_clinico";
+  if (codes[0] === "R" || names[0]?.startsWith("retorno")) return "avulso_retorno";
+  if (names.some((name) => name.startsWith("cirurgia"))) return "procedimento_cirurgico";
   return "avulso_outros";
 }

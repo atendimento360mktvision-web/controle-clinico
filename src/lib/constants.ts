@@ -26,6 +26,8 @@ export const SPECIALTIES = [
   "nutricao",
   "psicologia",
   "fisioterapia",
+  "otorrinolaringologia",
+  "fonoaudiologia",
   "outra",
 ] as const;
 
@@ -39,6 +41,8 @@ export const SPECIALTY_LABEL: Record<Specialty, string> = {
   nutricao: "Nutrição",
   psicologia: "Psicologia",
   fisioterapia: "Fisioterapia",
+  otorrinolaringologia: "Otorrinolaringologia",
+  fonoaudiologia: "Fonoaudiologia",
   outra: "Outra especialidade",
 };
 

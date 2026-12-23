@@ -21,10 +21,11 @@ const CATEGORIES = [
   ["impostos", "Impostos"],
   ["servicos", "Serviços e contas"],
   ["marketing", "Marketing"],
+  ["cirurgias", "Hospital e anestesia"],
   ["outros", "Outros"],
 ] as const;
 const CATEGORY = new Map<string, string>(CATEGORIES);
-const METHODS = [["pix", "Pix"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão"], ["boleto", "Boleto"], ["transferencia", "Transferência"]] as const;
+const METHODS = [["pix", "Pix"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão"], ["boleto", "Boleto"], ["transferencia", "Transferência"], ["nao_informado", "Não informada"]] as const;
 
 type Aba = "receber" | "pagar" | "caixa";
 

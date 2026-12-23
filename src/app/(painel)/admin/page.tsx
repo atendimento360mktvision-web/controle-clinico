@@ -8,7 +8,8 @@ import { ROLE_LABEL, ROLES, SPECIALTIES, SPECIALTY_LABEL } from "@/lib/constants
 import { formatDateTime } from "@/lib/format";
 import { saveCatalogRecord, saveListItem, saveMember, saveProfessional, saveRoomRecord, saveUnit, setMemberPassword, updateClinic, updateMember } from "@/server/actions/admin";
 import { ActionForm } from "@/components/action-form";
-import { importVisitReport } from "@/server/actions/import";
+import { importMonthlySheet, importVisitReport } from "@/server/actions/import";
+import { MONTHS_PT } from "@/lib/monthly-sheet";
 import { Field, PageHeader, Panel, controlClass } from "@/components/fields";
 
 const LIST_KINDS = [
@@ -271,7 +272,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       <ActionForm action={saveCatalogRecord} submitLabel="Salvar">
                         <input type="hidden" name="id" value={item.id} />
                         <input name="name" defaultValue={item.name} className={controlClass} />
-                        <input name="priceReais" defaultValue={(item.priceCents / 100).toFixed(2)} className={controlClass} />
+                        <input name="priceReais" defaultValue={item.priceCents ? (item.priceCents / 100).toFixed(2) : ""} placeholder="A definir" className={controlClass} />
                         <input name="durationMin" type="number" defaultValue={item.durationMin} className={controlClass} />
                         <input type="hidden" name="specialty" value={item.specialty} />
                         <label className="text-sm"><input type="checkbox" name="requiresRegion" defaultChecked={item.requiresRegion} /> Exige região</label>
@@ -291,7 +292,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   {SPECIALTIES.map((specialty) => <option key={specialty} value={specialty}>{SPECIALTY_LABEL[specialty]}</option>)}
                 </select>
               </Field>
-              <Field label="Preço"><input name="priceReais" className={controlClass} /></Field>
+              <Field label="Preço"><input name="priceReais" placeholder="Em branco: definido no orçamento" className={controlClass} /></Field>
               <Field label="Duração em minutos"><input name="durationMin" type="number" defaultValue={30} className={controlClass} /></Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requiresRegion" /> Exige região</label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativo</label>
@@ -328,24 +329,61 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {aba === "importar" ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel>
-            <h2 className="mb-1 text-base font-semibold text-[#173942]">Importar relatório de visitas</h2>
+            <h2 className="mb-1 text-base font-semibold text-[#173942]">Relatório de visitas (XML)</h2>
             <p className="mb-3 text-sm text-[#5C6B78]">
-              Envie o relatório de visitas em XML exportado do sistema anterior (colunas Núm, Paciente, Dt. Visita, Vlr. Pagar, Vlr. Pago, Atendimento, Cidade e Marcado).
-              Os pacientes entram pelo número do prontuário, os atendimentos vão para a agenda e os valores pagos entram como recebidos no caixa.
+              Relatório exportado do sistema anterior, com as colunas Núm, Paciente, Dt. Visita, Vlr. Pagar, Vlr. Pago, Atendimento, Cidade e Marcado.
+              Pacientes entram pelo número do prontuário, os atendimentos vão para a agenda e os valores pagos entram como recebidos.
             </p>
             <ActionForm action={importVisitReport} submitLabel="Importar relatório">
               <FileInput name="file" accept=".xml,text/xml,application/xml" label="Escolher XML" testId="importar-arquivo" />
+              <Field label="O que significa cada sigla do relatório">
+                <textarea name="labels" rows={3} defaultValue="R=Retorno; C=Consulta" className={controlClass} />
+              </Field>
+              <p className="-mt-2 text-xs text-[#5C6B78]">Uma por item, separadas por ponto e vírgula. Combinações também valem, por exemplo C/CI=Consulta cirúrgica.</p>
+              <Field label="Profissional dos atendimentos">
+                <select name="professionalId" className={controlClass} defaultValue="">
+                  <option value="">Profissional não informado</option>
+                  {bundle.professionals.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </Field>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label="Exceto a sigla (opcional)"><input name="ruleCode" placeholder="Ex.: A/I" className={controlClass} /></Field>
+                <Field label="que vai para">
+                  <select name="ruleProfessionalId" className={controlClass} defaultValue="">
+                    <option value="">Escolha</option>
+                    {bundle.professionals.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </Field>
+              </div>
+            </ActionForm>
+          </Panel>
+          <Panel>
+            <h2 className="mb-1 text-base font-semibold text-[#173942]">Fechamento mensal (planilha Receita e Despesa)</h2>
+            <p className="mb-3 text-sm text-[#5C6B78]">
+              Planilha .xlsx com uma aba por mês: RECEBIMENTOS, DESPESAS e o bloco PACIENTES com faturamento, hospital e anestesia.
+              Receitas entram no caixa, o faturamento de cada paciente vai para o cadastro dele e hospital, anestesia e despesas entram como contas pagas.
+            </p>
+            <ActionForm action={importMonthlySheet} submitLabel="Importar fechamento">
+              <FileInput name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" label="Escolher planilha" testId="importar-planilha" />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field label="Mês">
+                  <select name="month" className={controlClass} defaultValue={String(new Date().getMonth())}>
+                    {MONTHS_PT.map((label, index) => <option key={label} value={index}>{label.charAt(0) + label.slice(1).toLowerCase()}</option>)}
+                  </select>
+                </Field>
+                <Field label="Ano"><input name="year" type="number" defaultValue={new Date().getFullYear()} className={controlClass} /></Field>
+              </div>
             </ActionForm>
           </Panel>
           <Panel>
             <h2 className="mb-2 text-base font-semibold text-[#173942]">Como a importação funciona</h2>
             <ul className="grid gap-2 text-sm text-[#33414d]">
-              <li>• Pode enviar o mesmo relatório de novo: o que já foi importado não é duplicado.</li>
+              <li>• Pode enviar o mesmo arquivo de novo: o que já foi importado não é duplicado.</li>
               <li>• Atendimentos com data passada entram como concluídos; os de hoje em diante, como agendados.</li>
               <li>• Sem horário no relatório, o atendimento fica às 12:00 com o aviso &quot;horário não informado&quot;.</li>
-              <li>• Se a clínica tiver mais de um profissional, os atendimentos ficam com &quot;Profissional não informado&quot; para você reatribuir.</li>
-              <li>• As siglas do relatório viram tipos de atendimento em Tabelas. R vira Retorno e C vira Consulta; as outras ficam pela sigla até você renomear.</li>
-              <li>• Os pagamentos entram com a forma &quot;Não informada&quot;, para corrigir depois no financeiro.</li>
+              <li>• As siglas viram tipos de atendimento em Tabelas, com o nome que você informar.</li>
+              <li>• Valores entram com a forma de pagamento &quot;Não informada&quot;, para corrigir depois no financeiro.</li>
+              <li>• No fechamento, despesas sem data entram no último dia do mês (ou hoje, se o mês ainda não acabou).</li>
             </ul>
           </Panel>
         </div>
