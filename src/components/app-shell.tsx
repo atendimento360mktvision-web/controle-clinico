@@ -171,7 +171,6 @@ export function AppShell({
     <div className={`co-shell${sideCollapsed ? " menu-collapsed" : ""}`}>
       {menuOpen && <div className="co-menu-backdrop" aria-hidden onClick={() => setMenuOpen(false)} />}
       <aside className="co-rail">
-        <Link prefetch={false} href="/em-breve?titulo=Trocar de sistema" aria-label="Trocar de sistema" title="Trocar de sistema"><span className="ms">swap_horiz</span></Link>
         <Link prefetch={false} href="/dashboard" className={pathname.startsWith("/dashboard") ? "is-on" : ""} title="200 Dashboard" aria-label="200 Dashboard"><span className="ms">speed</span></Link>
         <Link prefetch={false} href="/fluxo" data-testid="nav-fluxo" className={pathname.startsWith("/fluxo") ? "is-on" : ""} title="201 Fluxo na Clínica" aria-label="201 Fluxo na Clínica"><span className="ms">account_tree</span></Link>
         <Link prefetch={false} href="/agenda" data-testid="nav-agenda" className={pathname.startsWith("/agenda") ? "is-on" : ""} title="202 Agendamentos" aria-label="202 Agendamentos"><span className="ms">event_available</span></Link>
