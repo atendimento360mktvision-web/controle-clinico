@@ -70,13 +70,29 @@ const TOPICOS: Topic[] = [
       "Confirme os pacientes do dia seguinte e mude o status para Confirmado. Os cartões da agenda mostram a cor do status.",
       "Quando o paciente chega, marque Chegou. Ele entra no Fluxo na Clínica, na coluna Aguardando.",
       "No Fluxo, arraste o cartão para Em espera e Em atendimento. O topo da tela mostra o tempo médio de espera e de consulta do dia.",
-      "Ao terminar, o profissional conclui o atendimento e dá baixa nos procedimentos realizados.",
+      "Ao terminar, clique em Concluir e escolha: concluir sem outro procedimento ou concluir com interesse em cirurgia. Registrar o procedimento feito no dia é opcional.",
     ],
     links: [
       { href: "/agenda", label: "Agendamentos" },
       { href: "/fluxo", label: "Fluxo na Clínica" },
     ],
     tip: "O botão de link na barra da agenda gera uma página pública só com os horários livres, sem nome de paciente, para divulgar no Instagram ou no WhatsApp.",
+  },
+  {
+    icon: "medical_services",
+    title: "Jornada da cirurgia",
+    steps: [
+      "Quem conclui com interesse em cirurgia ganha a etiqueta e aparece em Fluxo na Clínica, aba Cirurgias, na coluna Interesse em cirurgia. Também dá para incluir pelo botão Marcar interesse em cirurgia.",
+      "Em Marcar cirurgia, escolha a cirurgia, a data, a hora e o cirurgião. O paciente vai para Cirurgia marcada e a cirurgia entra na agenda.",
+      "Depois da cirurgia, clique em Cirurgia realizada e marque o primeiro retorno. O paciente vai para Pós-operatório.",
+      "No dia do retorno ele aparece no Fluxo do dia. Ao concluir, escolha Liberar novo retorno, com a nova data, ou Concluir paciente.",
+      "Paciente concluído fica na coluna Concluídos e continua para sempre nos Aniversariantes, novos e antigos.",
+    ],
+    links: [
+      { href: "/fluxo?aba=cirurgias", label: "Quadro de cirurgias" },
+      { href: "/pacientes?aba=aniversariantes", label: "Aniversariantes" },
+    ],
+    tip: "Fique de olho no indicador Sem retorno marcado: é quem já operou e está sem o próximo retorno na agenda.",
   },
   {
     icon: "folder_shared",

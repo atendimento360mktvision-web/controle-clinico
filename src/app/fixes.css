@@ -297,3 +297,72 @@
   .learn-topic > ol, .learn-tip { margin-left: 16px; }
   .learn-links { padding-left: 16px; }
 }
+
+/* Fluxo: abas, etiqueta de cirurgia, aviso e janela de conclusão */
+.flow-tabs { display: flex; gap: 8px; margin: 4px 0 16px; flex-wrap: wrap; }
+.flow-tabs a { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 10px; background: #fff; border: 1px solid #d7dbe3; color: #0B244C; font-size: 14px; font-weight: 700; }
+.flow-tabs a .ms { font-size: 18px; }
+.flow-tabs a.is-on { background: #2267B8; border-color: #2267B8; color: #fff; }
+.flow-tabs a.is-on .count-seal { background: rgba(255,255,255,.25); color: #fff; }
+.seal-surgery { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; border-radius: 999px; background: #fdeee6; color: #a3461b; font-size: 11px; font-weight: 800; padding: 2px 8px; }
+.seal-surgery .ms { font-size: 13px; }
+.flow-notice { display: flex; align-items: center; gap: 8px; border-radius: 10px; background: #e5f6e8; color: #1d5f2a; font-size: 14px; padding: 10px 12px; }
+.flow-notice .ms { font-size: 20px; }
+.flow-notice button { margin-left: auto; display: inline-flex; color: inherit; }
+.flow-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 8px; background: #0F4A9A; color: #fff; font-size: 13px; font-weight: 700; }
+.flow-primary:hover { background: #0B244C; }
+.flow-primary .ms { font-size: 18px; }
+.flow-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #C9D0D6; background: #fff; color: #0B244C; font-size: 13px; font-weight: 600; }
+.flow-ghost:hover { background: #f1f4f8; }
+.flow-dialog { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(11, 36, 76, .45); }
+.flow-dialog-card { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 20px 50px rgba(11, 36, 76, .25); }
+.flow-dialog-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.flow-dialog-card h2 { font-size: 18px; font-weight: 800; color: #0B244C; }
+.flow-dialog-card header p { font-size: 13px; color: #5C6B78; }
+.flow-options { display: grid; gap: 8px; }
+.flow-options label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #d7dbe3; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.flow-options label.is-on { border-color: #2267B8; background: #eef4fc; }
+.flow-options input { margin-top: 3px; accent-color: #2267B8; }
+.flow-options b { display: block; font-size: 14px; color: #0B244C; }
+.flow-options small { display: block; font-size: 12px; color: #5C6B78; }
+.flow-more { border-top: 1px solid #EEF1F4; padding-top: 10px; }
+.flow-more summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #2267B8; }
+
+/* Quadro de cirurgias */
+.surgery-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.surgery-tools input { max-width: 320px; }
+.surgery-cols { display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 16px; overflow-x: auto; }
+.surgery-col h2 { display: flex; align-items: center; gap: 6px; }
+.surgery-col h2 .ms { font-size: 18px; }
+.surgery-col.is-interesse { border-top-color: #e39b3b; }
+.surgery-col.is-marcada { border-top-color: #2267B8; }
+.surgery-col.is-realizada { border-top-color: #7C3AED; }
+.surgery-col.is-concluido { border-top-color: #3bac4d; }
+.surgery-card { display: grid; gap: 3px; background: #fff; border-radius: 8px; border-left: 4px solid #e39b3b; padding: 8px 10px; }
+.is-marcada .surgery-card { border-left-color: #2267B8; }
+.is-realizada .surgery-card { border-left-color: #7C3AED; }
+.is-concluido .surgery-card { border-left-color: #3bac4d; }
+.surgery-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.surgery-head .round { width: 30px; height: 30px; flex: 0 0 auto; }
+.surgery-meta { font-size: 12px; color: #5C6B78; }
+.surgery-when { display: flex; align-items: center; gap: 5px; font-weight: 700; color: #0B244C; }
+.surgery-when .ms { font-size: 17px; color: #2267B8; }
+.surgery-when.is-missing, .surgery-when.is-missing .ms { color: #cc1233; }
+.surgery-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.surgery-form { margin-top: 6px; border-top: 1px solid #EEF1F4; padding-top: 8px; }
+@media (max-width: 1100px) { .surgery-cols { grid-template-columns: repeat(2, minmax(240px, 1fr)); } }
+@media (max-width: 640px) { .surgery-cols { grid-template-columns: minmax(0, 1fr); } }
+.surgery-head .round, .flow-dialog-card header .round { width: 32px; height: 32px; border: 1px solid #2267b8; color: #2267b8; background: #fff; }
+.surgery-head .round .ms, .flow-dialog-card header .round .ms { font-size: 18px; }
+.bday-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.bday-tags span { border-radius: 999px; font-size: 11px; font-weight: 800; padding: 2px 8px; }
+.bday-tags .is-new { background: #e5f6e8; color: #217a32; }
+.bday-tags .is-old { background: #eef4fc; color: #0F4A9A; }
+.bday-tags .is-journey { background: #fdeee6; color: #a3461b; }
+.bday-missing { display: flex; align-items: center; gap: 6px; margin: 12px 0 4px; border-radius: 8px; background: #fff7e6; color: #7a4b00; font-size: 13px; padding: 8px 10px; }
+.bday-missing .ms { font-size: 18px; }
+.flow-dialog-card .flow-when { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, 1.2fr); gap: 12px; }
+@media (max-width: 640px) {
+  .flow-dialog-card .flow-when { grid-template-columns: minmax(0, 1fr); }
+  .surgery-col .flow-scroll { min-height: 90px; }
+}

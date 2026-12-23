@@ -7,6 +7,7 @@ import {
   baixaIssues,
   collectUsageAlerts,
   conclusionIssues,
+  conclusionWarnings,
   contractDateIssues,
   intervalsOverlap,
   isGenericProcedureName,
@@ -100,34 +101,21 @@ describe("procedimentos e contratos", () => {
     ).toMatch(/vigência/);
   });
 
-  it("impede conclusão sem procedimento, avaliação sem orçamento e saída sem próximo horário", () => {
-    expect(conclusionIssues({
+  it("permite concluir sem procedimento e sem próximo horário, avisando o que ficou pendente", () => {
+    const base = {
       appointmentType: "procedimento",
-      procedureCount: 0,
-      hasBudget: true,
-      openContractedRemaining: 0,
-      hasNextAppointment: true,
-      discharge: false,
-      contractUnsigned: false,
-    }).join(" ")).toMatch(/sem lançar um procedimento/);
-    expect(conclusionIssues({
-      appointmentType: "avaliacao",
       procedureCount: 0,
       hasBudget: false,
-      openContractedRemaining: 0,
-      hasNextAppointment: true,
-      discharge: false,
-      contractUnsigned: false,
-    }).join(" ")).toMatch(/orçamento/);
-    expect(conclusionIssues({
-      appointmentType: "procedimento",
-      procedureCount: 1,
-      hasBudget: true,
       openContractedRemaining: 1,
       hasNextAppointment: false,
       discharge: false,
       contractUnsigned: false,
-    }).join(" ")).toMatch(/próximo horário/);
+    };
+    expect(conclusionIssues(base)).toEqual([]);
+    expect(conclusionIssues({ ...base, appointmentType: "avaliacao" })).toEqual([]);
+    expect(conclusionIssues({ ...base, procedureCount: 1, contractUnsigned: true }).join(" ")).toMatch(/Contrato não assinado/);
+    expect(conclusionWarnings(base).join(" ")).toMatch(/próximo horário/);
+    expect(conclusionWarnings({ ...base, hasNextAppointment: true })).toEqual([]);
   });
 
   it("exige reagendamento ou contato na falta", () => {

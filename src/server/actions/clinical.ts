@@ -8,6 +8,7 @@ import {
   absenceIssues,
   baixaIssues,
   conclusionIssues,
+  conclusionWarnings,
   contractDateIssues,
   intervalsOverlap,
   isGenericProcedureName,
@@ -763,6 +764,23 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
   if (!appointment) return { ok: false, error: "Atendimento não encontrado." };
   const itemIds = str(formData, "itemIds").split(",").map((item) => item.trim()).filter(Boolean);
   const catalogId = str(formData, "catalogId");
+  const outcome = str(formData, "outcome") || "simples";
+  if (!["simples", "interesse_cirurgia", "novo_retorno", "concluir_paciente"].includes(outcome)) {
+    return { ok: false, error: "Escolha como termina este atendimento." };
+  }
+  const [surgeryCase] = appointment.surgeryCaseId
+    ? await db
+        .select()
+        .from(schema.surgeryCases)
+        .where(and(eq(schema.surgeryCases.id, appointment.surgeryCaseId), eq(schema.surgeryCases.clinicId, clinic.id)))
+        .limit(1)
+    : [];
+  if ((outcome === "novo_retorno" || outcome === "concluir_paciente") && !surgeryCase) {
+    return { ok: false, error: "Esta opção vale só para o retorno de um paciente operado." };
+  }
+  if (outcome === "novo_retorno" && !str(formData, "nextStart")) {
+    return { ok: false, error: "Informe a data e a hora do novo retorno." };
+  }
   const discharge = str(formData, "discharge") === "sim";
   if (discharge && !can(access.ctx.role, "baixa")) {
     return { ok: false, error: "Somente o profissional ou a gestão registra alta do tratamento." };
@@ -845,7 +863,7 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
       roomId: nextRoom,
       start: nextStart,
       end: nextEnd,
-      type: "retorno",
+      type: surgeryCase ? "encaixe" : "retorno",
     });
     if (slotError) return { ok: false, error: slotError };
     scheduledNext = true;
@@ -866,6 +884,11 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
     contractUnsigned: appointment.type !== "avaliacao" && unsigned,
   });
   if (problems.length) return { ok: false, error: problems[0] };
+  const warnings = conclusionWarnings({
+    openContractedRemaining: discharge ? 0 : remaining.length,
+    hasNextAppointment: hasFuture || scheduledNext,
+    discharge,
+  });
   await db.update(schema.appointments).set({ status: "concluido", updatedAt: new Date() }).where(eq(schema.appointments.id, id));
   if (links.length) {
     await db.insert(schema.appointmentProcedures).values(
@@ -906,12 +929,44 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
       startAt: nextStart,
       endAt: nextEnd,
       type: "retorno",
+      visitKind: "avulso_retorno",
       status: "agendado",
-      notes: "Próximo horário exigido ao concluir o tratamento.",
+      notes: surgeryCase ? "Retorno pós-cirúrgico." : "Próximo horário marcado ao concluir o atendimento.",
       absenceContact: null,
+      surgeryCaseId: surgeryCase?.id ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
+  }
+  const todayDate = todayISO();
+  if (outcome === "interesse_cirurgia") {
+    const procedureName = str(formData, "interestProcedure") || null;
+    const [open] = await db
+      .select()
+      .from(schema.surgeryCases)
+      .where(and(
+        eq(schema.surgeryCases.clinicId, clinic.id),
+        eq(schema.surgeryCases.patientId, appointment.patientId),
+        inArray(schema.surgeryCases.status, ["interesse", "marcada"]),
+      ))
+      .limit(1);
+    if (open) {
+      await db.update(schema.surgeryCases).set({ procedureName: procedureName ?? open.procedureName, updatedAt: new Date() }).where(eq(schema.surgeryCases.id, open.id));
+    } else {
+      await db.insert(schema.surgeryCases).values({
+        id: crypto.randomUUID(),
+        clinicId: clinic.id,
+        patientId: appointment.patientId,
+        professionalId: appointment.professionalId,
+        procedureName,
+        status: "interesse",
+        sourceAppointmentId: appointment.id,
+        notes: str(formData, "notes") || null,
+      });
+    }
+  }
+  if (outcome === "concluir_paciente" && surgeryCase) {
+    await db.update(schema.surgeryCases).set({ status: "concluido", finishedOn: todayDate, updatedAt: new Date() }).where(eq(schema.surgeryCases.id, surgeryCase.id));
   }
   await writeAudit({
     organizationId: clinic.organizationId,
@@ -920,10 +975,21 @@ export async function concludeAppointment(formData: FormData): Promise<ActionRes
     action: "atendimento.concluir",
     entity: "agendamento",
     entityId: id,
-    summary: "Atendimento concluído com procedimento vinculado.",
+    summary: {
+      simples: "Atendimento concluído.",
+      interesse_cirurgia: "Atendimento concluído com interesse em cirurgia.",
+      novo_retorno: "Retorno pós-cirúrgico confirmado e novo retorno marcado.",
+      concluir_paciente: "Retorno pós-cirúrgico confirmado e paciente concluído.",
+    }[outcome] ?? "Atendimento concluído.",
   });
   refresh();
-  return { ok: true, id };
+  const done = {
+    simples: "Atendimento concluído.",
+    interesse_cirurgia: "Atendimento concluído. O paciente foi para o quadro Cirurgias, em Interesse em cirurgia.",
+    novo_retorno: "Retorno confirmado e novo retorno marcado.",
+    concluir_paciente: "Retorno confirmado. Paciente concluído; ele continua na lista de aniversariantes.",
+  }[outcome] ?? "Atendimento concluído.";
+  return { ok: true, id, message: [done, ...warnings].join(" ") };
 }
 
 export async function markAbsence(formData: FormData): Promise<ActionResult> {

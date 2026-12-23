@@ -402,6 +402,28 @@ export const appointments = pgTable("appointments", {
   status: text("status").notNull(),
   notes: text("notes"),
   absenceContact: text("absence_contact"),
+  surgeryCaseId: text("surgery_case_id"),
+  createdAt: timestamps.createdAt,
+  updatedAt: timestamps.updatedAt,
+});
+
+// Jornada cirúrgica do paciente: interesse, cirurgia marcada, pós-operatório e conclusão.
+export const surgeryCases = pgTable("surgery_cases", {
+  id: text("id").primaryKey(),
+  clinicId: text("clinic_id")
+    .notNull()
+    .references(() => clinics.id, { onDelete: "cascade" }),
+  patientId: text("patient_id")
+    .notNull()
+    .references(() => patients.id, { onDelete: "cascade" }),
+  professionalId: text("professional_id").references(() => professionals.id),
+  procedureName: text("procedure_name"),
+  status: text("status").notNull().default("interesse"),
+  surgeryAppointmentId: text("surgery_appointment_id"),
+  sourceAppointmentId: text("source_appointment_id"),
+  performedOn: date("performed_on"),
+  finishedOn: date("finished_on"),
+  notes: text("notes"),
   createdAt: timestamps.createdAt,
   updatedAt: timestamps.updatedAt,
 });

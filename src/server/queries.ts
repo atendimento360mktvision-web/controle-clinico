@@ -20,6 +20,7 @@ export async function loadBundle(clinicId: string) {
     payments,
     audits,
     followups,
+    surgeryCases,
   ] = await Promise.all([
     db.select().from(schema.patients).where(eq(schema.patients.clinicId, clinicId)).orderBy(schema.patients.fullName),
     db.select().from(schema.professionals).where(eq(schema.professionals.clinicId, clinicId)).orderBy(schema.professionals.name),
@@ -42,6 +43,7 @@ export async function loadBundle(clinicId: string) {
       .innerJoin(schema.budgets, eq(schema.budgetFollowups.budgetId, schema.budgets.id))
       .where(eq(schema.budgets.clinicId, clinicId))
       .orderBy(desc(schema.budgetFollowups.createdAt)),
+    db.select().from(schema.surgeryCases).where(eq(schema.surgeryCases.clinicId, clinicId)).orderBy(schema.surgeryCases.createdAt),
   ]);
 
   const professionalIds = professionals.map((professional) => professional.id);
@@ -160,6 +162,7 @@ export async function loadBundle(clinicId: string) {
     payments,
     audits,
     followups: followups.map((row) => row.followup),
+    surgeryCases,
     charts,
     alerts,
   };

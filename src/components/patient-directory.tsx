@@ -122,6 +122,24 @@ export async function PatientDirectory({
     ["m3", monthNames[shiftMonth(3)]],
   ] as const;
   const birthdayPeople = bundle.patients.filter((patient) => patient.birthDate);
+  const missingBirth = bundle.patients.length - birthdayPeople.length;
+  // Todo paciente entra nos aniversariantes, novo ou antigo, ativo ou concluído.
+  const firstVisit = new Map<string, Date>();
+  for (const appointment of bundle.appointments) {
+    if (["cancelado", "faltou"].includes(appointment.status)) continue;
+    const seen = firstVisit.get(appointment.patientId);
+    if (!seen || appointment.startAt < seen) firstVisit.set(appointment.patientId, appointment.startAt);
+  }
+  const journey = new Map<string, string>();
+  for (const row of bundle.surgeryCases) {
+    if (row.status === "cancelado") continue;
+    journey.set(row.patientId, row.status === "concluido" ? "Operado na clínica" : row.status === "realizada" ? "Em pós-operatório" : row.status === "marcada" ? "Cirurgia marcada" : "Interesse em cirurgia");
+  }
+  const yearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+  const sinceLabel = (patientId: string, createdAt: Date) => {
+    const since = firstVisit.get(patientId) ?? createdAt;
+    return since >= yearAgo ? "Paciente novo" : `Paciente desde ${since.getUTCFullYear()}`;
+  };
   const birthdayShown = birthdayPeople.filter((patient) => {
     const key = patient.birthDate!.slice(5);
     if (quando === "ontem") return key === addDaysISO(today, -1).slice(5);
@@ -191,9 +209,16 @@ export async function PatientDirectory({
                 <Link prefetch={false} href={`/pacientes/${patient.id}`} className="font-extrabold text-[#0F4A9A]">{patient.fullName}</Link>
                 <p>{displayChartNumber(patient.chartNumber, patient.id)}{patient.nickname ? ` · ${patient.nickname}` : ""}</p>
                 <p>{patient.cpf ? formatCpf(patient.cpf) : "—"} · {patient.birthDate?.slice(8, 10)}/{shortMonths[Number(patient.birthDate?.slice(5, 7))]} ({yearsOld(patient.birthDate ?? "")})</p>
+                <p className="bday-tags">
+                  <span className={sinceLabel(patient.id, patient.createdAt) === "Paciente novo" ? "is-new" : "is-old"}>{sinceLabel(patient.id, patient.createdAt)}</span>
+                  {journey.get(patient.id) ? <span className="is-journey">{journey.get(patient.id)}</span> : null}
+                </p>
               </div>
             </article>
           ))}
+          {missingBirth > 0 ? (
+            <p className="bday-missing"><span className="ms">info</span>{missingBirth} paciente(s) ainda sem data de nascimento no cadastro. Eles entram aqui assim que a data for preenchida.</p>
+          ) : null}
           <p className="home-lead">
             {Math.min(page * pageSize, birthdayShown.length)}/{birthdayShown.length} Aniversariantes · 25 registros
             {page > 1 ? <Link prefetch={false} href={href({ aba: "aniversariantes", quando, pagina: String(page - 1) })}> Anterior</Link> : null}

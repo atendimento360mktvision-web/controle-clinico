@@ -285,21 +285,21 @@ export function conclusionIssues(input: {
   discharge: boolean;
   contractUnsigned: boolean;
 }) {
+  // Concluir é sempre permitido, com ou sem procedimento e sem exigir próximo horário.
+  // Só bloqueia quando há tratamento contratado com contrato ainda não assinado.
   const issues: string[] = [];
-  if (input.appointmentType === "avaliacao") {
-    if (!input.hasBudget) {
-      issues.push("Toda avaliação precisa ter o orçamento lançado antes de concluir.");
-    }
-  } else if (input.procedureCount < 1) {
-    issues.push("Não é possível concluir o atendimento sem lançar um procedimento.");
-  }
-  if (input.openContractedRemaining > 0 && !input.hasNextAppointment && !input.discharge) {
-    issues.push("O paciente não pode sair da consulta sem o próximo horário. Agende agora ou registre a alta.");
-  }
-  if (input.contractUnsigned) {
-    issues.push("Contrato não assinado. Não conclua o atendimento com o tratamento já em andamento.");
+  if (input.contractUnsigned && input.procedureCount > 0) {
+    issues.push("Contrato não assinado. Não dê baixa no procedimento com o tratamento já em andamento.");
   }
   return issues;
+}
+
+// Avisos que aparecem ao concluir, sem impedir a conclusão.
+export function conclusionWarnings(input: { openContractedRemaining: number; hasNextAppointment: boolean; discharge: boolean }) {
+  if (input.openContractedRemaining > 0 && !input.hasNextAppointment && !input.discharge) {
+    return ["O paciente ainda tem procedimento contratado e saiu sem próximo horário. Lembre de agendar."];
+  }
+  return [];
 }
 
 export function absenceIssues(input: { hasReschedule: boolean; contactNote: string }) {

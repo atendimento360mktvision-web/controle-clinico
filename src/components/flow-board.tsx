@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { concludeAppointment, moveFlow } from "@/server/actions/clinical";
-import { ActionForm } from "./action-form";
 import { Field, Panel, controlClass } from "./fields";
 import { StatusBadge } from "./status-badge";
 
@@ -19,7 +18,7 @@ export function FlowBoard({
   catalog,
   professionals,
 }: {
-  rows: { id: string; patientName: string; professionalName: string; roomName: string; time: string; status: string; patientId: string; budgetTitle: string; procedureName: string; procedureValue: string; durationMin: number; waitMin: number; late: boolean; phone: string }[];
+  rows: { id: string; patientName: string; professionalId: string; professionalName: string; roomName: string; time: string; status: string; patientId: string; budgetTitle: string; procedureName: string; procedureValue: string; durationMin: number; waitMin: number; late: boolean; phone: string; surgeryReturn: boolean; surgeryProcedure: string; surgeryTag: string }[];
   items: { id: string; patientId: string; name: string; regionCode: string | null }[];
   catalog: { id: string; name: string }[];
   professionals: { id: string; name: string }[];
@@ -29,6 +28,7 @@ export function FlowBoard({
   const [dropColumn, setDropColumn] = useState<string | null>(null);
   const dragId = useRef("");
   const [concludeId, setConcludeId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [professionalFilter, setProfessionalFilter] = useState("todos");
   const [waitQuery, setWaitQuery] = useState("");
   const current = rows.find((row) => row.id === concludeId);
@@ -159,6 +159,7 @@ export function FlowBoard({
                           <p>{row.patientName}</p>
                           <p className="text-[#5C6B78]">{row.professionalName}</p>
                           <p className="text-[#2267B8]">{row.procedureName}</p>
+                          {row.surgeryTag ? <span className="seal-surgery"><span className="ms">medical_services</span>{row.surgeryTag}</span> : null}
                         </div>
                         <div className="flow-side flow-outline" draggable={false}>
                           <a className="round" href="/fluxo" aria-label="Entrar" draggable={false}><span className="ms">login</span></a>
@@ -189,36 +190,161 @@ export function FlowBoard({
           ))}
         </div>
       )}
-      {current ? (
-        <Panel>
-          <h2 className="mb-2 font-semibold text-[#0B244C]">Concluir {current.patientName}</h2>
-          <ActionForm action={concludeAppointment} submitLabel="Concluir com procedimento">
-            <input type="hidden" name="appointmentId" value={current.id} />
-            <Field label="Procedimento contratado para baixa">
-              <select name="itemIds" className={controlClass} defaultValue="">
-                <option value="">Nenhum</option>
-                {items.filter((item) => item.patientId === current.patientId).map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}{item.regionCode ? ` · ${item.regionCode}` : ""}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Procedimento do catálogo">
-              <select name="catalogId" className={controlClass} defaultValue="">
-                <option value="">Não vincular</option>
-                {catalog.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </Field>
-            <Field label="Próximo início"><input type="datetime-local" name="nextStart" className={controlClass} /></Field>
-            <Field label="Próximo fim"><input type="datetime-local" name="nextEnd" className={controlClass} /></Field>
-            <Field label="Profissional">
-              <select name="nextProfessionalId" className={controlClass}>
-                {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-              </select>
-            </Field>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="discharge" value="sim" /> Alta do tratamento</label>
-          </ActionForm>
-        </Panel>
+      {notice ? (
+        <p role="status" className="flow-notice"><span className="ms">check_circle</span>{notice}<button type="button" aria-label="Fechar aviso" onClick={() => setNotice(null)}><span className="ms">close</span></button></p>
       ) : null}
+      {current ? (
+        <ConcludeDialog
+          key={current.id}
+          row={current}
+          items={items.filter((item) => item.patientId === current.patientId)}
+          catalog={catalog}
+          professionals={professionals}
+          onClose={() => setConcludeId(null)}
+          onDone={(message) => { setConcludeId(null); setNotice(message); router.refresh(); }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ConcludeDialog({
+  row,
+  items,
+  catalog,
+  professionals,
+  onClose,
+  onDone,
+}: {
+  row: { id: string; patientName: string; professionalId: string; procedureName: string; surgeryReturn: boolean; surgeryProcedure: string };
+  items: { id: string; name: string; regionCode: string | null }[];
+  catalog: { id: string; name: string }[];
+  professionals: { id: string; name: string }[];
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [outcome, setOutcome] = useState(row.surgeryReturn ? "novo_retorno" : "simples");
+  const [scheduleNext, setScheduleNext] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const askDate = outcome === "novo_retorno" || (scheduleNext && outcome !== "concluir_paciente");
+  const options = row.surgeryReturn
+    ? [
+        ["novo_retorno", "Liberar novo retorno", "O paciente segue no pós-operatório com o próximo retorno marcado."],
+        ["concluir_paciente", "Concluir paciente", "Fim do pós-operatório. Ele sai do quadro e continua nos aniversariantes."],
+        ["simples", "Só confirmar este retorno", "Fica no pós-operatório sem retorno marcado, para decidir depois."],
+      ]
+    : [
+        ["simples", "Concluir sem outro procedimento", "Encerra o atendimento de hoje, sem marcar nada."],
+        ["interesse_cirurgia", "Concluir com interesse em cirurgia", "O paciente ganha a etiqueta e vai para o quadro Cirurgias."],
+      ];
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    data.set("outcome", outcome);
+    if (!askDate) {
+      data.delete("nextStart");
+    } else {
+      const start = String(data.get("nextStart") ?? "");
+      const duration = Number(data.get("nextDuration") ?? 30) || 30;
+      if (start) {
+        const end = new Date(new Date(`${start}:00Z`).getTime() + duration * 60000).toISOString().slice(0, 16);
+        data.set("nextEnd", end);
+      }
+    }
+    setPending(true);
+    setError(null);
+    const result = await concludeAppointment(data);
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onDone(result.message ?? "Atendimento concluído.");
+  }
+
+  return (
+    <div className="flow-dialog" role="dialog" aria-modal="true" aria-label={`Concluir ${row.patientName}`} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <form className="flow-dialog-card" onSubmit={submit}>
+        <header>
+          <div>
+            <h2>Concluir atendimento</h2>
+            <p>{row.patientName} · {row.procedureName}</p>
+          </div>
+          <button type="button" className="round" aria-label="Fechar" onClick={onClose}><span className="ms">close</span></button>
+        </header>
+        <input type="hidden" name="appointmentId" value={row.id} />
+        <fieldset disabled={pending} className="grid gap-3">
+          <div className="flow-options" role="radiogroup" aria-label="Como termina este atendimento">
+            {options.map(([value, label, hint]) => (
+              <label key={value} className={outcome === value ? "is-on" : ""}>
+                <input type="radio" name="outcomeChoice" value={value} checked={outcome === value} onChange={() => setOutcome(value)} />
+                <span><b>{label}</b><small>{hint}</small></span>
+              </label>
+            ))}
+          </div>
+          {outcome === "interesse_cirurgia" ? (
+            <Field label="Cirurgia de interesse">
+              <select name="interestProcedure" className={controlClass} defaultValue="">
+                <option value="">Ainda não definida</option>
+                {catalog.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+              </select>
+            </Field>
+          ) : null}
+          {!row.surgeryReturn && outcome !== "concluir_paciente" ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={scheduleNext} onChange={(event) => setScheduleNext(event.target.checked)} /> Já marcar o próximo atendimento
+            </label>
+          ) : null}
+          {askDate ? (
+            <div className="flow-when">
+              <Field label={outcome === "novo_retorno" ? "Data e hora do novo retorno" : "Data e hora"}>
+                <input type="datetime-local" name="nextStart" required className={controlClass} />
+              </Field>
+              <Field label="Duração">
+                <select name="nextDuration" className={controlClass} defaultValue="30">
+                  {[15, 20, 30, 45, 60, 90].map((value) => <option key={value} value={value}>{value} min</option>)}
+                </select>
+              </Field>
+              <Field label="Profissional">
+                <select name="nextProfessionalId" className={controlClass} defaultValue={row.professionalId}>
+                  {professionals.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                </select>
+              </Field>
+            </div>
+          ) : null}
+          <details className="flow-more">
+            <summary>Registrar procedimento feito hoje (opcional)</summary>
+            <div className="grid gap-3 pt-3">
+              <Field label="Procedimento do catálogo">
+                <select name="catalogId" className={controlClass} defaultValue="">
+                  <option value="">Não registrar</option>
+                  {catalog.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </Field>
+              {items.length ? (
+                <>
+                  <Field label="Dar baixa em procedimento contratado">
+                    <select name="itemIds" className={controlClass} defaultValue="">
+                      <option value="">Nenhum</option>
+                      {items.map((item) => (
+                        <option key={item.id} value={item.id}>{item.name}{item.regionCode ? ` · ${item.regionCode}` : ""}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="discharge" value="sim" /> Alta do tratamento</label>
+                </>
+              ) : null}
+            </div>
+          </details>
+          {error ? <p role="alert" data-testid="form-error" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p> : null}
+          <div className="form-actions">
+            <button type="button" className="flow-ghost" onClick={onClose}>Cancelar</button>
+            <button type="submit" className="flow-primary">{pending ? "Salvando..." : "Concluir"}</button>
+          </div>
+        </fieldset>
+      </form>
     </div>
   );
 }
