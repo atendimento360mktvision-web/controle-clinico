@@ -73,7 +73,11 @@ function clock(minutes: number) {
 }
 
 
-function place<T extends { startMin: number; endMin: number }>(events: T[]) {
+// minVisible: duração mínima, em minutos, que o cartão ocupa na tela. Um atendimento de
+// 10 min é desenhado com a altura de 15 min, então ele precisa contar como 15 min aqui,
+// senão o próximo cartão é desenhado por cima dele.
+function place<T extends { startMin: number; endMin: number }>(events: T[], minVisible = 0) {
+  const visEnd = (event: T) => Math.max(event.endMin, event.startMin + minVisible);
   const sorted = [...events].sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
   const placed: (T & { col: number; cols: number })[] = [];
   const columnsEnd: number[] = [];
@@ -81,12 +85,12 @@ function place<T extends { startMin: number; endMin: number }>(events: T[]) {
     let col = columnsEnd.findIndex((end) => end <= event.startMin);
     if (col === -1) {
       col = columnsEnd.length;
-      columnsEnd.push(event.endMin);
-    } else columnsEnd[col] = event.endMin;
+      columnsEnd.push(visEnd(event));
+    } else columnsEnd[col] = visEnd(event);
     placed.push({ ...event, col, cols: 1 });
   }
   for (const event of placed) {
-    const mates = placed.filter((other) => other.startMin < event.endMin && other.endMin > event.startMin);
+    const mates = placed.filter((other) => other.startMin < visEnd(event) && visEnd(other) > event.startMin);
     const cols = Math.max(...mates.map((other) => other.col)) + 1;
     for (const mate of mates) mate.cols = Math.max(mate.cols, cols);
   }
@@ -572,7 +576,7 @@ export function AgendaBoard({
                     const end = saoPaulo(event.end);
                     return { ...event, startMin: start.minutes, endMin: end.minutes };
                   });
-                  const placed = place(list);
+                  const placed = place(list, ((grade === "simples" ? 20 : slotPx) / slotPx) * 15);
                   return (
                     <div key={column.key} className="ag202-track" style={{ height: trackHeight }}>
                       {column.iso === initialDay && nowMin !== null && nowMin >= START_MIN && nowMin <= END_MIN ? (
@@ -616,7 +620,7 @@ export function AgendaBoard({
                           <button
                             key={event.id}
                             type="button"
-                            className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""} ${height < 44 ? "is-short" : ""}`}
+                            className={`ag202-card ${grade === "simples" ? "is-simple" : ""} ${event.convenio ? "is-convenio" : ""} ${height < 44 ? "is-short" : ""} ${event.cols > 1 ? "is-split" : ""}`}
                             data-status={isBlock ? undefined : event.status}
                             style={cardStyle}
                             onClick={(click) => { click.stopPropagation(); setMenu({ event, x: click.clientX, y: click.clientY }); }}

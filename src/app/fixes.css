@@ -366,3 +366,25 @@
   .flow-dialog-card .flow-when { grid-template-columns: minmax(0, 1fr); }
   .surgery-col .flow-scroll { min-height: 90px; }
 }
+
+/* 11. Painel lateral da agenda: o conteúdo (mini calendário, nomes e contadores) era
+       mais largo que o painel e passava por baixo da grade. Agora tudo cabe na coluna. */
+.ag202-side:not(.is-collapsed) { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.ag202-side:not(.is-collapsed) > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.ag202-side .gcal-mini-grid > button {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-width: 30px;
+  justify-self: center;
+  aspect-ratio: 1;
+}
+.ag202-side .gcal-mini-head { min-width: 0; gap: 2px; }
+.ag202-side .gcal-mini-head strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag202-side .person > span { min-width: 0; flex: 1 1 auto; }
+.ag202-side .person small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Cartões curtos ou lado a lado: uma linha só, sem o texto vazar para o cartão vizinho. */
+.ag202-card.is-short { overflow: hidden !important; }
+.ag202-card.is-short > strong,
+.ag202-card.is-split > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.ag202-card.is-split.is-short > em { display: none !important; }
