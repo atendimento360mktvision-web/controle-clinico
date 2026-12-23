@@ -8,6 +8,7 @@ import { ROLE_LABEL, ROLES, SPECIALTIES, SPECIALTY_LABEL } from "@/lib/constants
 import { formatDateTime } from "@/lib/format";
 import { saveCatalogRecord, saveListItem, saveMember, saveProfessional, saveRoomRecord, saveUnit, setMemberPassword, updateClinic, updateMember } from "@/server/actions/admin";
 import { ActionForm } from "@/components/action-form";
+import { importVisitReport } from "@/server/actions/import";
 import { Field, PageHeader, Panel, controlClass } from "@/components/fields";
 
 const LIST_KINDS = [
@@ -41,6 +42,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ["equipe", "Usuários"],
     ["catalogo", "Procedimentos"],
     ["tabelas", "Tabelas"],
+    ["importar", "Importar"],
     ["auditoria", "Auditoria"],
   ] as const;
   const matches = (value: string) => !query || value.toLowerCase().includes(query);
@@ -320,6 +322,31 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <Field label={kind === "feriado" ? "Data aaaa-mm-dd" : "Detalhe"}><input name="detail" className={controlClass} /></Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked /> Ativo</label>
             </ActionForm>
+          </Panel>
+        </div>
+      ) : null}
+      {aba === "importar" ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel>
+            <h2 className="mb-1 text-base font-semibold text-[#173942]">Importar relatório de visitas</h2>
+            <p className="mb-3 text-sm text-[#5C6B78]">
+              Envie o relatório de visitas em XML exportado do sistema anterior (colunas Núm, Paciente, Dt. Visita, Vlr. Pagar, Vlr. Pago, Atendimento, Cidade e Marcado).
+              Os pacientes entram pelo número do prontuário, os atendimentos vão para a agenda e os valores pagos entram como recebidos no caixa.
+            </p>
+            <ActionForm action={importVisitReport} submitLabel="Importar relatório">
+              <FileInput name="file" accept=".xml,text/xml,application/xml" label="Escolher XML" testId="importar-arquivo" />
+            </ActionForm>
+          </Panel>
+          <Panel>
+            <h2 className="mb-2 text-base font-semibold text-[#173942]">Como a importação funciona</h2>
+            <ul className="grid gap-2 text-sm text-[#33414d]">
+              <li>• Pode enviar o mesmo relatório de novo: o que já foi importado não é duplicado.</li>
+              <li>• Atendimentos com data passada entram como concluídos; os de hoje em diante, como agendados.</li>
+              <li>• Sem horário no relatório, o atendimento fica às 12:00 com o aviso &quot;horário não informado&quot;.</li>
+              <li>• Se a clínica tiver mais de um profissional, os atendimentos ficam com &quot;Profissional não informado&quot; para você reatribuir.</li>
+              <li>• As siglas do relatório viram tipos de atendimento em Tabelas. R vira Retorno e C vira Consulta; as outras ficam pela sigla até você renomear.</li>
+              <li>• Os pagamentos entram com a forma &quot;Não informada&quot;, para corrigir depois no financeiro.</li>
+            </ul>
           </Panel>
         </div>
       ) : null}

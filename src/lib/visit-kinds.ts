@@ -83,4 +83,5 @@ export const PAYMENT_METHODS = [
   ["credito", "Cartão de crédito"],
   ["debito", "Cartão de débito"],
   ["boleto", "Boleto"],
+  ["nao_informado", "Não informada"],
 ] as const;

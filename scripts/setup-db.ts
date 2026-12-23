@@ -854,6 +854,33 @@ async function ensureOwner() {
     await db.insert(schema.clinicMembers).values({ id: `mem_${crypto.randomUUID()}`, clinicId, userId: owner.id, role: "administrador", active: true });
     console.log(`Dono ${email} ganhou a clínica própria Clínica Marketing Vision.`);
   }
+  await ensureOwnerClinics(owner.id, now);
+}
+
+/**
+ * Clínicas reais administradas pelo dono (OWNER_CLINICS="Nome|Cidade;Outra|Cidade").
+ * Cria a clínica na primeira vez e garante o dono como administrador. Só nome e cidade
+ * passam por aqui; dados de pacientes entram pela tela Administração > Importar.
+ */
+async function ensureOwnerClinics(ownerId: string, now: Date) {
+  const entries = (process.env.OWNER_CLINICS ?? "").split(";").map((item) => item.trim()).filter(Boolean);
+  for (const entry of entries) {
+    const [name, city = "Não informada"] = entry.split("|").map((item) => item.trim());
+    if (!name) continue;
+    const mine = await db
+      .select({ id: schema.clinics.id })
+      .from(schema.clinics)
+      .innerJoin(schema.clinicMembers, eq(schema.clinicMembers.clinicId, schema.clinics.id))
+      .where(and(eq(schema.clinics.name, name), eq(schema.clinicMembers.userId, ownerId)))
+      .limit(1);
+    if (mine.length) continue;
+    const organizationId = `org_${crypto.randomUUID()}`;
+    const clinicId = `clinic_${crypto.randomUUID()}`;
+    await db.insert(schema.organizations).values({ id: organizationId, name, createdAt: now });
+    await db.insert(schema.clinics).values({ id: clinicId, organizationId, name, city, phone: "Não informado", specialties: ["estetica_facial", "clinica_geral"], odontogramEnabled: false, onboardingDone: true, createdAt: now });
+    await db.insert(schema.clinicMembers).values({ id: `mem_${crypto.randomUUID()}`, clinicId, userId: ownerId, role: "administrador", active: true });
+    console.log(`Clínica ${name} criada com o dono como administrador.`);
+  }
 }
 
 async function main() {
