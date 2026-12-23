@@ -388,3 +388,10 @@
 .ag202-card.is-short > strong,
 .ag202-card.is-split > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
 .ag202-card.is-split.is-short > em { display: none !important; }
+
+/* 12. Marca oficial (dez/2026): símbolo e nome em vetor no menu e no login. */
+.cc-brand { display: inline-flex; align-items: center; flex: 0 0 auto; line-height: 0; }
+.cc-brand svg { display: block; flex: 0 0 auto; }
+.co-logo .co-logo-brand { flex: 1 1 auto; min-width: 0; }
+.login-card-logo .cc-brand { margin: 0 auto; }
+.login-brandline .cc-brand { margin-bottom: 4px; }

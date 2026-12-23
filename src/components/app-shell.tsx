@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandLockup } from "./brand";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -187,15 +188,7 @@ export function AppShell({
           {clinicLogo ? (
             <img src={clinicLogo} alt={clinicName} className="co-logo-img" />
           ) : (
-            <>
-              <span className="co-mark" aria-hidden="true">
-                <i /><i /><i /><i />
-              </span>
-              <div>
-                <span>controle</span>
-                <strong>CLÍNICO</strong>
-              </div>
-            </>
+            <BrandLockup size={30} className="co-logo-brand" />
           )}
           <button type="button" className="co-menu-close" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}>
             <span className="ms">close</span>

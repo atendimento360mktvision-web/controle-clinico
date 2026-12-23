@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "./co.css";
@@ -15,9 +15,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.BETTER_AUTH_URL || "https://controleclinico.com"),
   title: "ControleClínico",
-  description: "Gestão de clínicas: agenda, fluxo, pacientes, orçamentos e retornos.",
+  applicationName: "ControleClínico",
+  description: "Gestão inteligente. Cuidado organizado. Agenda, fluxo, pacientes, cirurgias e financeiro da clínica.",
+  appleWebApp: { title: "ControleClínico", capable: true, statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#0B2C4D" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

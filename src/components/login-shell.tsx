@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/brand";
 import { LoginShowcase } from "@/app/entrar/showcase";
 
 export function LoginShell({ children }: { children: React.ReactNode }) {
@@ -7,11 +8,7 @@ export function LoginShell({ children }: { children: React.ReactNode }) {
       <section className="co-login-panel">
         <div className="co-login-card">
           <div className="login-card-logo">
-            <span className="co-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-            <div>
-              <span>controle</span>
-              <strong>CLÍNICO</strong>
-            </div>
+            <BrandLockup size={40} tone="negativo" />
           </div>
           {children}
           <div className="login-seals" aria-label="Selos da clínica">

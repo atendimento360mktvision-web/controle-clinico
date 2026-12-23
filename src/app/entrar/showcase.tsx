@@ -1,3 +1,4 @@
+import { BrandLockup } from "@/components/brand";
 const SLIDE = {
   image: "/brand/clinica-recepcao.jpg",
   kicker: "Recepção",
@@ -9,8 +10,7 @@ export function LoginShowcase() {
   return (
     <section className="login-story">
       <div className="login-brandline">
-        <span className="co-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-        <strong>controle clínico</strong>
+        <BrandLockup size={38} tone="negativo" />
       </div>
       <p className="login-kicker">NOVIDADES</p>
       <p className="login-slide-kicker">{SLIDE.kicker}</p>
